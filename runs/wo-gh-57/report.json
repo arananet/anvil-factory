@@ -8,7 +8,7 @@
       "station": "intake",
       "status": "executed",
       "detail": "Executed by command; outcome: waiting_info",
-      "duration_ms": 37294.689,
+      "duration_ms": 39349.687,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/intake.output.md"
@@ -23,12 +23,12 @@
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 109172,
-        "output_tokens": 2463,
-        "cached_input_tokens": 97797,
-        "cache_creation_input_tokens": 11365,
+        "input_tokens": 208464,
+        "output_tokens": 3550,
+        "cached_input_tokens": 193818,
+        "cache_creation_input_tokens": 14628,
         "reasoning_tokens": 0,
-        "total_tokens": 111635,
+        "total_tokens": 212014,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -41,18 +41,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 37231.104,
+          "duration_ms": 39256.679,
           "usage": {
-            "input_tokens": 109172,
-            "output_tokens": 2463,
-            "cached_input_tokens": 97797,
-            "cache_creation_input_tokens": 11365,
+            "input_tokens": 208464,
+            "output_tokens": 3550,
+            "cached_input_tokens": 193818,
+            "cache_creation_input_tokens": 14628,
             "reasoning_tokens": 0,
-            "total_tokens": 111635,
+            "total_tokens": 212014,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.1256844,
-          "turns": 5,
+          "runtime_cost_estimate_usd": 0.18297560000000002,
+          "turns": 9,
           "usage_complete": true
         }
       ],
@@ -249,7 +249,7 @@
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 23618,
+        "consumed": 37578,
         "amount": null,
         "priced": false,
         "source": null,
@@ -450,12 +450,12 @@
     }
   },
   "token_usage": {
-    "input_tokens": 109172,
-    "output_tokens": 2463,
-    "cached_input_tokens": 97797,
-    "cache_creation_input_tokens": 11365,
+    "input_tokens": 208464,
+    "output_tokens": 3550,
+    "cached_input_tokens": 193818,
+    "cache_creation_input_tokens": 14628,
     "reasoning_tokens": 0,
-    "total_tokens": 111635,
+    "total_tokens": 212014,
     "measured_calls": 1,
     "unmeasured_calls": 0,
     "calls": 1,
@@ -465,14 +465,14 @@
       "intake": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 111635
+        "total_tokens": 212014
       }
     },
     "by_model": {
       "claude-opus-5-5": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 111635
+        "total_tokens": 212014
       }
     }
   },
@@ -505,17 +505,17 @@
     },
     "stopped": false
   },
-  "run_id": "f08d4fe30c68426a9a5e8578d149c476",
+  "run_id": "e13d8c95e49b4cee85e09b00476f8faa",
   "checkpoint": {
     "last_completed_station": "intake",
-    "elapsed_ms": 38721.147,
+    "elapsed_ms": 41251.308,
     "usage_so_far": {
-      "input_tokens": 109172,
-      "output_tokens": 2463,
-      "cached_input_tokens": 97797,
-      "cache_creation_input_tokens": 11365,
+      "input_tokens": 208464,
+      "output_tokens": 3550,
+      "cached_input_tokens": 193818,
+      "cache_creation_input_tokens": 14628,
       "reasoning_tokens": 0,
-      "total_tokens": 111635,
+      "total_tokens": 212014,
       "measured_calls": 1,
       "unmeasured_calls": 0,
       "calls": 1,
@@ -525,26 +525,26 @@
         "intake": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 111635
+          "total_tokens": 212014
         }
       },
       "by_model": {
         "claude-opus-5-5": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 111635
+          "total_tokens": 212014
         }
       }
     }
   },
   "exit_status": "intake_stopped",
-  "termination_reason": "intake outcome waiting_info: Write set (P-15): this order changes protected and contract surfaces, but the filing doesn't list what it is allowed to write. Please list the full authorized write set up front. Candidates are: anvil.yaml (new verify block or waiver schema), anvil.json (protected_paths are tests/, anvil.json and pipelines/; say whether either file is touched), pipelines/ (does the determinism double-run become a pipeline step or a checks-gate check?), stations/intake/PROMPT.md, the check module under anvil/ (gates.py, executor.py or a new module), the station that owns the 'QA bite test', the new spec .openspec/specs/verification-surface/spec.md and a brain/decisions record. Also name any existing tests that need adapting, as opposed to new tests written by test-writer.; Conflict with the intake-outcomes contract (P-14): .openspec/specs/intake-outcomes/spec.md allows four outcomes and limits 'rejected' to harmful, deceptive or unlawful work. When a project has no verify block and no waiver, which outcome should intake give: waiting_info, rescoped, or something else? If it should be 'rejected', the owner has to approve amending the intake-outcomes spec, and the write set must include that amendment.; Projects already in place: anvil-factory's own anvil.yaml has no verify block, and neither do the status projects (sentia, platform25, taskline) as far as I can tell. If intake starts enforcing on day one, every later order on these projects stops at intake, including the follow-up orders. Should this order add a verify block or an explicit waiver to anvil-factory's anvil.yaml in the same change? And is there a grace period or default for the other projects, or should they get their own orders?; Where 'QA' lives: the line has no QA station (stations/ has test-writer, reviewer-tests and checks-gate). Which station or gate owns the bite test, which proves the verify command can fail? And does the determinism double-run go in the checks-gate (run the verify command twice with the same seed and compare the machine-readable results), or somewhere else?; Verify block shape: please confirm the required fields and result format. The issue names command, seed, budget and a machine-readable result. Is the budget a time limit, a token limit or an iteration count? Is the result a JSON file path, stdout JSON, or an exit code plus a JSON summary? And what must a waiver contain (reason, owner, expiry)?; Scope: this filing bundles five changes: the spec, the anvil.yaml schema, intake enforcement, the determinism check and the bite test. Should one run deliver all five, or should this order deliver the spec plus the schema and its validation, with enforcement and the checks split into follow-up orders?",
+  "termination_reason": "intake outcome waiting_info: Nobody has answered the previous intake's questions. The order went back to a runnable status, but its description is unchanged and no answers are recorded on the work order, in brain/decisions or in brain/inbox. Please record the answers below on the work order, or in the issue body that gets synced into it, before you fire it again.; Scope: should this run deliver only the spec (.openspec/specs/verification-surface/spec.md, which is not a protected path, with low risk and content surface only), with intake enforcement, the determinism double-run and the bite test split into follow-up orders? If one run should deliver all five pieces, answer the questions below.; Write set (P-15): list the full authorized write set. That covers anvil.yaml (verify/waiver schema); anvil.json and pipelines/, which are protected, and whether either one is touched; stations/intake/PROMPT.md; the check module under anvil/ (gates.py or a new module); brain/decisions; and any existing tests under tests/, which is protected, that need adapting rather than new tests.; Conflict with the intake-outcomes contract (P-14): .openspec/specs/intake-outcomes/spec.md allows exactly four outcomes and limits 'rejected' to harmful, deceptive or unlawful work. When a project has no verify block and no waiver, which outcome should intake give? If the answer needs a new outcome, or a non-refusal 'rejected', the owner has to approve amending the intake-outcomes spec in the same write set.; Projects already in place: anvil-factory's anvil.yaml has no verify block, and neither do the status projects (sentia, platform25, taskline). Should this change also add a verify block or waiver to anvil-factory? And what should happen to the other projects: a grace period, a default, or separate orders? Without one of these, enforcement stops every later order at intake.; Ownership: the line has no QA station. Which station or gate owns the bite test, the proof that the verify command can fail? And is the determinism double-run part of checks-gate, i.e. run the verify command twice with the same seed and compare the machine-readable results?; Verify block shape: is 'budget' a time limit, a token limit or an iteration count? Is the machine-readable result stdout JSON, a JSON file path, or an exit code plus a JSON summary? And what fields must a waiver carry (reason, owner, expiry)?",
   "budgets": {
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 23618,
-        "measured_tokens": 23618,
+        "consumed": 37578,
+        "measured_tokens": 37578,
         "calls": 1,
         "unmeasured_calls": 0
       },
