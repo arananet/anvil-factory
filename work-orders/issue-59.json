@@ -1,0 +1,18 @@
+{
+  "issue": 59,
+  "slug": "finding-refutation",
+  "kind": "feature",
+  "risk": "high",
+  "surfaces": [
+    "api"
+  ],
+  "spec": ".openspec/specs/finding-refutation/spec.md",
+  "required_literals": [
+    "13244db35475b9a19dbd041bc69cf6487d806a45",
+    "finding-refutation",
+    "refutation",
+    "confirmed",
+    "refuted"
+  ],
+  "origin": "Owner order 2026-12-16 adopting Osmani points 3, 6 and 5 for ANVIL"
+}
