@@ -1,0 +1,18 @@
+{
+  "issue": 57,
+  "slug": "verification-surface",
+  "kind": "feature",
+  "risk": "medium",
+  "surfaces": [
+    "api"
+  ],
+  "spec": ".openspec/specs/verification-surface/spec.md",
+  "required_literals": [
+    "13244db35475b9a19dbd041bc69cf6487d806a45",
+    "verification-surface",
+    "verify",
+    "bite test",
+    "waiver"
+  ],
+  "origin": "Owner order 2026-12-16 adopting Osmani points 3, 6 and 5 for ANVIL"
+}
