@@ -1,0 +1,18 @@
+{
+  "issue": 58,
+  "slug": "state-invariants",
+  "kind": "feature",
+  "risk": "medium",
+  "surfaces": [
+    "api"
+  ],
+  "spec": ".openspec/specs/state-invariants/spec.md",
+  "required_literals": [
+    "13244db35475b9a19dbd041bc69cf6487d806a45",
+    "state-invariants",
+    "invariant",
+    "property test",
+    "transition table"
+  ],
+  "origin": "Owner order 2026-12-16 adopting Osmani points 3, 6 and 5 for ANVIL"
+}
