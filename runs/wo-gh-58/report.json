@@ -8,7 +8,7 @@
       "station": "intake",
       "status": "executed",
       "detail": "Executed by command; outcome: waiting_info",
-      "duration_ms": 24600.233,
+      "duration_ms": 22643.964,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/intake.output.md"
@@ -23,12 +23,12 @@
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 108749,
-        "output_tokens": 1998,
-        "cached_input_tokens": 98272,
-        "cache_creation_input_tokens": 10467,
+        "input_tokens": 128336,
+        "output_tokens": 1838,
+        "cached_input_tokens": 117334,
+        "cache_creation_input_tokens": 10990,
         "reasoning_tokens": 0,
-        "total_tokens": 110747,
+        "total_tokens": 130174,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -41,18 +41,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 24534.732,
+          "duration_ms": 22566.463,
           "usage": {
-            "input_tokens": 108749,
-            "output_tokens": 1998,
-            "cached_input_tokens": 98272,
-            "cache_creation_input_tokens": 10467,
+            "input_tokens": 128336,
+            "output_tokens": 1838,
+            "cached_input_tokens": 117334,
+            "cache_creation_input_tokens": 10990,
             "reasoning_tokens": 0,
-            "total_tokens": 110747,
+            "total_tokens": 130174,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.11198939999999999,
-          "turns": 5,
+          "runtime_cost_estimate_usd": 0.1152248,
+          "turns": 6,
           "usage_complete": true
         }
       ],
@@ -249,7 +249,7 @@
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 22302,
+        "consumed": 24573,
         "amount": null,
         "priced": false,
         "source": null,
@@ -450,12 +450,12 @@
     }
   },
   "token_usage": {
-    "input_tokens": 108749,
-    "output_tokens": 1998,
-    "cached_input_tokens": 98272,
-    "cache_creation_input_tokens": 10467,
+    "input_tokens": 128336,
+    "output_tokens": 1838,
+    "cached_input_tokens": 117334,
+    "cache_creation_input_tokens": 10990,
     "reasoning_tokens": 0,
-    "total_tokens": 110747,
+    "total_tokens": 130174,
     "measured_calls": 1,
     "unmeasured_calls": 0,
     "calls": 1,
@@ -465,14 +465,14 @@
       "intake": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 110747
+        "total_tokens": 130174
       }
     },
     "by_model": {
       "claude-opus-5-5": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 110747
+        "total_tokens": 130174
       }
     }
   },
@@ -505,17 +505,17 @@
     },
     "stopped": false
   },
-  "run_id": "cbd4df98a6e140fbbf55823cd53a96a2",
+  "run_id": "830257aecac2484790b8693bdd51831e",
   "checkpoint": {
     "last_completed_station": "intake",
-    "elapsed_ms": 25976.821,
+    "elapsed_ms": 24048.079,
     "usage_so_far": {
-      "input_tokens": 108749,
-      "output_tokens": 1998,
-      "cached_input_tokens": 98272,
-      "cache_creation_input_tokens": 10467,
+      "input_tokens": 128336,
+      "output_tokens": 1838,
+      "cached_input_tokens": 117334,
+      "cache_creation_input_tokens": 10990,
       "reasoning_tokens": 0,
-      "total_tokens": 110747,
+      "total_tokens": 130174,
       "measured_calls": 1,
       "unmeasured_calls": 0,
       "calls": 1,
@@ -525,26 +525,26 @@
         "intake": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 110747
+          "total_tokens": 130174
         }
       },
       "by_model": {
         "claude-opus-5-5": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 110747
+          "total_tokens": 130174
         }
       }
     }
   },
   "exit_status": "intake_stopped",
-  "termination_reason": "intake outcome waiting_info: Spec conflict (P-14): this order requires Hypothesis for the property tests. Several earlier orders on this project pin 'Python standard library only': station-timeout spec line 44, governed-delivery line 30, autonomous-line line 34 and runtime-selection line 28. pyproject.toml declares `dependencies = []`, and the checks gate runs only `python -m unittest discover -s tests -p 'test_*.py'`, with no install step for Hypothesis. Which should apply: (a) allow Hypothesis as a test-only exception, written into the spec and a decision record, with the dependency declaration (for example an optional `test` extra in pyproject.toml) and the CI/checks install step that makes the gate run it, or (b) stay stdlib-only and generate sequences with a seeded generator in unittest?; Write set (P-15): `tests/` and `anvil.json` are protected paths, and this order writes new property tests under `tests/`. Please list the full authorized write set: the new test file names, whether any existing tests may be changed, and whether `anvil.json` (the checks command) or `.github/workflows/` may change to install Hypothesis. Earlier orders (for example issue-43) listed an 'AUTHORISED SURFACE' block, and this filing has none.; Code changes are open-ended: 'counterexample recorded before any fix' suggests runner or state code may be fixed in this same run. Should this run only write the catalog, the transition table and the property tests, recording counterexamples as expected failures or findings with fixes filed as follow-up orders? Or is it allowed to fix runner code, and if so, which modules (for example anvil/runner.py, the status/lifecycle module)?; Where should the allowed transitions live as data: a new anvil/ module, a JSON or YAML file, or inside the spec? And must existing runner code be refactored to read that single declaration, or is it only a reference checked by the tests?; 'Consumer specs that touch stateful behaviour must name their invariants.' Should this run go back and edit existing specs (status-lifecycle-stages, continuous-run-accounting, intake-outcomes, bounded-supervisor and others)? Or does it only set the rule for future specs, enforced by station guidance or a check? If existing specs are in scope, which ones?; Run limits: which token cap applies, and is it the standing anvil.yaml configuration unchanged? Which literals are required in the builder report (spec path, invariant IDs, suite result line)?",
+  "termination_reason": "intake outcome waiting_info: This order is back unchanged. The description is identical to the filing that went to waiting_info on 2026-12-17T02:16Z, and the issue body visible to intake has no answers, so the earlier questions still stand. Please put the answers in the issue or the work-order description before the next firing.; Spec conflict (P-14), needs an owner decision: the order requires Hypothesis, but standing specs pin 'Python standard library only' (station-timeout, governed-delivery, autonomous-line, runtime-selection). pyproject.toml has `dependencies = []`, and the checks gate runs only `python -m unittest discover -s tests -p 'test_*.py'`, with no install step. Choose one: (a) allow Hypothesis as a test-only exception, recorded in the spec and a decision record, with a declared test extra and a checks/CI install step; or (b) stay stdlib-only, with seeded generated-sequence tests in unittest.; Authorized write set (P-15): `tests/` and `anvil.json` are protected paths. Please list every path this run may write: the new test file names under `tests/`, whether any existing tests may change, whether `anvil.json` (the checks command), `pyproject.toml` or `.github/workflows/` may change, and where the transition table lives (a new anvil/ module, a JSON/YAML data file, or the spec).; Fix scope: should this run only write the catalog, the transition table and the property tests, recording any counterexamples as expected failures or findings with fixes filed as follow-up orders? Or may it also fix runner or state code in this run, and if so, which modules? If the runner must be refactored to read the single transition declaration, please say so explicitly.; 'Consumer specs that touch stateful behaviour must name their invariants': is this a rule for future specs only (station guidance or a check), or must this run edit existing specs? If existing specs are in scope, which ones (for example status-lifecycle-stages, continuous-run-accounting, intake-outcomes, bounded-supervisor)?",
   "budgets": {
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 22302,
-        "measured_tokens": 22302,
+        "consumed": 24573,
+        "measured_tokens": 24573,
         "calls": 1,
         "unmeasured_calls": 0
       },

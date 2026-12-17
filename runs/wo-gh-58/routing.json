@@ -15,9 +15,9 @@
   "selected_models": {
     "reviewer-security": "review-strong",
     "reviewer-architecture": "review-balanced",
-    "reviewer-tests": "review-balanced",
     "reviewer-design": "review-balanced",
-    "reviewer-spec": "review-balanced"
+    "reviewer-spec": "review-balanced",
+    "reviewer-tests": "review-balanced"
   },
   "reason": "Default applied: work is unrated, using full panel at policy models",
   "practices": {
