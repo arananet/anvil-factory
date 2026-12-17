@@ -1,6 +1,6 @@
 {
   "schema": "anvil/run-state@1",
-  "run_id": "293e9936137f4dfba24a31088d58ca41",
+  "run_id": "cb32219fb9874b75adf61b690eeb2214",
   "work_order_id": "wo-gh-59",
   "project": "anvil-factory",
   "pipeline": "sdlc-default",
@@ -8,8 +8,8 @@
   "current_station": null,
   "verdict": "packet_ready",
   "loopbacks": 0,
-  "started_at": "2026-12-17T02:15:32.145308+00:00",
-  "updated_at": "2026-12-17T02:16:06.428200+00:00",
+  "started_at": "2026-12-17T23:39:02.369167+00:00",
+  "updated_at": "2026-12-17T23:39:34.522952+00:00",
   "stations": [
     "intake",
     "spec-writer",
@@ -31,7 +31,7 @@
     {
       "station": "intake",
       "status": "executed",
-      "total_tokens": 107809
+      "total_tokens": 133434
     },
     {
       "station": "spec-writer",
@@ -106,17 +106,17 @@
   ],
   "token_usage": {
     "calls": 1,
-    "total_tokens": 107809,
+    "total_tokens": 133434,
     "measured_calls": 1,
     "unmeasured_calls": 0,
-    "budget_tokens": 33811
+    "budget_tokens": 39199
   },
   "cost": null,
   "export_errors": [],
   "human_required": false,
   "deployment_status": null,
   "exit_status": "intake_stopped",
-  "runtime_cost_estimate_usd": 0.178384,
+  "runtime_cost_estimate_usd": 0.205089,
   "sinks": [
     {
       "type": "github-issue",
