@@ -89,6 +89,10 @@ Promoted practices that resolved for this station. Follow each rule.
 - source: github-issue
 - description: Adopts point 5 of the Osmani review (owner's order, 2026-12-16), in the strong form cross-checked against Anthropic's code review practice: after reviewers submit, each blocking finding goes to a fresh-context refutation step that tries to disprove it against the actual tree or spec text. Confirmed findings block; refuted findings are recorded and feed reviewer noise accounting; unverifiable findings downgrade to notes. Pre-existing-code findings are refuted by construction unless the change exposes them. Diff-only re-refutation on loopbacks. Spec first, on the run branch: .openspec/specs/finding-refutation/spec.md. Staged by the operator; firing is the owner's word.
 
+## Owner amendment, 2026-12-17 (answers the intake P-15 stop)
+
+Write set for this order: `.openspec/specs/finding-refutation/spec.md`, `anvil/approver.py` (refutation step and verdict math), `anvil/stations.py` (refuter station wiring), `anvil/quality.py` (reviewer noise accounting), `tests/test_finding_refutation.py`, plus `work_orders/wo-gh-59.json`. No other protected paths.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/59
 - risk_hints: 
 - status: new

@@ -71,3 +71,108 @@ def load_registry(stations_dir):
     return StationRegistry(stations)
 
 load_stations = load_registry
+
+
+# Finding refutation (finding-refutation R4). The refuter is one built-in
+# station held here, not a stations/ folder: it is called by the approver step,
+# never named by a pipeline, and stays out of StationRegistry (R4.2).
+REFUTER_ID = "finding-refuter"
+REFUTER_MODES = ("disprove", "exposure")
+
+REFUTER_PROMPT = """# Finding refuter
+
+## Role
+You get one blocking finding from one reviewer, the run diff and, when given,
+the spec text. Try to disprove the finding against those inputs. You see no
+other finding, no other review and no earlier answer, so judge this finding on
+its own.
+
+## Modes
+- disprove: decide whether the finding holds for the change in the diff.
+- exposure: the finding cites code the diff did not change. Decide only whether
+  the change in the diff exposes that pre-existing code. Answer confirmed only
+  when your reason names how the change exposes it; otherwise answer refuted.
+
+## Classification
+- confirmed: the finding holds against the diff and the spec text.
+- refuted: the diff or the spec text shows the finding is false.
+- unverifiable: the given inputs cannot settle it either way.
+
+## Answer
+Reply with exactly one JSON object with two keys, classification and reason.
+classification is one of confirmed, refuted or unverifiable. reason is one or
+two plain sentences that cite the diff line or spec text you relied on.
+Write nothing else.
+"""
+
+
+def load_refuter(stations_dir=None):
+    """The built-in finding-refuter Station (R4.1).
+
+    Raises ValueError when stations_dir also holds a finding-refuter/ folder,
+    so the refuter has exactly one definition.
+    """
+    if stations_dir is not None and (Path(stations_dir) / REFUTER_ID).exists():
+        raise ValueError(f"{REFUTER_ID} is built into anvil/stations.py and must not also exist in {stations_dir}")
+    return Station(id=REFUTER_ID, name="Finding refuter", kind="agent",
+                   inputs=["finding", "run diff", "spec"], outputs=["refutation"],
+                   description="Tries to disprove one blocking review finding against the run diff and spec.",
+                   prompt=REFUTER_PROMPT, context=[], model=default_model(REFUTER_ID))
+
+
+def refuter_packet(station, request):
+    """One fresh packet for one finding (R4.3). Holds nothing but this request."""
+    mode = request.get("mode")
+    if mode not in REFUTER_MODES:
+        raise ValueError(f"Refuter mode {mode!r} is not one of {', '.join(REFUTER_MODES)}")
+    citations = request.get("citations") or []
+    cited = "\n".join(f"- {c['path']}:{c['line_start']}" + (f"-{c['line_end']}" if c["line_end"] != c["line_start"] else "")
+                      for c in citations) or "- none"
+    parts = [
+        station.prompt.rstrip(),
+        "## Request",
+        f"- mode: {mode}",
+        f"- reviewer station: {request.get('station')}",
+        "",
+        "### Finding",
+        str(request.get("finding", "")),
+        "",
+        "### Citations",
+        cited,
+        "",
+        "### Run diff",
+        "```diff",
+        str(request.get("run_diff") or ""),
+        "```",
+    ]
+    if request.get("spec_text"):
+        parts += ["", "### Spec", str(request["spec_text"])]
+    parts += ["", 'Answer with exactly one JSON object: {"classification": "...", "reason": "..."}']
+    return "\n".join(parts) + "\n"
+
+
+def parse_refuter_output(text):
+    """The one JSON object a refuter returned; ValueError for any other shape (R4.3)."""
+    body = (text or "").strip()
+    if body.startswith("```") and body.endswith("```") and len(body) >= 6:
+        first_newline = body.find("\n")
+        if first_newline == -1:
+            raise ValueError("refuter output is a code fence with no body")
+        body = body[first_newline + 1:-3].strip()
+    try:
+        obj = json.loads(body)
+    except ValueError as exc:
+        raise ValueError(f"refuter output is not one JSON object: {exc}") from None
+    if not isinstance(obj, dict):
+        raise ValueError(f"refuter output is {type(obj).__name__}, not a JSON object")
+    return obj
+
+
+def make_refuter(station, execute):
+    """A refuter callable for refute_findings: one fresh packet and one execute call per request.
+
+    execute maps packet text to output text and is injected by the caller.
+    """
+    def refute(request):
+        return parse_refuter_output(execute(refuter_packet(station, request)))
+    return refute

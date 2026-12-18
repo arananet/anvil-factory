@@ -13,13 +13,13 @@
     }
   ],
   "selected_models": {
-    "reviewer-spec": "review-balanced",
-    "reviewer-design": "review-balanced",
     "reviewer-security": "review-strong",
+    "reviewer-architecture": "review-balanced",
     "reviewer-tests": "review-balanced",
-    "reviewer-architecture": "review-balanced"
+    "reviewer-design": "review-balanced",
+    "reviewer-spec": "review-balanced"
   },
-  "reason": "Default applied: work is unrated, using full panel at policy models",
+  "reason": "Medium risk: full panel at policy models",
   "practices": {
     "resolved": {
       "intake": [
@@ -91,7 +91,9 @@
       "reviewer-architecture": [
         "architecture-fundamentals"
       ],
-      "reviewer-design": [],
+      "reviewer-design": [
+        "explainer-video"
+      ],
       "reviewer-ux": [],
       "approver": [],
       "triage-human": [],
@@ -101,7 +103,10 @@
     "disabled": [],
     "catalog_count": 18,
     "signals": {
-      "surfaces": [],
+      "surfaces": [
+        "content",
+        "data"
+      ],
       "product_types": [],
       "kinds": [
         "feature"

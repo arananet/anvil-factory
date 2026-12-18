@@ -1,0 +1,19 @@
+{
+  "station": "reviewer-design",
+  "verdict": "pass",
+  "compliance": {
+    "verdict": "pass",
+    "findings": [
+      "No interface output in this diff. The changed files are anvil/approver.py, anvil/quality.py, anvil/stations.py (backend refutation logic, station registry, noise accounting), plus run records and work_orders/wo-gh-59.json. None of them emits HTML, CSS, components or user-facing markup, so no design token, component, layout or motion rule in design/DESIGN.md applies to the change.",
+      "design/tokens.json still has every value set to TODO. Nothing in this diff uses a token, so this is not a finding against this order."
+    ]
+  },
+  "quality": {
+    "verdict": "pass",
+    "findings": [
+      "The rendered evidence (runs/wo-gh-59/evidence/screenshot-1440x900.png, screenshot-390x844.png) shows the existing ANVIL run status page. This diff does not touch that page. On both screenshots it meets the DESIGN.md quality bars: the hierarchy is clear (large title, then section headings, then metric labels and values), body text has good contrast on the dark surface, the metric grid drops from 6 columns to 2 at 390px, and there is no horizontal scrolling.",
+      "The Quality Charter's physical_product criteria (materials, light, contact, scale) and promoted practices P-4 to P-7 (asset pack, parallax, cross-set coherence, genre) cannot be applied: this work order produces no product imagery and no game visuals. Nothing to judge against them."
+    ],
+    "anchor": "charter floor only"
+  }
+}

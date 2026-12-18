@@ -366,3 +366,49 @@ def validate_reviewer_quality_section(review):
             return False
 
     return True
+
+
+# Reviewer noise accounting (finding-refutation R7). Pure functions over the
+# refutation records of anvil.approver.refute_findings; nothing here writes a
+# file or shows the numbers anywhere (R7.3).
+_NOISE_COUNTS = ("blocking", "confirmed", "refuted", "unverifiable", "pre_existing_refuted")
+
+
+def _empty_noise():
+    return {**{key: 0 for key in _NOISE_COUNTS}, "refuted_findings": []}
+
+
+def reviewer_noise(records):
+    """Per reviewer station: counts of its blocking findings by classification.
+
+    Results reused from an earlier attempt are skipped, so a finding carried
+    over a loopback is counted once per run (R7.2).
+    """
+    noise = {}
+    for station, record in (records or {}).items():
+        entry = noise.setdefault(record.get("station", station), _empty_noise())
+        for result in record.get("results", []):
+            if result.get("reused_from_attempt") is not None:
+                continue
+            classification = result.get("classification")
+            if classification not in ("confirmed", "refuted", "unverifiable"):
+                raise ValueError(f"Refutation result for {station} has classification {classification!r}")
+            entry["blocking"] += 1
+            entry[classification] += 1
+            if classification == "refuted":
+                entry["refuted_findings"].append(result.get("finding"))
+                if result.get("pre_existing"):
+                    entry["pre_existing_refuted"] += 1
+    return noise
+
+
+def merge_reviewer_noise(a, b):
+    """Add two reviewer_noise maps station by station."""
+    merged = {}
+    for source in (a or {}, b or {}):
+        for station, entry in source.items():
+            into = merged.setdefault(station, _empty_noise())
+            for key in _NOISE_COUNTS:
+                into[key] += int(entry.get(key, 0))
+            into["refuted_findings"].extend(entry.get("refuted_findings", []))
+    return merged
