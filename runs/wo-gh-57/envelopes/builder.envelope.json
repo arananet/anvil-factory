@@ -1,0 +1,33 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "builder",
+  "to_station": "checks-gate",
+  "work_order_id": "wo-gh-57",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md",
+  "status": "executed",
+  "created_at": "2026-12-18T00:04:11.912595+00:00",
+  "usage": {
+    "input_tokens": 574417,
+    "output_tokens": 6619,
+    "cached_input_tokens": 529942,
+    "cache_creation_input_tokens": 44449,
+    "reasoning_tokens": 0,
+    "total_tokens": 581036,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 574417,
+    "output_tokens": 6619,
+    "cached_input_tokens": 529942,
+    "cache_creation_input_tokens": 44449,
+    "reasoning_tokens": 0,
+    "total_tokens": 581036,
+    "input_tokens_includes_cache": true
+  },
+  "configured_model": "claude-opus-5-5",
+  "executor": {
+    "kind": "command",
+    "detail": "python3"
+  },
+  "executed_model": "claude-opus-5-5"
+}

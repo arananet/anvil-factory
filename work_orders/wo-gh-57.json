@@ -3,23 +3,18 @@
   "kind": "feature",
   "title": "Verification surface: every project declares how the line runs it, or a waiver",
   "source": "github-issue",
-  "description": "Adopts point 3 of Addy Osmani's Claude Code practice review (owner's order, 2026-12-16): ANVIL requires checks and evidence but never required that a project be built so the line can exercise it. A game can pass every station and reach the human gate unplayed. This order makes the verification surface a spec-level requirement: a verify block in anvil.yaml (command, seed, budget, machine-readable result) or an explicit waiver, intake enforcement, a determinism double-run check, and a QA bite test proving the surface can fail. Spec first, on the run branch: .openspec/specs/verification-surface/spec.md. Staged by the operator; firing is the owner's word.\n\nGitHub issue: https://github.com/arananet/anvil-factory/issues/57",
+  "description": "Adopts point 3 of Addy Osmani's Claude Code practice review (owner's order, 2026-12-16): ANVIL requires checks and evidence but never required that a project be built so the line can exercise it. A game can pass every station and reach the human gate unplayed. This order makes the verification surface a spec-level requirement: a verify block in anvil.yaml (command, seed, budget, machine-readable result) or an explicit waiver, intake enforcement, a determinism double-run check, and a QA bite test proving the surface can fail. Spec first, on the run branch: .openspec/specs/verification-surface/spec.md. Staged by the operator; firing is the owner's word.\n\n## Owner amendment, 2026-12-17 (answers the intake P-15 stop)\n\nWrite set for this order: `.openspec/specs/verification-surface/spec.md`, `anvil/config.py` (verify block parsing), `anvil/pipeline.py` and `anvil/line.py` (intake enforcement), `anvil/quality.py` (determinism double-run and bite test), `templates/` and `anvil/scaffold.py` (new scaffolds declare verify or waiver), `tests/test_verification_surface.py`, plus `work_orders/wo-gh-57.json`. No other protected paths.\n\nGitHub issue: https://github.com/arananet/anvil-factory/issues/57",
   "risk_hints": [],
-  "status": "waiting_info",
-  "spec_path": "",
+  "status": "new",
+  "spec_path": ".openspec/specs/verification-surface/spec.md",
   "evidence_images": [],
   "intake_outcome": {
-    "outcome": "waiting_info",
-    "questions": [
-      "Nobody has answered the previous intake's questions. The order went back to a runnable status, but its description is unchanged and no answers are recorded on the work order, in brain/decisions or in brain/inbox. Please record the answers below on the work order, or in the issue body that gets synced into it, before you fire it again.",
-      "Scope: should this run deliver only the spec (.openspec/specs/verification-surface/spec.md, which is not a protected path, with low risk and content surface only), with intake enforcement, the determinism double-run and the bite test split into follow-up orders? If one run should deliver all five pieces, answer the questions below.",
-      "Write set (P-15): list the full authorized write set. That covers anvil.yaml (verify/waiver schema); anvil.json and pipelines/, which are protected, and whether either one is touched; stations/intake/PROMPT.md; the check module under anvil/ (gates.py or a new module); brain/decisions; and any existing tests under tests/, which is protected, that need adapting rather than new tests.",
-      "Conflict with the intake-outcomes contract (P-14): .openspec/specs/intake-outcomes/spec.md allows exactly four outcomes and limits 'rejected' to harmful, deceptive or unlawful work. When a project has no verify block and no waiver, which outcome should intake give? If the answer needs a new outcome, or a non-refusal 'rejected', the owner has to approve amending the intake-outcomes spec in the same write set.",
-      "Projects already in place: anvil-factory's anvil.yaml has no verify block, and neither do the status projects (sentia, platform25, taskline). Should this change also add a verify block or waiver to anvil-factory? And what should happen to the other projects: a grace period, a default, or separate orders? Without one of these, enforcement stops every later order at intake.",
-      "Ownership: the line has no QA station. Which station or gate owns the bite test, the proof that the verify command can fail? And is the determinism double-run part of checks-gate, i.e. run the verify command twice with the same seed and compare the machine-readable results?",
-      "Verify block shape: is 'budget' a time limit, a token limit or an iteration count? Is the machine-readable result stdout JSON, a JSON file path, or an exit code plus a JSON summary? And what fields must a waiver carry (reason, owner, expiry)?"
-    ]
+    "outcome": "accepted"
   },
-  "risk": null,
-  "surfaces": []
+  "risk": "high",
+  "surfaces": [
+    "content",
+    "data",
+    "deploy"
+  ]
 }

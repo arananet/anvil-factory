@@ -1,15 +1,15 @@
 {
   "schema": "anvil/run-state@1",
-  "run_id": "e13d8c95e49b4cee85e09b00476f8faa",
+  "run_id": "04103a31f0aa4bf5a41a93f1fa730be9",
   "work_order_id": "wo-gh-57",
   "project": "anvil-factory",
   "pipeline": "sdlc-default",
   "state": "finished",
   "current_station": null,
-  "verdict": "packet_ready",
-  "loopbacks": 0,
-  "started_at": "2026-12-17T23:39:22.024193+00:00",
-  "updated_at": "2026-12-17T23:40:04.456617+00:00",
+  "verdict": "gate_failed",
+  "loopbacks": 1,
+  "started_at": "2026-12-17T23:42:53.997953+00:00",
+  "updated_at": "2026-12-18T00:04:17.105685+00:00",
   "stations": [
     "intake",
     "spec-writer",
@@ -31,27 +31,38 @@
     {
       "station": "intake",
       "status": "executed",
-      "total_tokens": 212014
+      "total_tokens": 86691
     },
     {
       "station": "spec-writer",
-      "status": "not_run",
-      "total_tokens": 0
+      "status": "executed",
+      "total_tokens": 850237
     },
     {
       "station": "test-writer",
-      "status": "not_run",
+      "status": "executed",
+      "total_tokens": 1587484
+    },
+    {
+      "station": "builder",
+      "status": "executed",
+      "total_tokens": 1325987
+    },
+    {
+      "station": "checks-gate",
+      "status": "failed",
+      "total_tokens": 0
+    },
+    {
+      "station": "loopback",
+      "status": "loopback",
       "total_tokens": 0
     },
     {
       "station": "builder",
-      "status": "not_run",
-      "total_tokens": 0
-    },
-    {
-      "station": "checks-gate",
-      "status": "not_run",
-      "total_tokens": 0
+      "status": "executed",
+      "attempt": 2,
+      "total_tokens": 581036
     },
     {
       "station": "reviewer-spec",
@@ -105,18 +116,18 @@
     }
   ],
   "token_usage": {
-    "calls": 1,
-    "total_tokens": 212014,
-    "measured_calls": 1,
+    "calls": 5,
+    "total_tokens": 4431435,
+    "measured_calls": 5,
     "unmeasured_calls": 0,
-    "budget_tokens": 37578
+    "budget_tokens": 718489
   },
   "cost": null,
   "export_errors": [],
-  "human_required": false,
+  "human_required": true,
   "deployment_status": null,
-  "exit_status": "intake_stopped",
-  "runtime_cost_estimate_usd": 0.182976,
+  "exit_status": "no_progress",
+  "runtime_cost_estimate_usd": 3.304216,
   "sinks": [
     {
       "type": "github-issue",

@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 from .brain import ensure_brain_memory
 from .community import render_community_files
-from .config import render_anvil_yaml
+from .config import build_default_config, scaffold_verify_waiver
 from .design import scaffold_design_system
 
 STATION_IDS = ["intake","spec-writer","test-writer","builder","reviewer-spec","reviewer-security","reviewer-tests","reviewer-architecture","reviewer-design","approver","triage-human","deployer","observer","scout","blueprint","brief-writer","researcher","writer","media-producer","reviewer-facts","reviewer-voice","reviewer-platform","reviewer-brand","publisher","supervisor"]
@@ -54,7 +54,11 @@ def init_project(path, name, description=None, contact=None):
         }
     }
     (root / "anvil.json").write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    (root / "anvil.yaml").write_text(render_anvil_yaml(STATION_IDS), encoding="utf-8")
+    # verification-surface R11: a fresh scaffold has nothing runnable, so it
+    # declares the scaffold waiver rather than leaving the surface missing.
+    yaml_cfg = build_default_config(STATION_IDS)
+    yaml_cfg["verify_waiver"] = scaffold_verify_waiver()
+    (root / "anvil.yaml").write_text(json.dumps(yaml_cfg, indent=2) + "\n", encoding="utf-8")
     (root / "README.md").write_text(f"# {name}\n\nProject created with ANVIL. Pipeline: sdlc-default (see anvil.json). Station settings: see anvil.yaml. Specs live under .openspec/specs/.\n", encoding="utf-8")
     note = root / "PIPELINES.md"
     note.write_text("# Pipelines\n\nThis project uses the sdlc-default pipeline by default. Copy a pipeline JSON into pipelines/ to compose a different line from the same stations.\n", encoding="utf-8")

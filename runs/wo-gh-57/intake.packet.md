@@ -89,6 +89,10 @@ Promoted practices that resolved for this station. Follow each rule.
 - source: github-issue
 - description: Adopts point 3 of Addy Osmani's Claude Code practice review (owner's order, 2026-12-16): ANVIL requires checks and evidence but never required that a project be built so the line can exercise it. A game can pass every station and reach the human gate unplayed. This order makes the verification surface a spec-level requirement: a verify block in anvil.yaml (command, seed, budget, machine-readable result) or an explicit waiver, intake enforcement, a determinism double-run check, and a QA bite test proving the surface can fail. Spec first, on the run branch: .openspec/specs/verification-surface/spec.md. Staged by the operator; firing is the owner's word.
 
+## Owner amendment, 2026-12-17 (answers the intake P-15 stop)
+
+Write set for this order: `.openspec/specs/verification-surface/spec.md`, `anvil/config.py` (verify block parsing), `anvil/pipeline.py` and `anvil/line.py` (intake enforcement), `anvil/quality.py` (determinism double-run and bite test), `templates/` and `anvil/scaffold.py` (new scaffolds declare verify or waiver), `tests/test_verification_surface.py`, plus `work_orders/wo-gh-57.json`. No other protected paths.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/57
 - risk_hints: 
 - status: new

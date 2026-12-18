@@ -121,6 +121,27 @@ def exit_code(report, executed, work_order_status=None):
     return EXIT_NOT_APPROVED
 
 
+VERIFY_SURFACE_QUESTION = ("Add a `verify` block (command, seed, budget_seconds, result) or a "
+                           "`verify_waiver` (reason, approved_by) to the project's anvil.yaml, "
+                           "then fire the order again.")
+
+
+def verification_surface_stop(surface):
+    """verification-surface R5: the intake_outcome that stops an executed run, or None.
+
+    `surface` is the result of anvil.config.parse_verification_surface for the
+    base ref anvil.yaml. A missing or invalid surface stops the run before any
+    station executes; declared and waived surfaces let it proceed.
+    """
+    status = (surface or {}).get("status")
+    if status in {"declared", "waived"}:
+        return None
+    reasons = [f"verification surface: {status}"]
+    if status == "invalid" and surface.get("reason"):
+        reasons.append(surface["reason"])
+    return {"outcome": "waiting_info", "questions": [VERIFY_SURFACE_QUESTION], "reasons": reasons}
+
+
 def _run_dir(project, work_order_id):
     validate_path_component(work_order_id, "work_order_id")
     return Path(project) / "runs" / work_order_id

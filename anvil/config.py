@@ -287,6 +287,95 @@ def render_anvil_yaml(station_ids):
     # JSON is valid YAML, so this file is both machine simple and YAML legal.
     return json.dumps(build_default_config(station_ids), indent=2) + "\n"
 
+# verification-surface R11: the one definition of the scaffold waiver text.
+# anvil/scaffold.py writes it and the tests read it from here.
+SCAFFOLD_VERIFY_WAIVER_REASON = (
+    "Scaffolded with no verification surface yet. Replace this waiver with a "
+    "verify block (command, seed, budget_seconds, result) when the first runnable build lands."
+)
+
+
+def scaffold_verify_waiver():
+    """verification-surface R11: the waiver a fresh scaffold declares."""
+    return {"reason": SCAFFOLD_VERIFY_WAIVER_REASON, "approved_by": "scaffold"}
+
+
+VERIFY_KEYS = ("command", "seed", "budget_seconds", "result")
+VERIFY_WAIVER_KEYS = ("reason", "approved_by")
+
+
+def _is_int(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _verify_block_problem(block):
+    """verification-surface R1: the first rule a verify block breaks, or None."""
+    if not isinstance(block, dict):
+        return "verify must be an object"
+    for key in block:
+        if key not in VERIFY_KEYS:
+            return f"verify.{key} is not a known key (allowed: {', '.join(VERIFY_KEYS)})"
+    for key in VERIFY_KEYS:
+        if key not in block:
+            return f"verify.{key} is required"
+    command = block["command"]
+    if not isinstance(command, str) or not command.strip():
+        return "verify.command must be a non-empty string"
+    if not _is_int(block["seed"]) or block["seed"] < 0:
+        return "verify.seed must be a non-negative integer"
+    if not _is_int(block["budget_seconds"]) or block["budget_seconds"] <= 0:
+        return "verify.budget_seconds must be a positive integer"
+    result = block["result"]
+    if not isinstance(result, str) or not result.strip():
+        return "verify.result must be a non-empty relative path"
+    if result.startswith(("/", "\\")) or re.match(r"^[A-Za-z]:", result):
+        return "verify.result must be a relative path, not absolute"
+    if ".." in re.split(r"[\\/]", result):
+        return "verify.result must not contain a '..' segment"
+    return None
+
+
+def _verify_waiver_problem(waiver):
+    """verification-surface R2: the first rule a waiver breaks, or None."""
+    if not isinstance(waiver, dict):
+        return "verify_waiver must be an object"
+    for key in waiver:
+        if key not in VERIFY_WAIVER_KEYS:
+            return f"verify_waiver.{key} is not a known key (allowed: {', '.join(VERIFY_WAIVER_KEYS)})"
+    for key in VERIFY_WAIVER_KEYS:
+        if key not in waiver:
+            return f"verify_waiver.{key} is required"
+        if not isinstance(waiver[key], str) or not waiver[key].strip():
+            return f"verify_waiver.{key} must be a non-empty string"
+    return None
+
+
+def parse_verification_surface(config):
+    """verification-surface R3: the only parser of the verify and verify_waiver keys.
+
+    Returns {"status": "declared", "verify": block}, {"status": "waived",
+    "verify_waiver": waiver}, {"status": "missing"} or {"status": "invalid",
+    "reason": <names the key path>}. Never fills in a default.
+    """
+    if not isinstance(config, dict):
+        return {"status": "invalid", "reason": "anvil.yaml must be an object holding verify or verify_waiver"}
+    has_verify, has_waiver = "verify" in config, "verify_waiver" in config
+    if has_verify and has_waiver:
+        return {"status": "invalid",
+                "reason": "verify and verify_waiver are both present; declare exactly one"}
+    if has_verify:
+        problem = _verify_block_problem(config["verify"])
+        if problem:
+            return {"status": "invalid", "reason": problem}
+        return {"status": "declared", "verify": {k: config["verify"][k] for k in VERIFY_KEYS}}
+    if has_waiver:
+        problem = _verify_waiver_problem(config["verify_waiver"])
+        if problem:
+            return {"status": "invalid", "reason": problem}
+        return {"status": "waived", "verify_waiver": {k: config["verify_waiver"][k] for k in VERIFY_WAIVER_KEYS}}
+    return {"status": "missing"}
+
+
 def get_station_budget(config, station_id):
     """S1: Get the budget for a station, using factory defaults as fallback."""
     if not isinstance(config, dict):
