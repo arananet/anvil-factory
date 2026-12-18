@@ -1,0 +1,8 @@
+I passed this order on design review because it ships no interface output, so there is nothing to judge against the design system. The review is in `runs/wo-gh-58/reviewer-design.review.json`.
+
+- **Design system compliance (pass):** the change only touches backend code: the lifecycle transitions in `anvil/line.py` and `anvil/pipeline.py`, the new state-invariants spec and its tests, and run records. I searched the code changes for HTML, CSS, colour, typography, spacing and motion and found none. `design/DESIGN.md` exists, but every value in `design/tokens.json` is still "TODO". That only counts as a finding when the output uses one of those undefined tokens, and this change uses none.
+- **Quality (pass, judged on the charter's minimum criteria because the run has no reference anchors):** the charter treats this run as a physical product (materials, light, contact, scale), but there is no product image to judge. The two screenshots show the existing run status page, which this order doesn't change, and neither shows a problem. At 390px wide it rearranges to two columns without sideways scrolling, and at 1440px the headings and cards read in a clear order.
+- **Practices P-4 to P-7:** these cover game art, parallax, consistency across scenes and genre, so none of them apply here.
+
+The charter setting doesn't match this order: it is set to physical product, but the order is pure backend work. The project's design tokens are also all still undefined. Neither blocks this run, but any review of real interface work will have no token values to check against until they are filled in.
+{"model": "claude-opus-5-5"}

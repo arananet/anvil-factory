@@ -1,0 +1,20 @@
+{
+  "station": "reviewer-design",
+  "verdict": "pass",
+  "compliance": {
+    "verdict": "pass",
+    "findings": [
+      "No interface output in this change. The diff touches anvil/line.py and anvil/pipeline.py (lifecycle transitions declared as data), tests/test_state_invariants.py, .openspec/specs/state-invariants/spec.md, the work order and run records. None of the added lines include HTML, CSS, color, typography, spacing or motion, so no design token or component rule applies.",
+      "design/DESIGN.md exists, but every value in design/tokens.json is still TODO. Per the station rule this is a finding only when output uses an undefined token. This change uses none, so it is not a finding for this order."
+    ]
+  },
+  "quality": {
+    "verdict": "pass",
+    "findings": [
+      "The Quality Charter's physical_product criteria (materials, light, contact, scale) cannot be applied: this order produces no product imagery or visual deliverable.",
+      "The rendered evidence (runs/wo-gh-58/evidence/screenshot-1440x900.png, screenshot-390x844.png) shows the existing ANVIL run status page, which this diff does not change. On that page, the 390px capture reflows the token grid to two columns with no horizontal scroll, and the 1440px capture shows a clear title > section > card hierarchy. Neither capture shows a regression caused by this order.",
+      "Practices P-4 to P-7 (asset pack fidelity, parallax, cross-set coherence, genre coherence) do not apply: this order has no game or multi-scene visual output."
+    ],
+    "anchor": "charter floor only"
+  }
+}

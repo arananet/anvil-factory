@@ -1,0 +1,71 @@
+test_s6_base_ref_cases (tests.test_state_invariants.ExitCodeTests.test_s6_base_ref_cases)
+S6 (R1.4, INV-9): the base ref exit codes hold ... ok
+test_s6_exit_code_agrees_on_every_generated_state (tests.test_state_invariants.ExitCodeTests.test_s6_exit_code_agrees_on_every_generated_state)
+S6 (INV-9): over every state the seeded sequences reach, exit_code equals the base ref value ... ok
+test_s6_exit_code_by_state_is_declared_with_the_four_codes (tests.test_state_invariants.ExitCodeTests.test_s6_exit_code_by_state_is_declared_with_the_four_codes)
+S6 (R1.4, INV-9): EXIT_CODE_BY_STATE is data holding exactly the codes 0, 1, 3, 4 ... ok
+test_s3_budget_exceeded_is_not_approvable_and_writes_nothing (tests.test_state_invariants.GateTests.test_s3_budget_exceeded_is_not_approvable_and_writes_nothing)
+S3 (R1.3, INV-5, INV-8): the base ref message, and no human-approval.json afterwards ... ok
+test_s4_approval_for_another_run_and_killed_run_are_refused (tests.test_state_invariants.GateTests.test_s4_approval_for_another_run_and_killed_run_are_refused)
+S4 (R1.3, INV-4, INV-6): a stale approval is refused, and a killed run with none is not resumed ... ok
+test_s4_approval_for_another_work_order_is_refused (tests.test_state_invariants.GateTests.test_s4_approval_for_another_work_order_is_refused)
+S4 (INV-4): an approval naming another work order is not honoured ... ok
+test_s5_deployed_run_refuses_approve_and_resume (tests.test_state_invariants.GateTests.test_s5_deployed_run_refuses_approve_and_resume)
+S5 (R1.3, INV-7, INV-8): already deployed refuses both, and runs/wo-x/ is byte identical ... ok
+test_s7_generation_is_deterministic (tests.test_state_invariants.LifecyclePropertyTests.test_s7_generation_is_deterministic)
+S7 (R3.2): two generations in one process are byte identical for every seed, and seeds differ ... ok
+test_s7_lifecycle_sequences_hold_inv4_to_inv9 (tests.test_state_invariants.LifecyclePropertyTests.test_s7_lifecycle_sequences_hold_inv4_to_inv9)
+S7 (R3.3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9): every legal event succeeds and reaches its ... ok
+test_s7_sequence_shape_and_illegal_share (tests.test_state_invariants.LifecyclePropertyTests.test_s7_sequence_shape_and_illegal_share)
+S7 (R3.3): 50 sequences of length 1 to 12 per seed, at least a third with an illegal pair ... ok
+test_s2_a_report_that_is_not_a_dict_raises_naming_its_type (tests.test_state_invariants.PhaseOfTests.test_s2_a_report_that_is_not_a_dict_raises_naming_its_type)
+S2 (R1.5, R1.6): phase_of([]) raises ValueError naming list ... ok
+test_s2_filed_finished_approved_deployed (tests.test_state_invariants.PhaseOfTests.test_s2_filed_finished_approved_deployed)
+S2 (R1.5): phase_of reads the phase of a stored run ... ok
+test_s2_running_intake_stopped_deploy_failed_and_stale_approval (tests.test_state_invariants.PhaseOfTests.test_s2_running_intake_stopped_deploy_failed_and_stale_approval)
+S2 (R1.5, INV-4): running, intake_stopped, deploy_failed, and an approval for another run ... ok
+test_s8_builder_budget_death (tests.test_state_invariants.RunPropertyTests.test_s8_builder_budget_death)
+S8 (INV-1, INV-2, INV-10): a builder dying at the token cap leaves budget_exceeded, the rest not_run ... ok
+test_s8_run_plans_cover_every_outcome (tests.test_state_invariants.RunPropertyTests.test_s8_run_plans_cover_every_outcome)
+S8 (R3.4): across SEEDS the run plans draw every station outcome R3.4 lists ... ok
+test_s8_seeded_run_sequences_hold_inv1_inv2_inv3_inv10 (tests.test_state_invariants.RunPropertyTests.test_s8_seeded_run_sequences_hold_inv1_inv2_inv3_inv10)
+S8 (R3.4, INV-1, INV-2, INV-3, INV-10): every seeded scripted run leaves a complete record ... ok
+test_s9_classification_frozen_after_filing (tests.test_state_invariants.RunPropertyTests.test_s9_classification_frozen_after_filing)
+S9 (R3.4, INV-3): intake sets risk and surfaces once; the filed classification never changes ... ok
+test_s11_replay_every_recorded_counterexample (tests.test_state_invariants.ShrinkTests.test_s11_replay_every_recorded_counterexample)
+S11 (R4.1): every COUNTEREXAMPLES entry replays with its invariant holding ... ok
+test_s11_shrinker_finds_the_minimal_sequence (tests.test_state_invariants.ShrinkTests.test_s11_shrinker_finds_the_minimal_sequence)
+S11 (R4.3): the shrinker reduces to [approve, deploy_fail], deterministically ... ok
+test_s12_counterexample_records_are_well_formed (tests.test_state_invariants.ShrinkTests.test_s12_counterexample_records_are_well_formed)
+S12 (R4.1, R4.2, R4.5): each entry names an INV id, a seed of SEEDS, a length and a minimal sequence ... ok
+test_s12_expected_failures_name_an_inv_and_a_file_outside_the_write_set (tests.test_state_invariants.ShrinkTests.test_s12_expected_failures_name_an_inv_and_a_file_outside_the_write_set)
+S12 (R4.4): any expectedFailure names an INV id and a file outside the write set in its docstring ... ok
+test_s13_every_catalog_invariant_is_named_by_a_test (tests.test_state_invariants.SuiteTests.test_s13_every_catalog_invariant_is_named_by_a_test)
+S13 (R3.5, R5.1): every INV id of the spec catalog appears in a test method name or docstring ... ok
+test_s14_no_dash_punctuation (tests.test_state_invariants.SuiteTests.test_s14_no_dash_punctuation)
+S14 (R3.6): no em dash, en dash or spaced hyphen in this file ... ok
+test_s14_seed_discipline_in_source (tests.test_state_invariants.SuiteTests.test_s14_seed_discipline_in_source)
+S14 (R3.2): no module level random function, clock or os.urandom chooses anything here ... ok
+test_s14_stdlib_only (tests.test_state_invariants.SuiteTests.test_s14_stdlib_only)
+S14 (R3.1): pyproject dependencies stay empty and this file imports only stdlib, anvil and tests ... ok
+test_s14_write_set_and_existing_tests_untouched (tests.test_state_invariants.SuiteTests.test_s14_write_set_and_existing_tests_untouched)
+S14 (R6.1, R6.2): from the merge base, only the write set and runs/ change, no test is modified ... skipped "tree evidence of wo-gh-58 is asserted only in that order's run"
+test_s1_guards_name_exactly_the_exit_statuses_inv10 (tests.test_state_invariants.TableTests.test_s1_guards_name_exactly_the_exit_statuses_inv10)
+S1 (INV-10): the exit statuses the table's guards name equal anvil.runner.EXIT_STATUSES ... ok
+test_s1_next_phase_follows_the_table_and_refuses_illegal_pairs (tests.test_state_invariants.TableTests.test_s1_next_phase_follows_the_table_and_refuses_illegal_pairs)
+S1 (R1.2): next_phase agrees with R1.2 on every declared pair, legal or not ... ok
+test_s1_phases_are_declared_exactly (tests.test_state_invariants.TableTests.test_s1_phases_are_declared_exactly)
+S1 (R1.1): PHASES lists the seven phases ... ok
+test_s1_transitions_are_exactly_the_r1_2_table (tests.test_state_invariants.TableTests.test_s1_transitions_are_exactly_the_r1_2_table)
+S1 (R1.2): every key uses a declared phase and event, and the table equals R1.2 ... ok
+test_s1_undeclared_names_raise_naming_them (tests.test_state_invariants.TableTests.test_s1_undeclared_names_raise_naming_them)
+S1 (R1.6): an undeclared event or phase raises ValueError naming it, never a default ... ok
+test_s10_step_statuses_and_ran_statuses (tests.test_state_invariants.VocabularyTests.test_s10_step_statuses_and_ran_statuses)
+S10 (R2.1, INV-10): STEP_STATUSES holds the thirteen statuses, RAN_STATUSES the ones that ran ... ok
+test_s10_topological_order_unchanged (tests.test_state_invariants.VocabularyTests.test_s10_topological_order_unchanged)
+S10 (R2.3): load_pipeline on sdlc-default flattens its stages in file order, as at the base ref ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 2.886s
+
+OK (skipped=1)

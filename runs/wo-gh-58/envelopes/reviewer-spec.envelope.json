@@ -1,0 +1,49 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "reviewer-spec",
+  "to_station": "reviewer-security",
+  "work_order_id": "wo-gh-58",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-spec.output.md",
+  "status": "executed",
+  "created_at": "2026-12-18T00:15:36.095569+00:00",
+  "usage": {
+    "input_tokens": 303600,
+    "output_tokens": 5458,
+    "cached_input_tokens": 259403,
+    "cache_creation_input_tokens": 44179,
+    "reasoning_tokens": 0,
+    "total_tokens": 309058,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 303600,
+    "output_tokens": 5458,
+    "cached_input_tokens": 259403,
+    "cache_creation_input_tokens": 44179,
+    "reasoning_tokens": 0,
+    "total_tokens": 309058,
+    "input_tokens_includes_cache": true
+  },
+  "review": {
+    "station": "reviewer-spec",
+    "verdict": "changes_requested",
+    "findings": [
+      "R4.1 (S11): the COUNTEREXAMPLES entry in tests/test_state_invariants.py:104 holds 'R1.2' as its invariant id. R4.1 requires the INV id, and the catalog exists so tests and reviews cite INV ids. Label it with the catalog invariant the accepted illegal resume breaks (INV-6, a run not resumable without an approval for it, or INV-7 if that reading fits better), or say in the builder report why no INV id fits. The builder can fix this inside the write set.",
+      "R1.2 vs R1.3 (owner ruling below): load_resume now refuses a deploy_failed run with verdict approved, exit_status completed and the gate open when no approval is on file, using a new error message. At base that run resumed. R1.2 declares no (deploy_failed, resume) pair, so the table makes it illegal, but R1.3 keeps load_resume's behaviour and messages as at base. The builder followed R1.2 and disclosed it (builder.output.md, decision 1). This is a conflict between two requirements, not a builder defect.",
+      "R1.5: phase_of checks a binding approval before deploy_failed, which is not R1.5's literal order. Without that order the R1.2 path deploy_failed -> approve -> approved -> resume can never be reached. This was disclosed (decision 2) and belongs in the same owner ruling.",
+      "R1.1, R1.2, R1.4, R1.6, S1: PHASES, EVENTS and TRANSITIONS in anvil/line.py match R1.2 exactly, and the test's independent EXPECTED_TABLE pins them. RUN_EXIT_STATUSES is a literal because importing it would be circular, and S1 pins it equal to runner.EXIT_STATUSES. exit_code reads EXIT_CODE_BY_STATE. record_approval and load_resume decide through _allows and _guard_failures over TRANSITIONS. APPROVABLE, APPROVABLE_WITH_OVERRIDE and BAD_DEPLOYS are referenced, not copied. Conforms.",
+      "R2.1, R2.3, S10: STEP_STATUSES has the 13 statuses and RAN_STATUSES drops not_run, skipped and routed_out. Pipeline is otherwise untouched. Conforms.",
+      "R3.1, R3.2, R3.6, S14: the test file imports only the stdlib and anvil. SEEDS has 8 integer seeds. Generators are random.Random(seed), and a test checks this through the AST. No dash punctuation. pyproject.toml has dependencies = []. Conforms.",
+      "R4.2, R4.4, R4.5, S12: the builder report records the counterexample with seed, minimal sequence and a failing base replay. That replay fails on a missing next_phase attribute rather than on the invariant, but check_sequence(api=False) separately shows the illegal move accepted at base. The fix is in line.py, so no expectedFailure is used. Acceptable.",
+      "R6.1: python -m unittest tests.test_state_invariants gives 33 tests, OK (1 skipped: the S14 write-set check is gated on ANVIL_WORK_ORDER_ID). The full suite gives 919 tests, FAILED (failures=6, errors=1). I confirmed all 7 are outside this change: test_autonomous_line and test_governed_delivery pass with GITHUB_ACTIONS and GITHUB_ACTOR unset, and test_token_efficiency WrapperEvidenceTests fails the same way (1 failure, 1 error) on base 13244db.",
+      "R6.2, S14: from 13244db the changed paths are anvil/line.py, anvil/pipeline.py, work_orders/wo-gh-58.json, runs/wo-gh-58/ and status/, plus the untracked spec and test. status/ comes from the line's own ANVIL run commits (generate_status_page), not from a station edit. The S14 test explicitly allows status/, which the spec's allow-list (write set plus runs/) does not name. The owner should know about this widening. No existing test file is modified, and anvil/runner.py is untouched."
+    ],
+    "owner_ruling": "Spec conflict R1.2 vs R1.3/R1.5. (a) Resume from deploy_failed without an approval: R1.2 declares no (deploy_failed, resume) pair, so it is illegal, but R1.3 keeps load_resume's base behaviour, under which a deploy_failed run with verdict approved, exit completed and the gate open resumed with no approval. Options: 1) keep the builder's choice (refuse, with the new message) and amend R1.3 to note the change; 2) add (deploy_failed, resume) to R1.2 and TRANSITIONS with the finished->resume guard, and drop the new refusal. (b) phase_of order: R1.5 lists deployed/deploy_failed before approved, but then deploy_failed -> approve -> approved -> resume is unreachable. Options: 1) amend R1.5 so a binding approval outranks deploy_failed (what the builder did); 2) keep R1.5 literally and drop that path from R1.2. Also confirm that status/ regenerated by the line's commits may join runs/ in the S14 allow-list."
+  },
+  "configured_model": "claude-opus-5-5",
+  "executor": {
+    "kind": "command",
+    "detail": "python3"
+  },
+  "executed_model": "claude-opus-5-5"
+}

@@ -2,6 +2,17 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# Every step status the runner writes in a report's steps list (state-invariants
+# R2, INV-10). anvil/runner.py keeps writing its own literals; a status it
+# writes that is missing here is a counterexample to INV-10, fixed by adding it
+# here (R2.2).
+STEP_STATUSES = frozenset({
+    "executed", "failed", "timed_out", "budget_exceeded", "loopback", "not_run", "packet_ready",
+    "skipped", "routed_out", "carried", "completed", "interrupted", "not_configured",
+})
+# The statuses of a step that actually ran.
+RAN_STATUSES = STEP_STATUSES - {"not_run", "skipped", "routed_out"}
+
 @dataclass
 class Pipeline:
     name: str

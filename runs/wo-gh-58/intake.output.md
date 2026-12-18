@@ -1,15 +1,15 @@
 ```json
 {
-  "intake_outcome": {
-    "outcome": "waiting_info",
-    "questions": [
-      "This order is back unchanged. The description is identical to the filing that went to waiting_info on 2026-12-17T02:16Z, and the issue body visible to intake has no answers, so the earlier questions still stand. Please put the answers in the issue or the work-order description before the next firing.",
-      "Spec conflict (P-14), needs an owner decision: the order requires Hypothesis, but standing specs pin 'Python standard library only' (station-timeout, governed-delivery, autonomous-line, runtime-selection). pyproject.toml has `dependencies = []`, and the checks gate runs only `python -m unittest discover -s tests -p 'test_*.py'`, with no install step. Choose one: (a) allow Hypothesis as a test-only exception, recorded in the spec and a decision record, with a declared test extra and a checks/CI install step; or (b) stay stdlib-only, with seeded generated-sequence tests in unittest.",
-      "Authorized write set (P-15): `tests/` and `anvil.json` are protected paths. Please list every path this run may write: the new test file names under `tests/`, whether any existing tests may change, whether `anvil.json` (the checks command), `pyproject.toml` or `.github/workflows/` may change, and where the transition table lives (a new anvil/ module, a JSON/YAML data file, or the spec).",
-      "Fix scope: should this run only write the catalog, the transition table and the property tests, recording any counterexamples as expected failures or findings with fixes filed as follow-up orders? Or may it also fix runner or state code in this run, and if so, which modules? If the runner must be refactored to read the single transition declaration, please say so explicitly.",
-      "'Consumer specs that touch stateful behaviour must name their invariants': is this a rule for future specs only (station guidance or a check), or must this run edit existing specs? If existing specs are in scope, which ones (for example status-lifecycle-stages, continuous-run-accounting, intake-outcomes, bounded-supervisor)?"
-    ]
-  }
+  "intake_outcome": {"outcome": "accepted"},
+  "risk": "medium",
+  "surfaces": ["data", "content"]
 }
 ```
+
+I accepted the order. Here's why:
+
+- **The earlier P-14 stop is resolved.** The owner's amendment drops Hypothesis. `pyproject.toml` still has `dependencies = []`, so the stdlib-only rule holds. The property tests will use a seeded standard-library generator, cover both legal and illegal transition sequences, and record the smallest failing sequence before any fix.
+- **The P-15 write set is complete:** `.openspec/specs/state-invariants/spec.md`, `anvil/pipeline.py`, `anvil/line.py`, `tests/test_state_invariants.py` and `work_orders/wo-gh-58.json`. No other protected paths. I'm reading "consumer specs that touch stateful behaviour must name their invariants" as a rule the new spec states for future work. Editing existing consumer specs to add invariants would fall outside the authorized write set.
+- **Risk is medium.** The order rewrites the run-lifecycle transitions in core engine files (`pipeline.py`, `line.py`) as declared data. It doesn't touch payments, credentials, data deletion or deploy paths, but a regression in the state machine would affect every run.
+- **Surfaces:** `data` for the state model and transition table, and `content` for the new spec.
 {"model": "claude-opus-5-5"}

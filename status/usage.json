@@ -1,53 +1,53 @@
 {
   "project": "anvil-factory",
-  "generated_at": "2026-12-17 23:39:44 UTC",
+  "generated_at": "2026-12-18 00:21:57 UTC",
   "token_usage": {
-    "input_tokens": 62144935,
-    "output_tokens": 776070,
-    "cached_input_tokens": 57879722,
-    "cache_creation_input_tokens": 4262977,
+    "input_tokens": 68528624,
+    "output_tokens": 897092,
+    "cached_input_tokens": 63858953,
+    "cache_creation_input_tokens": 4667209,
     "reasoning_tokens": 0,
-    "total_tokens": 62921005,
-    "measured_calls": 118,
+    "total_tokens": 69425716,
+    "measured_calls": 127,
     "unmeasured_calls": 188,
-    "calls": 306,
+    "calls": 315,
     "retries": 0,
     "complete": false,
     "by_station": {
       "spec-writer": {
-        "calls": 37,
-        "measured_calls": 15,
-        "total_tokens": 3677682
+        "calls": 38,
+        "measured_calls": 16,
+        "total_tokens": 4567500
       },
       "test-writer": {
-        "calls": 36,
-        "measured_calls": 14,
-        "total_tokens": 11771602
+        "calls": 37,
+        "measured_calls": 15,
+        "total_tokens": 14326324
       },
       "builder": {
-        "calls": 49,
-        "measured_calls": 27,
-        "total_tokens": 36725712
+        "calls": 50,
+        "measured_calls": 28,
+        "total_tokens": 38464391
       },
       "reviewer-spec": {
-        "calls": 29,
-        "measured_calls": 7,
-        "total_tokens": 2049115
+        "calls": 30,
+        "measured_calls": 8,
+        "total_tokens": 2358173
       },
       "reviewer-security": {
-        "calls": 20,
-        "measured_calls": 7,
-        "total_tokens": 1374112
+        "calls": 21,
+        "measured_calls": 8,
+        "total_tokens": 1546090
       },
       "reviewer-tests": {
-        "calls": 29,
-        "measured_calls": 7,
-        "total_tokens": 2123532
+        "calls": 30,
+        "measured_calls": 8,
+        "total_tokens": 2620035
       },
       "reviewer-architecture": {
-        "calls": 19,
-        "measured_calls": 7,
-        "total_tokens": 1301314
+        "calls": 20,
+        "measured_calls": 8,
+        "total_tokens": 1466620
       },
       "observer": {
         "calls": 31,
@@ -55,14 +55,14 @@
         "total_tokens": 1551883
       },
       "intake": {
-        "calls": 34,
-        "measured_calls": 18,
-        "total_tokens": 1428238
+        "calls": 35,
+        "measured_calls": 19,
+        "total_tokens": 1468977
       },
       "reviewer-design": {
-        "calls": 20,
-        "measured_calls": 7,
-        "total_tokens": 917815
+        "calls": 21,
+        "measured_calls": 8,
+        "total_tokens": 1055723
       },
       "reviewer-ux": {
         "calls": 2,
@@ -87,59 +87,59 @@
         "total_tokens": null
       },
       "claude-opus-5-5": {
-        "calls": 89,
-        "measured_calls": 84,
-        "total_tokens": 51635114
+        "calls": 98,
+        "measured_calls": 93,
+        "total_tokens": 58139825
       }
     }
   },
   "portfolio_token_usage": {
-    "input_tokens": 62144935,
-    "output_tokens": 776070,
-    "cached_input_tokens": 57879722,
-    "cache_creation_input_tokens": 4262977,
+    "input_tokens": 68528624,
+    "output_tokens": 897092,
+    "cached_input_tokens": 63858953,
+    "cache_creation_input_tokens": 4667209,
     "reasoning_tokens": 0,
-    "total_tokens": 62921005,
-    "measured_calls": 118,
+    "total_tokens": 69425716,
+    "measured_calls": 127,
     "unmeasured_calls": 341,
-    "calls": 459,
+    "calls": 468,
     "retries": 0,
     "complete": false,
     "by_station": {
       "spec-writer": {
-        "calls": 54,
-        "measured_calls": 15,
-        "total_tokens": 3677682
+        "calls": 55,
+        "measured_calls": 16,
+        "total_tokens": 4567500
       },
       "test-writer": {
-        "calls": 53,
-        "measured_calls": 14,
-        "total_tokens": 11771602
+        "calls": 54,
+        "measured_calls": 15,
+        "total_tokens": 14326324
       },
       "builder": {
-        "calls": 66,
-        "measured_calls": 27,
-        "total_tokens": 36725712
+        "calls": 67,
+        "measured_calls": 28,
+        "total_tokens": 38464391
       },
       "reviewer-spec": {
-        "calls": 46,
-        "measured_calls": 7,
-        "total_tokens": 2049115
+        "calls": 47,
+        "measured_calls": 8,
+        "total_tokens": 2358173
       },
       "reviewer-security": {
-        "calls": 37,
-        "measured_calls": 7,
-        "total_tokens": 1374112
+        "calls": 38,
+        "measured_calls": 8,
+        "total_tokens": 1546090
       },
       "reviewer-tests": {
-        "calls": 46,
-        "measured_calls": 7,
-        "total_tokens": 2123532
+        "calls": 47,
+        "measured_calls": 8,
+        "total_tokens": 2620035
       },
       "reviewer-architecture": {
-        "calls": 36,
-        "measured_calls": 7,
-        "total_tokens": 1301314
+        "calls": 37,
+        "measured_calls": 8,
+        "total_tokens": 1466620
       },
       "observer": {
         "calls": 48,
@@ -147,14 +147,14 @@
         "total_tokens": 1551883
       },
       "intake": {
-        "calls": 34,
-        "measured_calls": 18,
-        "total_tokens": 1428238
+        "calls": 35,
+        "measured_calls": 19,
+        "total_tokens": 1468977
       },
       "reviewer-design": {
-        "calls": 36,
-        "measured_calls": 7,
-        "total_tokens": 917815
+        "calls": 37,
+        "measured_calls": 8,
+        "total_tokens": 1055723
       },
       "reviewer-ux": {
         "calls": 2,
@@ -184,9 +184,9 @@
         "total_tokens": null
       },
       "claude-opus-5-5": {
-        "calls": 89,
-        "measured_calls": 84,
-        "total_tokens": 51635114
+        "calls": 98,
+        "measured_calls": 93,
+        "total_tokens": 58139825
       },
       "gpt-6-astra": {
         "calls": 32,
@@ -12706,23 +12706,23 @@
     },
     {
       "work_order_id": "wo-gh-58",
-      "run_id": "830257aecac2484790b8693bdd51831e",
+      "run_id": "42721a4d55914c049a8f443fa4a8f3e5",
       "title": "State invariants: a named catalog and property tests for the run lifecycle",
       "pipeline": "sdlc-default",
       "kind": "feature",
-      "verdict": "packet_ready",
-      "human_required": false,
+      "verdict": "changes_requested",
+      "human_required": true,
       "deployment_status": null,
       "loopbacks": 0,
       "steps": [
         {
           "station": "intake",
           "status": "executed",
-          "duration_ms": 22643.964,
+          "duration_ms": 11190.7,
           "configured_model": "claude-opus-5-5",
           "usage_complete": true,
           "executed_model": "claude-opus-5-5",
-          "measured_tokens": 1500,
+          "measured_tokens": 1712,
           "budget": 48000,
           "budget_action": "sent",
           "cost": null,
@@ -12730,12 +12730,12 @@
             "kind": "command"
           },
           "usage": {
-            "input_tokens": 128336,
-            "output_tokens": 1838,
-            "cached_input_tokens": 117334,
-            "cache_creation_input_tokens": 10990,
+            "input_tokens": 39787,
+            "output_tokens": 952,
+            "cached_input_tokens": 32099,
+            "cache_creation_input_tokens": 7684,
             "reasoning_tokens": 0,
-            "total_tokens": 130174,
+            "total_tokens": 40739,
             "input_tokens_includes_cache": true
           },
           "attempts": [
@@ -12744,17 +12744,17 @@
               "status": "succeeded",
               "runtime": "claude",
               "configured_model": "claude-opus-5-5",
-              "duration_ms": 22566.463,
-              "turns": 6,
+              "duration_ms": 10476.633,
+              "turns": 2,
               "usage_complete": true,
-              "runtime_cost_estimate_usd": 0.1152248,
+              "runtime_cost_estimate_usd": 0.0638958,
               "usage": {
-                "input_tokens": 128336,
-                "output_tokens": 1838,
-                "cached_input_tokens": 117334,
-                "cache_creation_input_tokens": 10990,
+                "input_tokens": 39787,
+                "output_tokens": 952,
+                "cached_input_tokens": 32099,
+                "cache_creation_input_tokens": 7684,
                 "reasoning_tokens": 0,
-                "total_tokens": 130174,
+                "total_tokens": 40739,
                 "input_tokens_includes_cache": true
               }
             }
@@ -12762,100 +12762,397 @@
         },
         {
           "station": "spec-writer",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 197087.311,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 2991,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 871102,
+            "output_tokens": 18716,
+            "cached_input_tokens": 808772,
+            "cache_creation_input_tokens": 62288,
+            "reasoning_tokens": 0,
+            "total_tokens": 889818,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 197017.456,
+              "turns": 22,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.8476824,
+              "usage": {
+                "input_tokens": 871102,
+                "output_tokens": 18716,
+                "cached_input_tokens": 808772,
+                "cache_creation_input_tokens": 62288,
+                "reasoning_tokens": 0,
+                "total_tokens": 889818,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "test-writer",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 762805.726,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 2125,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 2501196,
+            "output_tokens": 53526,
+            "cached_input_tokens": 2395709,
+            "cache_creation_input_tokens": 105427,
+            "reasoning_tokens": 0,
+            "total_tokens": 2554722,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 762649.442,
+              "turns": 31,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 2.0770367999999997,
+              "usage": {
+                "input_tokens": 2501196,
+                "output_tokens": 53526,
+                "cached_input_tokens": 2395709,
+                "cache_creation_input_tokens": 105427,
+                "reasoning_tokens": 0,
+                "total_tokens": 2554722,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "builder",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 536924.909,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 5585,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 1713896,
+            "output_tokens": 24783,
+            "cached_input_tokens": 1633557,
+            "cache_creation_input_tokens": 80291,
+            "reasoning_tokens": 0,
+            "total_tokens": 1738679,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 536732.131,
+              "turns": 26,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 1.2240184000000003,
+              "usage": {
+                "input_tokens": 1713896,
+                "output_tokens": 24783,
+                "cached_input_tokens": 1633557,
+                "cache_creation_input_tokens": 80291,
+                "reasoning_tokens": 0,
+                "total_tokens": 1738679,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "checks-gate",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
+          "status": "passed",
+          "duration_ms": 128177.062,
+          "configured_model": "claude-opus-5-5",
           "executed_model": null,
+          "measured_tokens": 0,
+          "budget": 0,
+          "budget_action": "none",
           "cost": null,
           "usage": null
         },
         {
           "station": "reviewer-spec",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 193397.336,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 1456,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 303600,
+            "output_tokens": 5458,
+            "cached_input_tokens": 259403,
+            "cache_creation_input_tokens": 44179,
+            "reasoning_tokens": 0,
+            "total_tokens": 309058,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 193328.944,
+              "turns": 11,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.3820076,
+              "usage": {
+                "input_tokens": 303600,
+                "output_tokens": 5458,
+                "cached_input_tokens": 259403,
+                "cache_creation_input_tokens": 44179,
+                "reasoning_tokens": 0,
+                "total_tokens": 309058,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "reviewer-security",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 44282.467,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 2256,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 168506,
+            "output_tokens": 3472,
+            "cached_input_tokens": 149424,
+            "cache_creation_input_tokens": 19070,
+            "reasoning_tokens": 0,
+            "total_tokens": 171978,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 44215.168,
+              "turns": 6,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.19472280000000003,
+              "usage": {
+                "input_tokens": 168506,
+                "output_tokens": 3472,
+                "cached_input_tokens": 149424,
+                "cache_creation_input_tokens": 19070,
+                "reasoning_tokens": 0,
+                "total_tokens": 171978,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "reviewer-tests",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 264986.666,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 2486,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 488123,
+            "output_tokens": 8380,
+            "cached_input_tokens": 444203,
+            "cache_creation_input_tokens": 43898,
+            "reasoning_tokens": 0,
+            "total_tokens": 496503,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 264918.687,
+              "turns": 12,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.47601859999999996,
+              "usage": {
+                "input_tokens": 488123,
+                "output_tokens": 8380,
+                "cached_input_tokens": 444203,
+                "cache_creation_input_tokens": 43898,
+                "reasoning_tokens": 0,
+                "total_tokens": 496503,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "reviewer-architecture",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 43980.984,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 2350,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 161443,
+            "output_tokens": 3863,
+            "cached_input_tokens": 136332,
+            "cache_creation_input_tokens": 25101,
+            "reasoning_tokens": 0,
+            "total_tokens": 165306,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 43913.871,
+              "turns": 5,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.23007140000000004,
+              "usage": {
+                "input_tokens": 161443,
+                "output_tokens": 3863,
+                "cached_input_tokens": 136332,
+                "cache_creation_input_tokens": 25101,
+                "reasoning_tokens": 0,
+                "total_tokens": 165306,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "reviewer-design",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
-          "executed_model": null,
+          "status": "executed",
+          "duration_ms": 21729.14,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 6252,
+          "budget": 48000,
+          "budget_action": "sent",
           "cost": null,
-          "usage": null
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 136036,
+            "output_tokens": 1872,
+            "cached_input_tokens": 119732,
+            "cache_creation_input_tokens": 16294,
+            "reasoning_tokens": 0,
+            "total_tokens": 137908,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 21656.405,
+              "turns": 6,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.1428964,
+              "usage": {
+                "input_tokens": 136036,
+                "output_tokens": 1872,
+                "cached_input_tokens": 119732,
+                "cache_creation_input_tokens": 16294,
+                "reasoning_tokens": 0,
+                "total_tokens": 137908,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
         },
         {
           "station": "reviewer-ux",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
+          "status": "routed_out",
+          "duration_ms": 1.374,
+          "configured_model": "claude-opus-5-5",
           "executed_model": null,
+          "measured_tokens": 0,
+          "budget": 0,
+          "budget_action": "none",
           "cost": null,
           "usage": null
         },
         {
           "station": "approver",
-          "status": "not_run",
-          "duration_ms": 0,
-          "configured_model": null,
+          "status": "completed",
+          "duration_ms": 0.074,
+          "configured_model": "claude-fable-5-2",
           "executed_model": null,
+          "measured_tokens": 0,
+          "budget": 0,
+          "budget_action": "none",
           "cost": null,
           "usage": null
         },
@@ -12888,29 +13185,69 @@
         }
       ],
       "token_usage": {
-        "input_tokens": 128336,
-        "output_tokens": 1838,
-        "cached_input_tokens": 117334,
-        "cache_creation_input_tokens": 10990,
+        "input_tokens": 6383689,
+        "output_tokens": 121022,
+        "cached_input_tokens": 5979231,
+        "cache_creation_input_tokens": 404232,
         "reasoning_tokens": 0,
-        "total_tokens": 130174,
-        "measured_calls": 1,
+        "total_tokens": 6504711,
+        "measured_calls": 9,
         "unmeasured_calls": 0,
-        "calls": 1,
+        "calls": 9,
         "retries": 0,
         "complete": true,
         "by_station": {
           "intake": {
             "calls": 1,
             "measured_calls": 1,
-            "total_tokens": 130174
+            "total_tokens": 40739
+          },
+          "spec-writer": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 889818
+          },
+          "test-writer": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 2554722
+          },
+          "builder": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 1738679
+          },
+          "reviewer-spec": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 309058
+          },
+          "reviewer-security": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 171978
+          },
+          "reviewer-tests": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 496503
+          },
+          "reviewer-architecture": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 165306
+          },
+          "reviewer-design": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 137908
           }
         },
         "by_model": {
           "claude-opus-5-5": {
-            "calls": 1,
-            "measured_calls": 1,
-            "total_tokens": 130174
+            "calls": 9,
+            "measured_calls": 9,
+            "total_tokens": 6504711
           }
         }
       }
@@ -13122,6 +13459,217 @@
             "calls": 1,
             "measured_calls": 1,
             "total_tokens": 110747
+          }
+        }
+      }
+    },
+    {
+      "work_order_id": "wo-gh-58",
+      "run_id": "830257aecac2484790b8693bdd51831e",
+      "title": "State invariants: a named catalog and property tests for the run lifecycle",
+      "pipeline": "sdlc-default",
+      "kind": "feature",
+      "verdict": "packet_ready",
+      "human_required": false,
+      "deployment_status": null,
+      "loopbacks": 0,
+      "steps": [
+        {
+          "station": "intake",
+          "status": "executed",
+          "duration_ms": 22643.964,
+          "configured_model": "claude-opus-5-5",
+          "usage_complete": true,
+          "executed_model": "claude-opus-5-5",
+          "measured_tokens": 1500,
+          "budget": 48000,
+          "budget_action": "sent",
+          "cost": null,
+          "executor": {
+            "kind": "command"
+          },
+          "usage": {
+            "input_tokens": 128336,
+            "output_tokens": 1838,
+            "cached_input_tokens": 117334,
+            "cache_creation_input_tokens": 10990,
+            "reasoning_tokens": 0,
+            "total_tokens": 130174,
+            "input_tokens_includes_cache": true
+          },
+          "attempts": [
+            {
+              "attempt": 1,
+              "status": "succeeded",
+              "runtime": "claude",
+              "configured_model": "claude-opus-5-5",
+              "duration_ms": 22566.463,
+              "turns": 6,
+              "usage_complete": true,
+              "runtime_cost_estimate_usd": 0.1152248,
+              "usage": {
+                "input_tokens": 128336,
+                "output_tokens": 1838,
+                "cached_input_tokens": 117334,
+                "cache_creation_input_tokens": 10990,
+                "reasoning_tokens": 0,
+                "total_tokens": 130174,
+                "input_tokens_includes_cache": true
+              }
+            }
+          ]
+        },
+        {
+          "station": "spec-writer",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "test-writer",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "builder",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "checks-gate",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-spec",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-security",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-tests",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-architecture",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-design",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "reviewer-ux",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "approver",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "triage-human",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "deployer",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        },
+        {
+          "station": "observer",
+          "status": "not_run",
+          "duration_ms": 0,
+          "configured_model": null,
+          "executed_model": null,
+          "cost": null,
+          "usage": null
+        }
+      ],
+      "token_usage": {
+        "input_tokens": 128336,
+        "output_tokens": 1838,
+        "cached_input_tokens": 117334,
+        "cache_creation_input_tokens": 10990,
+        "reasoning_tokens": 0,
+        "total_tokens": 130174,
+        "measured_calls": 1,
+        "unmeasured_calls": 0,
+        "calls": 1,
+        "retries": 0,
+        "complete": true,
+        "by_station": {
+          "intake": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 130174
+          }
+        },
+        "by_model": {
+          "claude-opus-5-5": {
+            "calls": 1,
+            "measured_calls": 1,
+            "total_tokens": 130174
           }
         }
       }

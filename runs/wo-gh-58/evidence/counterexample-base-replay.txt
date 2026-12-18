@@ -1,0 +1,10 @@
+anvil/line.py and anvil/pipeline.py at: 79b7fbe54cfc2c55597c6f56f994b6c98291c082 (unchanged from base 13244db)
+no diff in anvil/line.py anvil/pipeline.py vs 13244db
+replay (base-ref functions only, api=False): R1.2 11 [('start', {}), ('deploy_fail', {'deployment_status': 'deploy_failed'}), ('resume', {})]
+  result: ('R1.2', 'event 2 resume {} from phase deploy_failed: illegal move accepted')
+  full replay errors at base: module 'anvil.line' has no attribute 'next_phase'
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (errors=1)
