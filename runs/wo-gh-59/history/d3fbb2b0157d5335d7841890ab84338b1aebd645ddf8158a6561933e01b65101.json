@@ -1,0 +1,646 @@
+{
+  "work_order_id": "wo-gh-59",
+  "pipeline": "sdlc-default",
+  "title": "Finding refutation: a blocking finding counts only after it survives disproof",
+  "kind": "feature",
+  "steps": [
+    {
+      "station": "intake",
+      "status": "executed",
+      "detail": "Executed by command; outcome: waiting_info",
+      "duration_ms": 29551.351,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": "claude-opus-5-5",
+      "executor": {
+        "kind": "command",
+        "detail": "python3"
+      },
+      "measured_tokens": 1507,
+      "budget": 48000,
+      "budget_action": "sent",
+      "usage": {
+        "input_tokens": 130733,
+        "output_tokens": 2701,
+        "cached_input_tokens": 104705,
+        "cache_creation_input_tokens": 26016,
+        "reasoning_tokens": 0,
+        "total_tokens": 133434,
+        "input_tokens_includes_cache": true
+      },
+      "cost_record": {
+        "measured": false,
+        "reason": "no price recorded for model 'claude-opus-5-5'"
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "runtime": "claude",
+          "configured_model": "claude-opus-5-5",
+          "duration_ms": 29466.001,
+          "usage": {
+            "input_tokens": 130733,
+            "output_tokens": 2701,
+            "cached_input_tokens": 104705,
+            "cache_creation_input_tokens": 26016,
+            "reasoning_tokens": 0,
+            "total_tokens": 133434,
+            "input_tokens_includes_cache": true
+          },
+          "runtime_cost_estimate_usd": 0.20508900000000002,
+          "turns": 6,
+          "usage_complete": true
+        }
+      ],
+      "usage_complete": true
+    },
+    {
+      "station": "spec-writer",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "test-writer",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "builder",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "checks-gate",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-spec",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-security",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-tests",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-architecture",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-design",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "reviewer-ux",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "approver",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "triage-human",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "deployer",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    },
+    {
+      "station": "observer",
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
+    }
+  ],
+  "verdict": "packet_ready",
+  "human_required": false,
+  "max_loopbacks": 2,
+  "loopbacks": 0,
+  "deployment_status": null,
+  "verify_results": [],
+  "risk_hints": [],
+  "decision": {
+    "approver": {
+      "reviews_counted": [],
+      "reviews_expected": [
+        "reviewer-spec",
+        "reviewer-security",
+        "reviewer-tests",
+        "reviewer-architecture",
+        "reviewer-design"
+      ],
+      "rule": "The run ended (intake_stopped) before the approver step, so no reviews were aggregated into a verdict."
+    },
+    "human_gate": {
+      "required": false,
+      "rule": "No approver verdict was produced by this pipeline and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.",
+      "hints_matched": []
+    }
+  },
+  "warnings": [],
+  "astra_measured_tokens_total": 0,
+  "base_ref": "13244db35475b9a19dbd041bc69cf6487d806a45",
+  "evidence": [],
+  "cost": {
+    "total": 0,
+    "measured_steps": 0,
+    "unmeasured_steps": 1,
+    "stations": {
+      "intake": {
+        "partition": 100000,
+        "consumed": 39199,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "spec-writer": {
+        "partition": 250000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "test-writer": {
+        "partition": 600000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "builder": {
+        "partition": 1000000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-spec": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-security": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-tests": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-architecture": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-design": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "reviewer-ux": {
+        "partition": 120000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "approver": {
+        "partition": 30000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "triage-human": {
+        "partition": 20000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "deployer": {
+        "partition": 80000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      },
+      "observer": {
+        "partition": 200000,
+        "consumed": 0,
+        "amount": null,
+        "priced": false,
+        "source": null,
+        "label": "tokens only: unmeasured in money (no recorded price covers this station)"
+      }
+    }
+  },
+  "practices": {
+    "resolved": {
+      "intake": [
+        "P-14",
+        "P-15"
+      ],
+      "spec-writer": [
+        "P-15"
+      ],
+      "test-writer": [],
+      "builder": [],
+      "checks-gate": [
+        "P-1",
+        "P-2",
+        "P-3"
+      ],
+      "reviewer-spec": [
+        "P-14"
+      ],
+      "reviewer-security": [],
+      "reviewer-tests": [
+        "P-12",
+        "P-13"
+      ],
+      "reviewer-architecture": [],
+      "reviewer-design": [
+        "P-4",
+        "P-5",
+        "P-6",
+        "P-7"
+      ],
+      "reviewer-ux": [
+        "P-8",
+        "P-9",
+        "P-10",
+        "P-11"
+      ],
+      "approver": [],
+      "triage-human": [],
+      "deployer": [],
+      "observer": []
+    },
+    "excluded_topics": [],
+    "active_count": 15
+  },
+  "skills": {
+    "resolved": {
+      "intake": [],
+      "spec-writer": [
+        "architecture-fundamentals",
+        "spec-writing"
+      ],
+      "test-writer": [
+        "test-design"
+      ],
+      "builder": [
+        "architecture-fundamentals",
+        "implementation-craft",
+        "security-baseline"
+      ],
+      "checks-gate": [],
+      "reviewer-spec": [],
+      "reviewer-security": [
+        "security-baseline"
+      ],
+      "reviewer-tests": [
+        "test-design"
+      ],
+      "reviewer-architecture": [
+        "architecture-fundamentals"
+      ],
+      "reviewer-design": [],
+      "reviewer-ux": [],
+      "approver": [],
+      "triage-human": [],
+      "deployer": [],
+      "observer": []
+    },
+    "disabled": [],
+    "catalog_count": 18,
+    "signals": {
+      "surfaces": [],
+      "product_types": [],
+      "kinds": [
+        "feature"
+      ]
+    }
+  },
+  "token_usage": {
+    "input_tokens": 130733,
+    "output_tokens": 2701,
+    "cached_input_tokens": 104705,
+    "cache_creation_input_tokens": 26016,
+    "reasoning_tokens": 0,
+    "total_tokens": 133434,
+    "measured_calls": 1,
+    "unmeasured_calls": 0,
+    "calls": 1,
+    "retries": 0,
+    "complete": true,
+    "by_station": {
+      "intake": {
+        "calls": 1,
+        "measured_calls": 1,
+        "total_tokens": 133434
+      }
+    },
+    "by_model": {
+      "claude-opus-5-5": {
+        "calls": 1,
+        "measured_calls": 1,
+        "total_tokens": 133434
+      }
+    }
+  },
+  "efficiency": {
+    "limits": {
+      "max_packet_tokens": 48000,
+      "max_runtime_turns": 100,
+      "tool_output_tokens": 2000,
+      "max_agent_calls": 32,
+      "max_run_tokens": 3000000,
+      "cache_read_weight": 0.1,
+      "carry_passed_reviews": true,
+      "require_usage": false,
+      "station_budgets": {
+        "intake": 100000,
+        "spec-writer": 250000,
+        "test-writer": 600000,
+        "builder": 1000000,
+        "reviewer-spec": 120000,
+        "reviewer-security": 120000,
+        "reviewer-tests": 120000,
+        "reviewer-architecture": 120000,
+        "reviewer-design": 120000,
+        "reviewer-ux": 120000,
+        "approver": 30000,
+        "triage-human": 20000,
+        "deployer": 80000,
+        "observer": 200000
+      }
+    },
+    "stopped": false
+  },
+  "run_id": "cb32219fb9874b75adf61b690eeb2214",
+  "checkpoint": {
+    "last_completed_station": "intake",
+    "elapsed_ms": 31006.485,
+    "usage_so_far": {
+      "input_tokens": 130733,
+      "output_tokens": 2701,
+      "cached_input_tokens": 104705,
+      "cache_creation_input_tokens": 26016,
+      "reasoning_tokens": 0,
+      "total_tokens": 133434,
+      "measured_calls": 1,
+      "unmeasured_calls": 0,
+      "calls": 1,
+      "retries": 0,
+      "complete": true,
+      "by_station": {
+        "intake": {
+          "calls": 1,
+          "measured_calls": 1,
+          "total_tokens": 133434
+        }
+      },
+      "by_model": {
+        "claude-opus-5-5": {
+          "calls": 1,
+          "measured_calls": 1,
+          "total_tokens": 133434
+        }
+      }
+    }
+  },
+  "exit_status": "intake_stopped",
+  "termination_reason": "intake outcome waiting_info: P-15, write set: the filing does not list which files the order is allowed to change. Adding a refutation step after the reviewers touches protected paths: tests/ (new tests, and possibly changes to existing review-parsing and approver tests), and likely pipelines/ (a new station or stage in sdlc-default.json, greenfield.json, hotfix.json, docs-only.json and the content pipelines) or anvil.json. Please list every file the order may write, in the same form as wo-gh-43. Name the anvil/ modules (runner, approver/review counting), the new station directory (for example stations/refuter/), the decision record number (0020?), the spec path .openspec/specs/finding-refutation/spec.md, and state per protected path whether it may change or stays untouched. If existing tests may change, name each one.; P-14, conflict with review-parsing-integrity S2: that spec requires a review to be exactly one JSON object whose findings field is a list of strings, with verdict one of pass, fail or changes_requested. Nothing in that contract marks a finding as 'blocking', and a finding cannot carry a status of confirmed, refuted or unverifiable. Which do you want? (a) Change the review contract to structured findings (with severity or blocking, and refutation status), which amends S2 and its catalog tests. (b) Keep S2 as it is and keep refutation results in a separate artifact, for example runs/<wo>/<station>.refutation.json. If (b), how is a blocking finding told apart from a non-blocking one: is every finding in a fail or changes_requested review treated as blocking?; P-14, conflict with decision 0019 (carry_passed_reviews): how should refutation work with carried reviews? Is a review whose blocking findings were all refuted counted as a pass, and so eligible to be carried on the next loopback? Does a loopback to the spec-writer also drop earlier refutation results, the way it drops kept reviews? 'Diff-only re-refutation on loopbacks' needs a defined diff base: the previous attempt's tree, or the run branch base?; Verdict effect: if every blocking finding in a changes_requested or fail review is refuted or downgraded to a note, does the runner rewrite that review's effective verdict to pass for the approver, or does the approver read the refutation artifact itself? Does stop-futile-loops R1 (owner_ruling_needed) bypass refutation, or is it refuted too?; Reviewer noise accounting: where should refuted findings be recorded, and in what shape? Options include the run report, brain/ reviewer stats, or a status page metric. Is the accounting in scope for this order, or only the recording, with the accounting as a later order?; Pre-existing code: 'refuted by construction unless the change exposes them' needs a test the runner can check. Is a finding pre-existing when its cited file:line is outside the run diff? Who decides that the change 'exposes' it: the refutation station's judgment, or a deterministic rule?; Run parameters: which pipeline does this order run on (sdlc-default?), which model tier and budget does the refutation station get, and is the token cap the standing 6,000,000 from anvil.yaml? Should the feature sit behind a switch that defaults to off (like efficiency.carry_passed_reviews), with the factory turning it on? Which literals must appear in the builder report?",
+  "budgets": {
+    "stations": {
+      "intake": {
+        "partition": 100000,
+        "consumed": 39199,
+        "measured_tokens": 39199,
+        "calls": 1,
+        "unmeasured_calls": 0
+      },
+      "spec-writer": {
+        "partition": 250000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "test-writer": {
+        "partition": 600000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "builder": {
+        "partition": 1000000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-spec": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-security": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-tests": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-architecture": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-design": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "reviewer-ux": {
+        "partition": 120000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "approver": {
+        "partition": 30000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "triage-human": {
+        "partition": 20000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "deployer": {
+        "partition": 80000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      },
+      "observer": {
+        "partition": 200000,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
+        "unmeasured_calls": 0
+      }
+    },
+    "outcomes": [],
+    "source": "per-attempt usage artifacts (token-efficiency), summed per station"
+  }
+}

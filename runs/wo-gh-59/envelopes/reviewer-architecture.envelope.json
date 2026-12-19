@@ -1,0 +1,48 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "reviewer-architecture",
+  "to_station": "reviewer-design",
+  "work_order_id": "wo-gh-59",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-architecture.output.md",
+  "status": "executed",
+  "created_at": "2026-12-18T00:05:13.458748+00:00",
+  "usage": {
+    "input_tokens": 187890,
+    "output_tokens": 4734,
+    "cached_input_tokens": 162373,
+    "cache_creation_input_tokens": 25505,
+    "reasoning_tokens": 0,
+    "total_tokens": 192624,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 187890,
+    "output_tokens": 4734,
+    "cached_input_tokens": 162373,
+    "cache_creation_input_tokens": 25505,
+    "reasoning_tokens": 0,
+    "total_tokens": 192624,
+    "input_tokens_includes_cache": true
+  },
+  "review": {
+    "station": "reviewer-architecture",
+    "verdict": "pass",
+    "findings": [
+      "Dependency direction is right (architecture-fundamentals, Boundaries): anvil/approver.py imports only json, re and pathlib. It does not import anvil.stations, and it takes the refuter as an injected callable. anvil/stations.py builds and parses the refuter packet behind make_refuter(station, execute), with the executor injected. anvil/quality.py has pure functions over the records. Nothing reaches into anvil/runner.py, and no new dependency was added. The domain logic (classification and verdict math) can be tested without a harness, and the 27 tests do exactly that.",
+      "Review-parsing-integrity S2 and decision 0019 are kept: refutation results live in a separate <station>.refutation.json written by write_refutation_records, and Review objects are never changed. aggregate_explained(refutation=None) takes the base code path unchanged (R6.1). Carrying still reads the Review verdict, so a review whose findings were all refuted keeps changes_requested, is not carried, and is dispatched again if a loopback happens. The spec states this in R9.1, as the order requires. stop-futile-loops R1 is untouched (R9.2).",
+      "Decision 0001 deviation, not recorded: 0001 (accepted) says 'A station is defined once in stations/ with a manifest and, for agent stations, a prompt file.' The finding-refuter is instead a built-in Station whose prompt is hardcoded in anvil/stations.py (REFUTER_PROMPT, load_refuter), and the spec says 'No new decision record' (Out of scope). The single-source guard in load_refuter (ValueError if stations/finding-refuter/ exists) and the reason in R4.2 (tests/test_anvil.py pins the registry at 27, and pipelines must not name the refuter) are sound. Still, an accepted decision is being broken quietly. The builder cannot fix this: stations/ and brain/decisions/ are both outside this order's write set, and the protected registry-count test rules out the 'registry entry' the work order text asks for. See owner_ruling.",
+      "Work order vs spec wording: the order asks anvil/stations.py for a 'registry entry and loading'. The spec (R4.2) and the build deliberately leave the refuter out of StationRegistry, because tests/test_anvil.py asserts 27 stations and is protected. This is a justified reading, and the spec states it up front in its constraints section. It is covered by the same owner ruling.",
+      "Nit, one source of truth: the classification set is defined as CLASSIFICATIONS in anvil/approver.py:94 and written out again as a literal tuple in anvil/quality.py:394. If a fourth classification is ever added, the two will drift. Have quality.py import approver.CLASSIFICATIONS (approver.py imports nothing from anvil, so there is no cycle), or keep the tuple in one shared place. Non-blocking.",
+      "Nit, module cohesion: anvil/approver.py now also holds unified-diff parsing (changed_lines) and citation extraction (extract_citations), next to the verdict math. Both are small, pure and only used by refutation, so keeping them here follows the 'fewest moving parts' rule for this order. If the runner-wiring follow-up adds git diff computation, move diff handling into its own small module rather than growing approver.py further.",
+      "Scope fits the design (size the design to the problem): there is no new config switch (R10.1), no plugin mechanism, and one refuter implementation behind one callable seam. The feature is inert until the follow-up order wires it into anvil/runner.py, and the spec names that order in its Out of scope section. That follow-up must also take on reviewer-security's open points: fencing untrusted diff text, removal-only hunks, bounding exception text, and trusting only records the approver itself wrote.",
+      "Suite status: the full suite has 7 failures that are already present at base 13244db (reproduced by reviewer-tests and the builder). They are outside this order's write set. The owner ruling for that is already raised by reviewer-tests, and this station does not repeat it."
+    ],
+    "owner_ruling": "Decision 0001 (accepted) says every station is defined once in stations/ with a manifest and prompt file. This order puts the finding-refuter in anvil/stations.py as a built-in station outside StationRegistry, and its spec says no new decision record. stations/ and brain/decisions/ are outside the write set, and tests/test_anvil.py (protected) pins the registry at 27. Options: (a) accept the deviation and have the owner add a decision record (for example 0020: approver-internal stations may be built in and kept out of the registry), in this branch by widening the write set to brain/decisions/, or in a separate change; (b) accept it now and require the runner-wiring follow-up order to move the refuter into stations/finding-refuter/ with a registry filter for non-pipeline stations, updating the count test under that order; (c) hold this order until the write set is widened so the refuter can live in stations/ now."
+  },
+  "configured_model": "claude-opus-5-5",
+  "executor": {
+    "kind": "command",
+    "detail": "python3"
+  },
+  "executed_model": "claude-opus-5-5"
+}
