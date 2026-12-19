@@ -1,0 +1,12 @@
+{
+  "station": "reviewer-security",
+  "verdict": "pass",
+  "findings": [
+    "Approval and resume authorization (anvil/line.py load_resume): the binding check still requires the approval file to have schema anvil/approval@1, the same run_id and the same work_order_id. _approval_binds is called with the explicit work_order_id, so it does not fall back to the report's own field. A non-binding approval still raises before any phase decision, with the base message. No route was widened.",
+    "INV-11 fails closed. TRANSITIONS has no (deploy_failed, resume) entry, so a deploy_failed run with no binding approval is always refused. The only route back is approve, which keeps check_approval_policy, the identity check and the override record, then resume. A phase with no resume entry (running) falls back to failing=['verdict'] and is refused, not accepted. The human_required guard (False, None) is stricter than the old truthiness test, which is a fail-closed tightening.",
+    "record_approval: phase 'deployed' is refused as before. The approve and override decisions come from TRANSITIONS guards, and is_override is set only on the approve_override edge, which requires override is True and a verdict in APPROVABLE_WITH_OVERRIDE. The policy check still runs on every approval. Untrusted report fields (verdict, exit_status, human_required) are only compared against allow lists. exit_code checks isinstance(str) before using the verdict as a key, so a crafted report.json cannot pick an arbitrary table row.",
+    "Attack surface: no new dependency (pyproject dependencies stay []), no new endpoint, no outbound call, no new file write in anvil/. The tests use tempfile directories and mock.patch.dict(os.environ). The only subprocess is an argument-list git diff with a 30 s timeout in the env-gated S14 test, with no shell and no untrusted input. A token-pattern scan of the diff, runs/wo-gh-58 and the test file found no secrets.",
+    "Verified here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped, the env-gated S14). The approval-gate suites 'env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery' give OK. Their failures under the CI environment variables also happen on base and do not come from this change.",
+    "Non-blocking: work_orders/wo-gh-58.json has spec_path set to ''. This is not a security issue, but the operator should restore it so later runs get the spec injected (also noted by reviewer-spec)."
+  ]
+}

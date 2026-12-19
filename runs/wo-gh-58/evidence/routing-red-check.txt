@@ -1,0 +1,11 @@
+Round 3 routing red check (R1.3/S15): tests/test_state_invariants.py (final) with HEAD 7924aed anvil/line.py
+FAIL: test_s15_other_failed_deploys_keep_their_base_ref_message_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_other_failed_deploys_keep_their_base_ref_message_inv11) [rejected]
+FAIL: test_s15_other_failed_deploys_keep_their_base_ref_message_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_other_failed_deploys_keep_their_base_ref_message_inv11) [changes_requested]
+FAIL: test_s15_other_failed_deploys_keep_their_base_ref_message_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_other_failed_deploys_keep_their_base_ref_message_inv11) [exit_not_completed]
+FAIL: test_s15_other_failed_deploys_keep_their_base_ref_message_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_other_failed_deploys_keep_their_base_ref_message_inv11) [human_required]
+Ran 40 tests in 1.404s
+FAILED (failures=4, skipped=1)
+
+Same tests with final anvil/line.py
+Ran 40 tests in 1.419s
+OK (skipped=1)

@@ -41,6 +41,135 @@ APPROVABLE_WITH_OVERRIDE = {"rejected", "changes_requested", "no_reviews"}
 BAD_DEPLOYS = {"deploy_failed", "deployed_unverified", "deployed_and_unhealthy"}
 PIPELINE_LABEL = re.compile(r"^pipeline:([a-z0-9][a-z0-9-]*)$")
 
+# The run lifecycle as data (spec state-invariants R1). record_approval and
+# load_resume take their accept or refuse decision from TRANSITIONS and its
+# guards; exit_code reads EXIT_CODE_BY_STATE. The invariants these tables
+# serve are named INV-1 to INV-11 in .openspec/specs/state-invariants/spec.md.
+PHASES = ("filed", "running", "intake_stopped", "finished", "approved", "deploy_failed", "deployed")
+EVENTS = ("start", "intake_stop", "exit", "approve", "approve_override", "resume", "deploy_ok", "deploy_fail")
+
+# Must equal anvil.runner.EXIT_STATUSES; the runner imports this module, so the
+# tuple cannot be imported from there. tests/test_state_invariants.py (S1) pins
+# the two equal.
+RUN_EXIT_STATUSES = ("completed", "budget_exceeded", "station_timeout", "turn_limit",
+                     "checks_stopped", "intake_stopped", "runtime_refused", "error", "signal",
+                     "owner_ruling_needed", "no_progress", "checks_stuck")
+INTAKE_STOP_STATUSES = ("rejected", "waiting_info")
+
+# A guard maps a fact to the values it may take: a collection of allowed
+# values, or {"not": [...]} for "set, and none of these". None in an allowed
+# collection admits a field the report does not carry (reports written before
+# continuous-run-accounting have no exit_status).
+_START = {"to": "running", "guard": {}}  # mints a new run_id, which voids earlier approvals (INV-4)
+_APPROVE = {"to": "approved", "guard": {"verdict": APPROVABLE}}
+_APPROVE_OVERRIDE = {"to": "approved", "guard": {"verdict": APPROVABLE_WITH_OVERRIDE, "override": (True,)}}
+TRANSITIONS = {
+    ("filed", "start"): _START,
+    ("intake_stopped", "start"): _START,
+    ("finished", "start"): _START,
+    ("approved", "start"): _START,
+    ("deploy_failed", "start"): _START,
+    ("running", "intake_stop"): {"to": "intake_stopped", "guard": {
+        "work_order_status": INTAKE_STOP_STATUSES, "exit_status": ("intake_stopped",)}},
+    ("running", "exit"): {"to": "finished", "guard": {
+        "exit_status": tuple(s for s in RUN_EXIT_STATUSES if s != "intake_stopped")}},
+    ("finished", "approve"): _APPROVE,
+    ("approved", "approve"): _APPROVE,
+    ("deploy_failed", "approve"): _APPROVE,
+    ("finished", "approve_override"): _APPROVE_OVERRIDE,
+    ("approved", "approve_override"): _APPROVE_OVERRIDE,
+    ("deploy_failed", "approve_override"): _APPROVE_OVERRIDE,
+    ("approved", "resume"): {"to": "running", "guard": {"approval_for_this_run": (True,)}},
+    # Guard order is the order load_resume reports a refusal in.
+    ("finished", "resume"): {"to": "running", "guard": {
+        "exit_status": ("completed", None), "verdict": ("approved",), "human_required": (False, None)}},
+    ("running", "deploy_ok"): {"to": "deployed", "guard": {"deployment_status": {"not": ("deploy_failed",)}}},
+    ("running", "deploy_fail"): {"to": "deploy_failed", "guard": {"deployment_status": ("deploy_failed",)}},
+}
+
+# The exit code of a stored run (R1.4, INV-9), read by exit_code in this order:
+# not executed, intake stopped, a bad deploy, a human approval with the gate
+# open, then the finished run by verdict ("*" for any other verdict).
+EXIT_CODE_BY_STATE = {
+    "not_executed": EXIT_OK,
+    "intake_stopped": EXIT_INTAKE_STOPPED,
+    "bad_deploy": EXIT_NOT_APPROVED,
+    "approved": EXIT_OK,
+    "finished": {
+        "approved": {"human_required": EXIT_HUMAN_GATE, "gate_open": EXIT_OK},
+        "human_required": EXIT_HUMAN_GATE,
+        "packet_ready": {"step_failed": EXIT_NOT_APPROVED, "no_failure": EXIT_OK},
+        "*": EXIT_NOT_APPROVED,
+    },
+}
+
+
+def next_phase(phase, event):
+    """The phase TRANSITIONS reaches from phase on event; ValueError for an
+    undeclared name or a pair the table does not allow (R1.2, R1.6)."""
+    if phase not in PHASES:
+        raise ValueError(f"unknown run phase {phase!r}; declared phases are {', '.join(PHASES)}")
+    if event not in EVENTS:
+        raise ValueError(f"unknown lifecycle event {event!r}; declared events are {', '.join(EVENTS)}")
+    entry = TRANSITIONS.get((phase, event))
+    if entry is None:
+        raise ValueError(f"event {event} is not allowed from phase {phase}")
+    return entry["to"]
+
+
+def _guard_failures(guard, facts):
+    """The guard's fields, in declaration order, that the facts do not satisfy."""
+    failing = []
+    for name, allowed in guard.items():
+        value = facts.get(name)
+        if isinstance(allowed, dict):
+            ok = value is not None and value not in allowed["not"]
+        else:
+            ok = value in allowed
+        if not ok:
+            failing.append(name)
+    return failing
+
+
+def _allows(phase, event, facts):
+    entry = TRANSITIONS.get((phase, event))
+    return entry is not None and not _guard_failures(entry["guard"], facts)
+
+
+def phase_of(report, work_order_status=None, approval=None):
+    """The lifecycle phase of a stored run (R1.5); a pure function.
+
+    An approval for the report's run outranks deploy_failed (owner ruling
+    2026-12-19): a failed deploy is approved, then resumes from approved
+    (INV-11). deployed outranks an approval (INV-7).
+    """
+    if report is None:
+        return "filed"
+    if not isinstance(report, dict):
+        raise ValueError(f"a run report must be a dict, got {type(report).__name__}")
+    if work_order_status in INTAKE_STOP_STATUSES:
+        return "intake_stopped"
+    status = report.get("deployment_status")
+    if status and status != "deploy_failed":
+        return "deployed"
+    if _approval_binds(approval, report):
+        return "approved"
+    if status == "deploy_failed":
+        return "deploy_failed"
+    if not report.get("exit_status") and not report.get("verdict"):
+        return "running"
+    return "finished"
+
+
+def _approval_binds(approval, report, work_order_id=None):
+    """INV-4: an approval counts only for the run (and work order) it names."""
+    if not isinstance(approval, dict):
+        return False
+    if approval.get("run_id") != report.get("run_id"):
+        return False
+    expected = work_order_id or report.get("work_order_id")
+    return expected is None or approval.get("work_order_id") == expected
+
 
 def _label_names(issue):
     labels = issue.get("labels") or []
@@ -101,24 +230,25 @@ def exit_code(report, executed, work_order_status=None):
        (anvil approve, then anvil resume).
     4: intake stopped the order (rejected, or waiting for information).
     """
+    table = EXIT_CODE_BY_STATE
     if not executed:
-        return EXIT_OK
-    if work_order_status in {"rejected", "waiting_info"}:
-        return EXIT_INTAKE_STOPPED
-    verdict = report.get("verdict")
+        return table["not_executed"]
+    if work_order_status in INTAKE_STOP_STATUSES:
+        return table["intake_stopped"]
     if report.get("deployment_status") in BAD_DEPLOYS:
-        return EXIT_NOT_APPROVED
+        return table["bad_deploy"]
     approved_by_human = ((report.get("decision") or {}).get("human_gate") or {}).get("approval")
     if approved_by_human and not report.get("human_required"):
-        return EXIT_OK
+        return table["approved"]
+    verdict = report.get("verdict")
+    by_verdict = table["finished"]
+    row = by_verdict[verdict] if isinstance(verdict, str) and verdict in by_verdict else by_verdict["*"]
     if verdict == "approved":
-        return EXIT_HUMAN_GATE if report.get("human_required") else EXIT_OK
-    if verdict == "human_required":
-        return EXIT_HUMAN_GATE
+        return row["human_required" if report.get("human_required") else "gate_open"]
     if verdict == "packet_ready":
         failed = any(step.get("status") == "failed" for step in report.get("steps") or [])
-        return EXIT_NOT_APPROVED if failed else EXIT_OK
-    return EXIT_NOT_APPROVED
+        return row["step_failed" if failed else "no_failure"]
+    return row
 
 
 def _run_dir(project, work_order_id):
@@ -210,16 +340,21 @@ def record_approval(project, work_order_id, approved_by, note="", override=False
         raise ValueError("an approval needs a name (--by)")
     report = _load_report(project, work_order_id)
     verdict = report.get("verdict")
-    status = report.get("deployment_status")
-    if status and status != "deploy_failed":
-        raise ValueError(f"this run already deployed ({status}); there is nothing left to approve")
-    if verdict in APPROVABLE_WITH_OVERRIDE and not override:
+    phase = phase_of(report)
+    if phase == "deployed":
+        raise ValueError(f"this run already deployed ({report.get('deployment_status')}); "
+                         f"there is nothing left to approve")
+    facts = {"verdict": verdict, "override": bool(override)}
+    if _allows(phase, "approve", facts):
+        is_override = False
+    elif _allows(phase, "approve_override", facts):
+        is_override = True
+    elif verdict in APPROVABLE_WITH_OVERRIDE and (phase, "approve_override") in TRANSITIONS:
         raise ValueError(f"the line's verdict is {verdict}; approving it anyway needs --override, "
                          f"and the override is recorded")
-    if verdict not in APPROVABLE and verdict not in APPROVABLE_WITH_OVERRIDE:
+    else:
         raise ValueError(f"the run ended {verdict}, which is not a decision a human can approve; "
                          f"fix the cause and run the line again")
-    is_override = bool(override) and verdict in APPROVABLE_WITH_OVERRIDE
     policy_checked = check_approval_policy(policy, identity, report.get("risk_hints") or [], is_override)
     record = {
         "schema": "anvil/approval@1",
@@ -246,9 +381,8 @@ def load_resume(project, work_order_id):
     gate with no approval on record.
     """
     report = _load_report(project, work_order_id)
-    status = report.get("deployment_status")
-    if status and status != "deploy_failed":
-        raise ValueError(f"this run already deployed ({status}); nothing to resume")
+    if phase_of(report) == "deployed":
+        raise ValueError(f"this run already deployed ({report.get('deployment_status')}); nothing to resume")
     approval = None
     path = _run_dir(project, work_order_id) / APPROVAL_FILE
     if path.is_file():
@@ -258,25 +392,38 @@ def load_resume(project, work_order_id):
             raise ValueError(f"{path} is not valid JSON")
         if not isinstance(approval, dict) or approval.get("schema") != "anvil/approval@1":
             raise ValueError(f"{path} is not an approval record")
-        if approval.get("run_id") != report.get("run_id") or approval.get("work_order_id") != work_order_id:
+        if not _approval_binds(approval, report, work_order_id):
             raise ValueError("the recorded approval is for a different run of this work order; "
                              "approve the current run first")
+    phase = phase_of(report, approval=approval)
     verdict = report.get("verdict")
     exit_status = report.get("exit_status")
-    if approval is None and exit_status and exit_status != "completed":
+    facts = {"approval_for_this_run": approval is not None, "exit_status": exit_status or None, "verdict": verdict,
+             "human_required": report.get("human_required")}
+    entry = TRANSITIONS.get((phase, "resume"))
+    if entry is None and phase == "deploy_failed":
+        # INV-11: TRANSITIONS has no (deploy_failed, resume). R1.3 gives the
+        # new message only to the run base accepted (one the finished guard
+        # admits); any other failed deploy keeps its base refusal message.
+        failing = _guard_failures(TRANSITIONS[("finished", "resume")]["guard"], facts)
+        if not failing:
+            raise ValueError("the run's deploy failed and no human approval is recorded for this run; "
+                             "run anvil approve first, or run the line again")
+    else:
+        failing = _guard_failures(entry["guard"], facts) if entry else ["verdict"]
+        if not failing:
+            return {"report": report, "approval": approval}
+    if failing[0] == "exit_status":
         # continuous-run-accounting R3.1: a killed run's record is its
         # accounting; there is no gate to re-enter after it.
         raise ValueError(f"the run ended with exit status {exit_status} "
                          f"({report.get('termination_reason') or 'no reason recorded'}); its record is "
                          f"runs/{work_order_id}/report.json and there is nothing to resume")
-    if approval is None:
-        if verdict != "approved":
-            raise ValueError(f"the run's verdict is {verdict} and no human approval is recorded; "
-                             f"nothing to resume")
-        if report.get("human_required"):
-            raise ValueError("the human gate is closed and no approval is recorded; "
-                             "run anvil approve first")
-    return {"report": report, "approval": approval}
+    if failing[0] == "human_required":
+        raise ValueError("the human gate is closed and no approval is recorded; "
+                         "run anvil approve first")
+    raise ValueError(f"the run's verdict is {verdict} and no human approval is recorded; "
+                     f"nothing to resume")
 
 
 def _git(args, cwd, check=True):
