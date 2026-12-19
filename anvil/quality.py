@@ -366,3 +366,134 @@ def validate_reviewer_quality_section(review):
             return False
 
     return True
+
+
+# ---------------------------------------------------------------- verification surface
+# verification-surface R4, R7 to R9. Plain code only: run the declared surface
+# twice with the same seed, then once in bite mode, and judge the three results.
+# The verify block comes from anvil.config.parse_verification_surface; this
+# module never reads the raw anvil.yaml keys.
+
+VERIFY_SEED_ENV = "ANVIL_VERIFY_SEED"
+VERIFY_BITE_ENV = "ANVIL_VERIFY_BITE"
+VERIFY_OUTPUT_TAIL = 2000
+
+
+def read_verify_result(path, seed):
+    """R4: return (parsed result, None) or (None, unreadable reason)."""
+    path = Path(path)
+    if not path.is_file():
+        return None, f"result file missing: {path.name} was not written"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        return None, f"result is not valid JSON: {exc}"
+    if not isinstance(data, dict):
+        return None, "result JSON is not an object"
+    if data.get("status") not in ("pass", "fail"):
+        return None, f"result status must be 'pass' or 'fail', got {data.get('status')!r}"
+    if "seed" not in data or isinstance(data["seed"], bool) or data["seed"] != seed:
+        return None, f"result seed {data.get('seed')!r} does not match declared seed {seed}"
+    return data, None
+
+
+def _result_path(project_dir, relative):
+    root = Path(project_dir).resolve()
+    target = (root / relative).resolve()
+    if target != root and root not in target.parents:
+        raise ValueError(f"verify.result {relative!r} resolves outside the project root")
+    return target
+
+
+def _invoke_surface(project_dir, command, seed, budget_seconds, result_path, bite):
+    import os
+    import signal
+    import subprocess
+    import time
+
+    if result_path.is_file() or result_path.is_symlink():
+        result_path.unlink()
+    env = dict(os.environ)
+    env[VERIFY_SEED_ENV] = str(seed)
+    env.pop(VERIFY_BITE_ENV, None)
+    if bite:
+        env[VERIFY_BITE_ENV] = "1"
+    started = time.monotonic()
+    # The command is the project's own declared shell command (R1), run from its root.
+    proc = subprocess.Popen(command, shell=True, cwd=str(project_dir), env=env,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+    budget_exceeded = False
+    try:
+        output, _ = proc.communicate(timeout=budget_seconds)
+    except subprocess.TimeoutExpired:
+        budget_exceeded = True
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            proc.kill()
+        output, _ = proc.communicate()
+    elapsed = round(time.monotonic() - started, 3)
+    if budget_exceeded:
+        result, unreadable = None, f"killed at budget_seconds={budget_seconds}"
+    else:
+        result, unreadable = read_verify_result(result_path, seed)
+    text = (output or b"").decode("utf-8", errors="replace")
+    return {"bite": bite, "exit_code": proc.returncode, "elapsed_seconds": elapsed,
+            "result": result, "unreadable": unreadable, "budget_exceeded": budget_exceeded,
+            "output_tail": _sanitize_control_chars(text[-VERIFY_OUTPUT_TAIL:])}
+
+
+def _invocation_problem(label, inv):
+    if inv["budget_exceeded"]:
+        return f"{label} exceeded its budget ({inv['unreadable']})"
+    if inv["unreadable"]:
+        return f"{label} produced an unreadable result ({inv['unreadable']})"
+    return None
+
+
+def run_verification_step(project_dir, verify_block):
+    """R7 to R9: normal run, determinism re-run, bite run; returns the step record."""
+    command = verify_block["command"]
+    seed = verify_block["seed"]
+    budget = verify_block["budget_seconds"]
+    result_path = _result_path(project_dir, verify_block["result"])
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    first = _invoke_surface(project_dir, command, seed, budget, result_path, bite=False)
+    second = _invoke_surface(project_dir, command, seed, budget, result_path, bite=False)
+    bite = _invoke_surface(project_dir, command, seed, budget, result_path, bite=True)
+
+    determinism_ok = (first["result"] is not None and second["result"] is not None
+                      and first["result"] == second["result"])
+    bite_ok = bite["result"] is not None and bite["result"]["status"] == "fail"
+
+    # R9: the reason names the first failing condition, checked in spec order.
+    reason = None
+    if first["result"] is None or first["result"]["status"] != "pass":
+        reason = (_invocation_problem("first invocation", first)
+                  or "first invocation reported status 'fail'")
+    elif not determinism_ok:
+        reason = (_invocation_problem("determinism re-run", second)
+                  or "determinism failed: the two runs with the same seed produced different results")
+    elif not bite_ok:
+        reason = (_invocation_problem("bite run", bite)
+                  or "surface cannot fail: bite mode reported status 'pass'")
+    # When all three conditions hold, every invocation was readable and in budget
+    # (a killed invocation is always unreadable), so the fourth condition holds too.
+    return {"command": command, "seed": seed, "budget_seconds": budget,
+            "invocations": [first, second, bite],
+            "determinism": "pass" if determinism_ok else "fail",
+            "bite": "pass" if bite_ok else "fail",
+            "verdict": "fail" if reason else "pass", "reason": reason}
+
+
+def render_verification_log(step):
+    """A plain text log of one verification step, for builder loopback feedback (R9)."""
+    lines = [f"Verification step: {step['verdict']}" + (f" ({step['reason']})" if step["reason"] else ""),
+             f"command: {step['command']}  seed: {step['seed']}",
+             f"determinism: {step['determinism']}  bite: {step['bite']}"]
+    for label, inv in zip(("run 1", "run 2", "bite run"), step["invocations"]):
+        outcome = inv["unreadable"] or json.dumps(inv["result"], sort_keys=True)
+        lines.append(f"- {label}: exit {inv['exit_code']}, {inv['elapsed_seconds']}s, "
+                     f"budget_exceeded={inv['budget_exceeded']}: {outcome}")
+    return "\n".join(lines)

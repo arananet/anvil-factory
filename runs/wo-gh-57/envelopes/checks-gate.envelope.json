@@ -1,0 +1,46 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "checks-gate",
+  "to_station": "reviewer-spec",
+  "work_order_id": "wo-gh-57",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/checks-gate.pre-review.output.md",
+  "status": "failed",
+  "created_at": "2026-12-19T16:01:08.843716+00:00",
+  "phase": "pre-review",
+  "commands": [
+    "python -m unittest discover -s tests -p 'test_*.py'"
+  ],
+  "exit_codes": [
+    1
+  ],
+  "protected_paths": [
+    "tests/",
+    "anvil.json",
+    "pipelines/"
+  ],
+  "protected_path_verdict": "pass",
+  "protected_path_findings": [],
+  "observed_additions": [],
+  "basis": "builder_delta (attempt 1)",
+  "gate_verdict": "fail",
+  "failure_signature": [
+    "ERROR: test_packet_only_run_is_not_stopped_but_records_status_s6 (test_verification_surface.TestIntakeEnforcement.test_packet_only_run_is_not_stopped_but_records_status_s6)",
+    "FAIL: test_builder_cannot_weaken_the_surface_mid_run_s14 (test_verification_surface.TestVerificationOnTheLine.test_builder_cannot_weaken_the_surface_mid_run_s14)",
+    "FAIL: test_cli_execute_with_invalid_declaration_stops_with_reason_s5 (test_verification_surface.TestIntakeEnforcement.test_cli_execute_with_invalid_declaration_stops_with_reason_s5)",
+    "FAIL: test_cli_execute_without_declaration_stops_at_intake_s4 (test_verification_surface.TestIntakeEnforcement.test_cli_execute_without_declaration_stops_at_intake_s4)",
+    "FAIL: test_non_deterministic_surface_loops_back_without_review_s8 (test_verification_surface.TestVerificationOnTheLine.test_non_deterministic_surface_loops_back_without_review_s8)",
+    "FAIL: test_passing_surface_lets_reviewers_run_s7 (test_verification_surface.TestVerificationOnTheLine.test_passing_surface_lets_reviewers_run_s7)",
+    "FAIL: test_waived_project_runs_no_command_and_says_so_s13 (test_verification_surface.TestVerificationOnTheLine.test_waived_project_runs_no_command_and_says_so_s13)",
+    "FAILED (failures=6, errors=1, skipped=17)"
+  ],
+  "artifact_validation": {
+    "passed": true,
+    "report": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md",
+    "observed": "present",
+    "report_source": "station",
+    "required_literals": [],
+    "missing_literals": [],
+    "findings": []
+  },
+  "configured_model": "claude-opus-5-5"
+}
