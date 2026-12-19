@@ -1,53 +1,40 @@
-# Builder report: wo-gh-58 (state invariants)
+# Builder report: wo-gh-58, loopback attempt 2 of 3
+
+This round answers the approver's loopback. The previous round's R1 code (INV-11, the R1.3 message routing and the R1.5 phase order) is kept as it was. This round changes only `tests/test_state_invariants.py`. No change to `anvil/`, the spec or pyproject.
 
 ## What changed
 
-| File | Change | Serves |
-|---|---|---|
-| `anvil/pipeline.py` | `STEP_STATUSES` (frozenset, 13 statuses) and `RAN_STATUSES` (all except `not_run`, `skipped`, `routed_out`). `Pipeline` and `load_pipeline` are unchanged. | R2.1, R2.3, INV-10, S10, S8 |
-| `anvil/line.py` | `PHASES`, `EVENTS`, `TRANSITIONS` (each value `{"to", "guard"}`, guards are data that reference `APPROVABLE` / `APPROVABLE_WITH_OVERRIDE`, not copies of them), `RUN_EXIT_STATUSES`, `EXIT_CODE_BY_STATE`, `next_phase(phase, event)`, `phase_of(report, work_order_status=None, approval=None)`. | R1.1, R1.2, R1.4, R1.5, R1.6, S1, S2, S6 |
-| `anvil/line.py` | `record_approval` and `load_resume` take their accept or refuse decision from `phase_of`, `TRANSITIONS` and the guards. Signatures, the approval record (`anvil/approval@1`) and every base error message are unchanged. `exit_code` reads `EXIT_CODE_BY_STATE`, and its values are unchanged. | R1.3, R1.4, INV-4 to INV-9, S3, S4, S5, S6, S7 |
-| `tests/test_state_invariants.py` | Only `COUNTEREXAMPLES` was edited: it records the one counterexample (below), before any change to `anvil/`. | R4.1, S11, S12 |
+1. **New test `DeployFailedResumeTests.test_s15_other_failed_deploys_keep_their_base_ref_message_inv11`** (R1.3, S15, INV-11, INV-8). This answers the reviewer-tests finding "Untested change". Each subTest builds a `deploy_failed` run with no approval on file. It asserts a `ValueError` with the **exact base-ref message** (not `DEPLOY_FAILED_REFUSAL`), a byte-identical `runs/wo-x/` (snapshot), and no `human-approval.json` afterwards. The cases:
+   - verdict `rejected` gives "the run's verdict is rejected and no human approval is recorded; nothing to resume"
+   - verdict `changes_requested` gives the same message with `changes_requested`
+   - exit_status `budget_exceeded` (not completed) gives "the run ended with exit status budget_exceeded (cap reached); its record is runs/wo-x/report.json and there is nothing to resume"
+   - `human_required: true` gives "the human gate is closed and no approval is recorded; run anvil approve first"
 
-No other file was touched by this station. `work_orders/wo-gh-58.json` and `runs/wo-gh-58/` were already modified by the line before this station ran. `anvil/runner.py` and `pyproject.toml` are unchanged, and dependencies are still `[]`.
+   I checked the expected messages against base 13244db's `load_resume` with a direct probe: base and the final tree return identical messages for all four cases.
 
-## Counterexample (R4.1, R4.2)
+   **Red check**: I put the final test file together with HEAD 7924aed's `anvil/line.py` (the round that gave every deploy_failed run the INV-11 message). Result: `FAILED (failures=4, skipped=1)`, one failure per subTest. With the final `line.py`: `Ran 40 tests ... OK (skipped=1)`. Record: `runs/wo-gh-58/evidence/routing-red-check.txt`.
 
-- Id: `R1.2`. This is the label the test file allows for a table disagreement that breaks no catalog INV.
-- Seed: `11`. Original length: 7.
-- Minimal sequence: `[("start", {}), ("deploy_fail", {"deployment_status": "deploy_failed"}), ("resume", {})]`
-- What broke: the base `load_resume` accepted a resume from `deploy_failed` with no approval on file, but R1.2 declares no `(deploy_failed, resume)` pair.
-- Failing replay against the base code, recorded before the fix (`anvil/line.py` and `anvil/pipeline.py` identical to 13244db at that moment). Full output in `runs/wo-gh-58/evidence/counterexample-base-replay.txt`:
-  - `check_sequence(minimal, api=False)` -> `('R1.2', 'event 2 resume {} from phase deploy_failed: illegal move accepted')`
-  - `python -m unittest tests.test_state_invariants.ShrinkTests.test_s11_replay_every_recorded_counterexample` -> `FAILED (errors=1)` (`module 'anvil.line' has no attribute 'next_phase'`)
-- Fix: the fix is in `anvil/line.py`, which is in the write set, so no `expectedFailure` was needed (R4.4 does not apply). `load_resume` now refuses a `deploy_failed` run that has no approval for this run, with the new message: "the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again". After `anvil approve`, the run is in phase `approved` and resumes as before. The replay test now passes.
-- No other counterexample was found. Seeds used: `SEEDS = (11, 23, 37, 41, 132, 67, 79, 97)`, with 50 lifecycle sequences per seed and 3 scripted runs per seed.
+2. **S13 exact equality restored** (R5.1). `test_s13_every_catalog_invariant_is_named_by_a_test` now asserts `set(ids) == {INV-1 .. INV-11}`, replacing the looser `issubset` check. A stray id or an unplanned INV-12 now fails the test. The comment says a new invariant has to be added on purpose.
 
-## Decisions an owner or reviewer should check
+## Test accounting (P-13), edits to existing tests across this order's loopback rounds
 
-1. **This is a behaviour change, against R1.3's "behaviour as at base".** A failed deploy whose report reads verdict `approved`, `exit_status` `completed`, gate open, could be resumed with no approval before. Now it needs one. This is the counterexample fix. R1.2 says the pair is illegal, while R1.3 says behaviour is kept, and I followed R1.2. If the owner would rather keep the old move, the alternative is to add `("deploy_failed", "resume")` to R1.2 and `TRANSITIONS` and drop the refusal.
-2. **`phase_of` ordering differs from R1.5's literal order.** An approval that binds the report's run is checked before `deploy_failed`, as the test-writer noted. Otherwise R1.2's `deploy_failed -> approve -> approved -> resume` path could never be taken. A `deployed` run (any status other than `deploy_failed`) still outranks an approval.
-3. **`RUN_EXIT_STATUSES` is a literal in `anvil/line.py`, not imported from the runner.** `anvil/runner.py` imports `anvil.line` at module level, so importing back would be circular, and the runner may not be edited (R6.2). S1 pins the two tuples equal.
-4. **The `finished -> resume` guard admits a missing `exit_status` and a missing `human_required` (as `None`).** Base `load_resume` accepted reports written before continuous-run-accounting, and this keeps that.
-5. **Approval binding (INV-4) also checks `work_order_id`.** `phase_of` checks it only when the report carries `work_order_id`. `load_resume` always checks it against the requested id, as the base code did.
+Reviewer-tests asked for this. It belongs in the test-writer's accounting, but that file is not my output, so I record it here:
+- (a) `GateTests` was split into a `RunDirCase` base class (setUp, tearDown and `report()` moved up) so that `DeployFailedResumeTests` can share the fixture. This is a refactor with no behaviour change: every GateTests assertion is unchanged.
+- (b) `test_s12_counterexample_records_are_well_formed` was tightened. The id regex no longer accepts `R1.x`, and the id must be in the catalog. This follows the owner ruling that relabels the counterexample INV-11.
+- (c) `test_s13_*` had been loosened from equality with INV-1..INV-10 to `issubset(INV-1..INV-11)`. **This round reverts that to exact equality with INV-1..INV-11** (item 2 above), so no loosening remains.
+- Added: five S15 tests in the earlier round, `test_s12_seed_11_deploy_failed_resume_carries_inv11`, and this round's routing test. The focused count goes from 39 to 40.
 
 ## Verification (final tree)
 
-- `python -m unittest tests.test_state_invariants -v` -> `Ran 33 tests ... OK (skipped=1)`. The skipped test is the S14 write-set check, which needs `ANVIL_WORK_ORDER_ID`. Log: `runs/wo-gh-58/evidence/state-invariants-focused.log`
-- `ANVIL_WORK_ORDER_ID=wo-gh-58 python -m unittest tests.test_state_invariants.SuiteTests` -> `OK` (S13, S14 including the write-set check).
-- `python -m unittest discover -s tests -p 'test_*.py'` -> `Ran 919 tests`, `FAILED (failures=6, errors=1, skipped=18)`. Summary: `runs/wo-gh-58/evidence/full-suite-summary.txt`. **The project check is not green.** These 7 failures were there before this order and are not caused by this change:
-  - `test_autonomous_line` TestHumanGate x3 and `test_governed_delivery` TestApprovalPolicy x2: this runner has `GITHUB_ACTIONS=true` and `GITHUB_ACTOR` set, so `--by ana` is refused as "does not match the authenticated GitHub actor". With `env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery` the result is `Ran 32 tests ... OK` on the final tree.
-  - `test_token_efficiency` WrapperEvidenceTests x2: they cover the station wrapper and do not touch line or pipeline.
-  - On a detached worktree of base 13244db, the same three modules give `FAILED (failures=6, errors=1)`, the identical set. The test-writer's pre-change run reported the same 7.
-- Exercised the way an operator would, using `anvil.cli.main` on a temporary project with `GITHUB_ACTIONS` unset:
-  - resume of an unapproved failed deploy -> `Cannot resume: the run's deploy failed and no human approval ...` (exit 2)
-  - `approve --by ana` -> `Approved run r1` (exit 0), after which `phase_of` gives `approved` and `load_resume` accepts it
-  - approve `budget_exceeded` -> the base message (exit 1)
-  - approve `rejected` without `--override` -> the base "needs --override" message (exit 1); with `--override` -> `Approved ... (override)` (exit 0)
+- `python -m unittest tests.test_state_invariants` gives `Ran 40 tests ... OK (skipped=1)` (the skip is the env-gated S14).
+- `ANVIL_WORK_ORDER_ID=wo-gh-58 python -m unittest tests.test_state_invariants` gives `Ran 40 tests ... OK`.
+- `python -m unittest discover -s tests -p 'test_*.py'` gives `Ran 926 tests ... FAILED (failures=6, errors=1, skipped=18)`. Summary: `runs/wo-gh-58/evidence/full-suite-summary.txt`. This is the same set of 7 the approver and reviewer-tests already traced to base and to the environment: test_autonomous_line.TestHumanGate ×3 and test_governed_delivery.TestApprovalPolicy ×2 fail under GITHUB_ACTIONS/GITHUB_ACTOR, plus test_token_efficiency.WrapperEvidenceTests ×2. None is in this order's write set. The count is one higher than last round (925 to 926) because of the new test. The checks gate previously reported the suite green on its own runner.
+- `env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest discover -s tests -p 'test_*.py'` gives `Ran 926 tests ... FAILED (failures=1, errors=1, skipped=18)`. Only test_token_efficiency.WrapperEvidenceTests (test_claude_correction_includes_both_attempts_s2, test_project_handoff_executes_in_target_tree_s2) remains. Reviewer-tests reproduced the same failure on a detached 13244db worktree.
+- S14 write set: `git diff --name-only 13244db`, excluding `runs/` and `status/`, lists only `.openspec/specs/state-invariants/spec.md`, `anvil/line.py`, `anvil/pipeline.py`, `tests/test_state_invariants.py` and `work_orders/wo-gh-58.json`. `pyproject.toml` is unchanged (dependencies `[]`).
 
-## Open or unverified
+## Open, not done by this station
 
-- The full suite is red because of the 7 environment and pre-existing failures above. This station did not fix them, because they are outside the write set.
-- Decisions 1 and 2 above need the owner's confirmation. The spec contradicts itself on these two points (R1.2 vs R1.3 and R1.5).
-- Quality Charter and visual verification: not applicable. This order has no visual output, so no comparison file was produced.
+- `work_orders/wo-gh-58.json` has `spec_path: ""`. This is a side effect of the operator re-staging the order. I left it alone, as the approver advised; the operator should restore `.openspec/specs/state-invariants/spec.md` at merge.
+- The wording of S15, "gives the same refusal", for an r0 approval: the code keeps R1.3/S4's base message "approval is for a different run", and the test accepts either message. The approver ruled this non-blocking; tightening the spec wording is left to a later order.
+- Quality Charter (physical_product): not applicable. This order has no visual output, so I wrote no comparison JSON.
 {"model": "claude-opus-5-5"}

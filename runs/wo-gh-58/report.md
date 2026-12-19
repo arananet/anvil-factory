@@ -29,9 +29,9 @@ Surfaces: data, content
 
 ## Verdict
 
-Verdict: changes_requested
+Verdict: approved
 
-Reviewers reviewer-spec, reviewer-tests requested changes. (Expected 5 reviews after routing.)
+All counted reviews passed. (Expected 5 reviews after routing.)
 
 ## Steps
 
@@ -47,7 +47,17 @@ Reviewers reviewer-spec, reviewer-tests requested changes. (Expected 5 reviews a
 - reviewer-design: executed
 - reviewer-ux: routed_out
 - approver: completed
-- triage-human: not_run
-- deployer: not_run
-- observer: not_run
+- approver: loopback
+- builder: executed
+- checks-gate: passed
+- reviewer-spec: carried
+- reviewer-security: carried
+- reviewer-tests: executed
+- reviewer-architecture: carried
+- reviewer-design: carried
+- reviewer-ux: routed_out
+- approver: completed
+- triage-human: completed
+- deployer: packet_ready
+- observer: executed
 

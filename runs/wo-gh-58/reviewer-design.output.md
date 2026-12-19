@@ -1,8 +1,11 @@
-I passed this order on design review because it ships no interface output, so there is nothing to judge against the design system. The review is in `runs/wo-gh-58/reviewer-design.review.json`.
+The design review **passes**, but only because there is nothing in this order for it to judge. I wrote the result to `runs/wo-gh-58/reviewer-design.review.json` and checked that it parses as JSON.
 
-- **Design system compliance (pass):** the change only touches backend code: the lifecycle transitions in `anvil/line.py` and `anvil/pipeline.py`, the new state-invariants spec and its tests, and run records. I searched the code changes for HTML, CSS, colour, typography, spacing and motion and found none. `design/DESIGN.md` exists, but every value in `design/tokens.json` is still "TODO". That only counts as a finding when the output uses one of those undefined tokens, and this change uses none.
-- **Quality (pass, judged on the charter's minimum criteria because the run has no reference anchors):** the charter treats this run as a physical product (materials, light, contact, scale), but there is no product image to judge. The two screenshots show the existing run status page, which this order doesn't change, and neither shows a problem. At 390px wide it rearranges to two columns without sideways scrolling, and at 1440px the headings and cards read in a clear order.
-- **Practices P-4 to P-7:** these cover game art, parallax, consistency across scenes and genre, so none of them apply here.
+- **Design system compliance: pass.** The project does have `design/DESIGN.md`. The changes are the state-invariants spec, `anvil/line.py`, `tests/test_state_invariants.py`, the work order and run artifacts. None of them touch interface code: searching the `line.py` diff for HTML, CSS or tags found nothing. The two screenshots show the existing run-status page, which this order didn't change. That page looks fine at both widths: it drops to one column on mobile without horizontal scrolling, and the text contrast and hierarchy are clear.
+- **Visual quality: pass, judged against the charter's minimum bar only.** The packet came with the physical-product quality charter (materials, light, contact, scale) and no reference images. This order produces no product imagery, so those criteria don't apply. The game-art practices (P-4 to P-7) and the explainer-video skill don't fit this work either.
 
-The charter setting doesn't match this order: it is set to physical product, but the order is pure backend work. The project's design tokens are also all still undefined. Neither blocks this run, but any review of real interface work will have no token values to check against until they are filled in.
+Two things to fix upstream, though neither counts against this order:
+- **Wrong charter attached.** The physical-product charter was attached to an order that changes only backend code and tests.
+- **Design tokens still placeholders.** Every value in `design/tokens.json` is still "TODO". Any future order that does change the interface will have no tokens to be checked against.
+
+No owner ruling is needed.
 {"model": "claude-opus-5-5"}

@@ -1,21 +1,12 @@
-My verdict is **changes_requested**: one small fix is needed, and two conflicts in the spec need your decision. The review is in `runs/wo-gh-58/reviewer-spec.review.json`.
+The spec review **passes**: the change does what the spec now requires after the owner's 2026-12-19 ruling. The review is in `runs/wo-gh-58/reviewer-spec.review.json`.
 
-**Fix needed:**
-- The one recorded counterexample (`tests/test_state_invariants.py:104`) is labelled `"R1.2"`, a requirement number. The spec (R4.1) says it must carry an invariant id from the catalog. INV-6 or INV-7 would fit, or the builder should explain why none does.
+- **INV-11 (no resume after a failed deploy without approval):** the transition table has no resume step out of `deploy_failed`. `load_resume` refuses every failed-deploy run that has no approval for that run. The only way forward is approve, then resume, and the S15 tests cover that path.
+- **R1.3 (messages unchanged except one):** the new refusal message goes only to the one case the base code used to accept. Every other failed-deploy refusal keeps its old wording. The builder's comparison against base found 4 of 36 cases changed and 32 identical, which matches the spec's single exception.
+- **R1.5 (phase order):** `phase_of` checks phases in the amended order. An approval for the run now outranks `deploy_failed`, and `deployed` still outranks an approval.
+- **S12 (counterexample label):** the recorded counterexample is now labelled `INV-11` instead of `R1.2`, its failing run against base is on record, and the catalog ends at INV-11.
+- **S14 (allowed files and tests):** the diff from base touches only the allowed files plus `runs/` and `status/`, and `pyproject.toml` is unchanged. I ran the focused tests: 39 pass, with 1 skipped unless the work order id is set in the environment. The checks gate ran the full suite: 925 tests passed. The 7 failures the builder saw locally also fail on base and come from that runner's GitHub environment.
 
-**Owner ruling needed (two requirements conflict):**
-- **Resuming after a failed deploy:**
-  - **The conflict:** R1.2 lists no transition from `deploy_failed` to `resume`, so the move is illegal. But R1.3 says resume keeps its old behaviour, and before this change a failed-deploy run with verdict `approved`, exit `completed` and the gate open could resume without an approval.
-  - **What the builder did:** they followed R1.2. That run is now refused with a new error message.
-  - **Your options:** keep that and amend R1.3, or add the transition and drop the refusal.
-- **How `phase_of` ranks a failed deploy:** the builder checks for a valid approval before `deploy_failed`, which differs from the order R1.5 lists. Without that, R1.2's path (failed deploy, approve, resume) could never happen. Your options are to amend R1.5 to match, or keep R1.5 as written and drop that path from R1.2.
-- **Status page files:** the line's own commits changed files under `status/`. The spec only allows `runs/` outside the write set, but the write-set test also lets `status/` through. Please confirm that's acceptable.
-
-**What conforms:** the transition table and phases, the exit-code table, the step-status set, stdlib-only seeded generation with 8 seeds, the deterministic shrinker, the invariant-coverage test, and a clean tree outside the write set. `anvil/runner.py` and existing tests are untouched.
-
-**Tests:**
-- **The new test file:** 33 tests pass. One is skipped: the write-set check only runs when the work order id is set in the environment.
-- **The full suite:** 919 tests, with 6 failures and 1 error. None are caused by this change:
-  - The 5 approval tests in `test_autonomous_line` and `test_governed_delivery` fail only because this CI runner sets `GITHUB_ACTIONS` and `GITHUB_ACTOR`. They pass with those unset.
-  - The 2 `test_token_efficiency` failures happen the same way on the base commit `13244db`.
+Two points I noted that don't block the pass:
+1. **S15 wording:** S15 says an approval for a different run (`r0`) "gives the same refusal". The code refuses, but with the old "approval is for a different run" message, which R1.3 and S4 keep. I read "same refusal" as the same decision. If the owner meant the same message, S15 contradicts R1.3 and should be reworded.
+2. **Work order file:** `spec_path` in `work_orders/wo-gh-58.json` is now empty; the last commit had the spec's path there. It looks like a side effect of re-staging the order with the owner's ruling, not a station edit. No requirement pins it, but a later run of this order would not get the spec passed in that way. The operator should restore it when merging.
 {"model": "claude-opus-5-5"}

@@ -44,7 +44,7 @@ PIPELINE_LABEL = re.compile(r"^pipeline:([a-z0-9][a-z0-9-]*)$")
 # The run lifecycle as data (spec state-invariants R1). record_approval and
 # load_resume take their accept or refuse decision from TRANSITIONS and its
 # guards; exit_code reads EXIT_CODE_BY_STATE. The invariants these tables
-# serve are named INV-1 to INV-10 in .openspec/specs/state-invariants/spec.md.
+# serve are named INV-1 to INV-11 in .openspec/specs/state-invariants/spec.md.
 PHASES = ("filed", "running", "intake_stopped", "finished", "approved", "deploy_failed", "deployed")
 EVENTS = ("start", "intake_stop", "exit", "approve", "approve_override", "resume", "deploy_ok", "deploy_fail")
 
@@ -139,8 +139,9 @@ def _allows(phase, event, facts):
 def phase_of(report, work_order_status=None, approval=None):
     """The lifecycle phase of a stored run (R1.5); a pure function.
 
-    An approval for the report's run outranks deploy_failed: R1.2 lets a
-    human approve a failed deploy, and the approved run may resume.
+    An approval for the report's run outranks deploy_failed (owner ruling
+    2026-12-19): a failed deploy is approved, then resumes from approved
+    (INV-11). deployed outranks an approval (INV-7).
     """
     if report is None:
         return "filed"
@@ -401,11 +402,17 @@ def load_resume(project, work_order_id):
              "human_required": report.get("human_required")}
     entry = TRANSITIONS.get((phase, "resume"))
     if entry is None and phase == "deploy_failed":
-        raise ValueError(f"the run's deploy failed and no human approval is recorded for this run; "
-                         f"run anvil approve first, or run the line again")
-    failing = _guard_failures(entry["guard"], facts) if entry else ["verdict"]
-    if not failing:
-        return {"report": report, "approval": approval}
+        # INV-11: TRANSITIONS has no (deploy_failed, resume). R1.3 gives the
+        # new message only to the run base accepted (one the finished guard
+        # admits); any other failed deploy keeps its base refusal message.
+        failing = _guard_failures(TRANSITIONS[("finished", "resume")]["guard"], facts)
+        if not failing:
+            raise ValueError("the run's deploy failed and no human approval is recorded for this run; "
+                             "run anvil approve first, or run the line again")
+    else:
+        failing = _guard_failures(entry["guard"], facts) if entry else ["verdict"]
+        if not failing:
+            return {"report": report, "approval": approval}
     if failing[0] == "exit_status":
         # continuous-run-accounting R3.1: a killed run's record is its
         # accounting; there is no gate to re-enter after it.

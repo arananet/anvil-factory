@@ -1,7 +1,7 @@
 """State invariants (spec: state-invariants, work order wo-gh-58).
 
 The run lifecycle is a state machine. This file names the invariants of the
-catalog (INV-1 to INV-10), pins the transition table that anvil/line.py
+catalog (INV-1 to INV-11), pins the transition table that anvil/line.py
 declares as data, and proves the invariants with seeded, generated
 sequences built from the standard library only (owner amendment of
 2026-12-17: no Hypothesis).
@@ -50,14 +50,15 @@ Scenario map:
   S4  (R1.3, INV-4, INV-6)        GateTests.test_s4_*
   S5  (R1.3, INV-7, INV-8)        GateTests.test_s5_*
   S6  (R1.4, INV-9)               ExitCodeTests.test_s6_*
-  S7  (R3.2, R3.3, INV-4 to INV-9) LifecyclePropertyTests.test_s7_*
+  S7  (R3.2, R3.3, INV-4 to INV-9, INV-11) LifecyclePropertyTests.test_s7_*
   S8  (R3.4, INV-1, INV-2, INV-10) RunPropertyTests.test_s8_*
   S9  (R3.4, INV-3)               RunPropertyTests.test_s9_*
   S10 (R2.1, R2.2, R2.3)          VocabularyTests.test_s10_*
   S11 (R4.1, R4.3)                ShrinkTests.test_s11_*
-  S12 (R4.2, R4.4, R4.5)          ShrinkTests.test_s12_*
+  S12 (R4.1, R4.2, R4.4, R4.5, INV-11) ShrinkTests.test_s12_*
   S13 (R3.5, R5.1)                SuiteTests.test_s13_*
   S14 (R3.1, R3.6, R6.1, R6.2)    SuiteTests.test_s14_*
+  S15 (R1.2, R1.3, R1.5, INV-4, INV-11) DeployFailedResumeTests.test_s15_*
 """
 import ast
 import hashlib
@@ -101,9 +102,9 @@ RUNS_PER_SEED = 3
 # R4.1: (INV id, seed, original length, minimal failing sequence, what broke).
 # Recorded by the builder before any fix; empty while no counterexample is known.
 COUNTEREXAMPLES = (
-    ("R1.2", 11, 7,
+    ("INV-11", 11, 7,
      [("start", {}), ("deploy_fail", {"deployment_status": "deploy_failed"}), ("resume", {})],
-     "load_resume accepted a resume from deploy_failed with no approval on file, a pair R1.2 does not declare"),
+     "load_resume accepted a resume from deploy_failed with no approval on file (INV-11)"),
 )
 
 WO = "wo-si"
@@ -294,6 +295,8 @@ def read_json(path):
 def phase_violation_label(event, phase, model):
     if phase == "deployed":
         return "INV-7"
+    if event == "resume" and phase == "deploy_failed":
+        return "INV-11"
     if event in ("approve", "approve_override"):
         return "INV-5"
     if model.stale_approval():
@@ -663,7 +666,9 @@ class PhaseOfTests(unittest.TestCase):
             anvil_line.phase_of([])
 
 
-class GateTests(unittest.TestCase):
+class RunDirCase(unittest.TestCase):
+    """A temporary project with runs/wo-x/, GITHUB_ACTIONS cleared."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.project = Path(self.tmp.name)
@@ -676,6 +681,8 @@ class GateTests(unittest.TestCase):
     def report(self, **fields):
         write_json(self.run_dir / "report.json", dict({"run_id": "r1", "work_order_id": "wo-x"}, **fields))
 
+
+class GateTests(RunDirCase):
     def test_s3_budget_exceeded_is_not_approvable_and_writes_nothing(self):
         """S3 (R1.3, INV-5, INV-8): the base ref message, and no human-approval.json afterwards"""
         self.report(verdict="budget_exceeded", exit_status="budget_exceeded")
@@ -716,6 +723,105 @@ class GateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "already deployed"):
             anvil_line.load_resume(self.project, "wo-x")
         self.assertEqual(snapshot(self.run_dir), before)
+
+
+DEPLOY_FAILED_REFUSAL = ("the run's deploy failed and no human approval is recorded for this run; "
+                         "run anvil approve first, or run the line again")
+
+
+class DeployFailedResumeTests(RunDirCase):
+    """S15: a failed deploy is approved first, then resumed from approved (owner ruling 2026-12-19)."""
+
+    FAILED = {"verdict": "approved", "exit_status": "completed", "human_required": False,
+              "deployment_status": "deploy_failed", "termination_reason": "run completed"}
+
+    def approval_file(self, run_id):
+        write_json(self.run_dir / anvil_line.APPROVAL_FILE,
+                   {"schema": "anvil/approval@1", "run_id": run_id, "work_order_id": "wo-x"})
+
+    def test_s15_deploy_failed_without_approval_is_refused_inv11(self):
+        """S15 (R1.3, R1.5, INV-11, INV-8): phase deploy_failed, the exact refusal, runs/wo-x/ byte identical"""
+        self.report(**self.FAILED)
+        report = read_json(self.run_dir / "report.json")
+        self.assertEqual(anvil_line.phase_of(report), "deploy_failed")
+        before = snapshot(self.run_dir)
+        with self.assertRaises(ValueError) as ctx:
+            anvil_line.load_resume(self.project, "wo-x")
+        self.assertEqual(str(ctx.exception), DEPLOY_FAILED_REFUSAL)
+        self.assertEqual(snapshot(self.run_dir), before)
+        self.assertFalse((self.run_dir / anvil_line.APPROVAL_FILE).exists())
+
+    def test_s15_other_failed_deploys_keep_their_base_ref_message_inv11(self):
+        """S15 (R1.3, INV-11, INV-8): only the run base accepted gets the INV-11 message; a failed deploy that
+        base refused (verdict rejected or changes_requested, a killed exit, a closed human gate) keeps the
+        exact base ref message, and runs/wo-x/ stays byte identical"""
+        cases = {
+            "rejected": ({"verdict": "rejected", "exit_status": "completed"},
+                         "the run's verdict is rejected and no human approval is recorded; nothing to resume"),
+            "changes_requested": ({"verdict": "changes_requested", "exit_status": "completed"},
+                                  "the run's verdict is changes_requested and no human approval is recorded; "
+                                  "nothing to resume"),
+            "exit_not_completed": ({"verdict": "approved", "exit_status": "budget_exceeded",
+                                    "termination_reason": "cap reached"},
+                                   "the run ended with exit status budget_exceeded (cap reached); its record is "
+                                   "runs/wo-x/report.json and there is nothing to resume"),
+            "human_required": ({"verdict": "approved", "exit_status": "completed", "human_required": True},
+                               "the human gate is closed and no approval is recorded; run anvil approve first"),
+        }
+        for name, (fields, message) in cases.items():
+            with self.subTest(name):
+                self.report(deployment_status="deploy_failed", **fields)
+                self.assertEqual(anvil_line.phase_of(read_json(self.run_dir / "report.json")), "deploy_failed")
+                before = snapshot(self.run_dir)
+                with self.assertRaises(ValueError) as ctx:
+                    anvil_line.load_resume(self.project, "wo-x")
+                self.assertEqual(str(ctx.exception), message)
+                self.assertNotEqual(str(ctx.exception), DEPLOY_FAILED_REFUSAL)
+                self.assertEqual(snapshot(self.run_dir), before)
+                self.assertFalse((self.run_dir / anvil_line.APPROVAL_FILE).exists())
+
+    def test_s15_deploy_failed_with_approval_for_another_run_is_refused_inv4_inv11(self):
+        """S15 (INV-4, INV-11, INV-8): an approval for run r0 does not bind run r1; resume is refused and
+        runs/wo-x/ stays byte identical"""
+        self.report(**self.FAILED)
+        self.approval_file("r0")
+        report = read_json(self.run_dir / "report.json")
+        stale = read_json(self.run_dir / anvil_line.APPROVAL_FILE)
+        self.assertEqual(anvil_line.phase_of(report, approval=stale), "deploy_failed")
+        before = snapshot(self.run_dir)
+        with self.assertRaises(ValueError) as ctx:
+            anvil_line.load_resume(self.project, "wo-x")
+        # the spec's "same refusal": the run is refused for want of a binding approval, whether the message
+        # is the INV-11 refusal or the base ref stale approval message R1.3 keeps (S4)
+        self.assertRegex(str(ctx.exception),
+                         re.escape(DEPLOY_FAILED_REFUSAL) + "|approval is for a different run")
+        self.assertEqual(snapshot(self.run_dir), before)
+
+    def test_s15_approval_then_resume_from_approved_inv11(self):
+        """S15 (R1.2, R1.5, INV-4, INV-11): after record_approval the run is approved and load_resume accepts it"""
+        self.report(**self.FAILED)
+        record = anvil_line.record_approval(self.project, "wo-x", "alice")
+        self.assertEqual(record["run_id"], "r1")
+        report = read_json(self.run_dir / "report.json")
+        approval = read_json(self.run_dir / anvil_line.APPROVAL_FILE)
+        self.assertEqual(anvil_line.phase_of(report, approval=approval), "approved")
+        resumed = anvil_line.load_resume(self.project, "wo-x")
+        self.assertEqual(resumed["report"]["run_id"], "r1")
+        self.assertEqual(resumed["approval"]["run_id"], "r1")
+
+    def test_s15_deployed_outranks_a_binding_approval_inv7(self):
+        """S15 (R1.5, INV-7): deployed_and_healthy with a binding approval is still deployed"""
+        report = dict(self.FAILED, run_id="r1", work_order_id="wo-x", deployment_status="deployed_and_healthy")
+        approval = {"schema": "anvil/approval@1", "run_id": "r1", "work_order_id": "wo-x"}
+        self.assertEqual(anvil_line.phase_of(report, approval=approval), "deployed")
+
+    def test_s15_transitions_have_no_resume_from_deploy_failed_inv11(self):
+        """S15 (R1.2, INV-11): TRANSITIONS has no (deploy_failed, resume) entry and next_phase refuses it"""
+        self.assertNotIn(("deploy_failed", "resume"), anvil_line.TRANSITIONS)
+        with self.assertRaises(ValueError):
+            anvil_line.next_phase("deploy_failed", "resume")
+        self.assertEqual(anvil_line.next_phase("deploy_failed", "approve"), "approved")
+        self.assertEqual(anvil_line.next_phase("approved", "resume"), "running")
 
 
 class ExitCodeTests(unittest.TestCase):
@@ -784,7 +890,7 @@ class LifecyclePropertyTests(unittest.TestCase):
         self.assertEqual(every_event, set(EVENTS))
 
     def test_s7_lifecycle_sequences_hold_inv4_to_inv9(self):
-        """S7 (R3.3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9): every legal event succeeds and reaches its
+        """S7 (R3.3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-11): every legal event succeeds and reaches its
         phase, every illegal one raises ValueError and changes nothing, for every seeded sequence"""
         failures = []
         for seed in SEEDS:
@@ -888,19 +994,33 @@ class ShrinkTests(unittest.TestCase):
                 self.assertEqual(check_sequence([tuple(item) for item in minimal]), None, what)
 
     def test_s12_counterexample_records_are_well_formed(self):
-        """S12 (R4.1, R4.2, R4.5): each entry names an INV id, a seed of SEEDS, a length and a minimal sequence"""
+        """S12 (R4.1, R4.2, R4.5): each entry names a catalog INV id, a seed of SEEDS, a length and a minimal sequence"""
         self.assertIsInstance(COUNTEREXAMPLES, tuple)
+        catalog = catalog_ids()
         for entry in COUNTEREXAMPLES:
             inv, seed, length, minimal, what = entry
-            # an INV id; a disagreement with the table of R1.2 or with phase_of (R1.5) that breaks no
-            # catalog invariant is recorded under its requirement id until the owner names an INV for it
-            self.assertRegex(inv, r"^(INV-\d+|R1\.[25])$")
+            # R4.1: only an id of the catalog, never a requirement id such as R1.2
+            self.assertRegex(inv, r"^INV-\d+$")
+            self.assertIn(inv, catalog)
             self.assertIn(seed, SEEDS)
             self.assertTrue(1 <= len(minimal) <= length)
             for event, args in minimal:
                 self.assertIn(event, EVENTS)
                 self.assertIsInstance(args, dict)
             self.assertTrue(str(what).strip())
+
+    def test_s12_seed_11_deploy_failed_resume_carries_inv11(self):
+        """S12 (R4.1, INV-11): the seed 11 entry [start, deploy_fail, resume] is labelled INV-11, and it is
+        the label check_sequence gives that sequence's broken rule"""
+        minimal = [("start", {}), ("deploy_fail", {"deployment_status": "deploy_failed"}), ("resume", {})]
+        entries = [e for e in COUNTEREXAMPLES if e[1] == 11 and [tuple(x) for x in e[3]] == minimal]
+        self.assertEqual(len(entries), 1, "the seed 11 counterexample is recorded once")
+        self.assertEqual(entries[0][0], "INV-11")
+        model = Oracle()
+        for event, args in minimal[:2]:
+            model.apply(event, args)
+        self.assertFalse(model.legal("resume", {}))
+        self.assertEqual(phase_violation_label("resume", model.phase, model), "INV-11")
 
     def test_s12_expected_failures_name_an_inv_and_a_file_outside_the_write_set(self):
         """S12 (R4.4): any expectedFailure names an INV id and a file outside the write set in its docstring"""
@@ -915,6 +1035,13 @@ class ShrinkTests(unittest.TestCase):
                 self.assertTrue(paths.difference(WRITE_SET), f"{case.id()} names no file outside the write set")
 
 
+def catalog_ids():
+    """Every INV id stated in the Invariant catalog section of the spec."""
+    text = SPEC.read_text(encoding="utf-8")
+    catalog = text.split("## Invariant catalog", 1)[1].split("\n## ", 1)[0]
+    return set(re.findall(r"^- (INV-\d+)", catalog, flags=re.M))
+
+
 def _flatten(suite):
     for item in suite:
         if isinstance(item, unittest.TestSuite):
@@ -927,9 +1054,10 @@ class SuiteTests(unittest.TestCase):
     def test_s13_every_catalog_invariant_is_named_by_a_test(self):
         """S13 (R3.5, R5.1): every INV id of the spec catalog appears in a test method name or docstring"""
         text = SPEC.read_text(encoding="utf-8")
-        catalog = text.split("## Invariant catalog", 1)[1].split("\n## ", 1)[0]
-        ids = sorted(set(re.findall(r"^- (INV-\d+)", catalog, flags=re.M)))
-        self.assertEqual(ids, sorted(f"INV-{n}" for n in range(1, 11)))
+        ids = sorted(catalog_ids())
+        # the catalog holds exactly INV-1 to INV-11 (owner ruling 2026-12-19 added INV-11); ids are never
+        # reused, so a new invariant is added here on purpose, never silently
+        self.assertEqual(set(ids), set(f"INV-{n}" for n in range(1, 12)), ids)
         self.assertIn("## Invariants", text)
         named = []
         for case in _flatten(unittest.TestLoader().loadTestsFromModule(sys.modules[__name__])):

@@ -1,24 +1,12 @@
-My verdict is **changes_requested**. The tests themselves are real, mapped to the spec and passing. What's blocking is one mapping issue that depends on the owner ruling reviewer-spec already raised. The review is in `runs/wo-gh-58/reviewer-tests.review.json`.
+Verdict: **pass**. The findings from my last round are fixed, and I reran each check myself on the final tree. The review is written to `runs/wo-gh-58/reviewer-tests.review.json`.
 
-**What I re-ran on the final tree:**
-- **New test file:** `tests/test_state_invariants.py` gives 33 tests, OK, with 1 skipped (the S14 write-set check). With `ANVIL_WORK_ORDER_ID=wo-gh-58` set, all 33 pass with nothing skipped.
-- **Full project check:** 919 tests, `FAILED (failures=6, errors=1, skipped=18)`. These are the same 7 failures that were there before this order: 3 in `test_autonomous_line`, 2 in `test_governed_delivery` and 2 in `test_token_efficiency`. The first two modules pass when `GITHUB_ACTIONS` and `GITHUB_ACTOR` are unset. Strictly, spec R6.1 ("the full suite passes") is not met, but the cause is the runner environment, not this change.
-- **Test count:** 886 before, plus 33 new, gives 919. No existing test file was modified or deleted. The only edit to the new file after the test-writer is the builder filling in `COUNTEREXAMPLES`, which the spec requires.
+- **Missing test for message routing (R1.3/S15):** there is now a new test, `test_s15_other_failed_deploys_keep_their_base_ref_message_inv11`. It checks four failed-deploy runs that have no approval: verdict `rejected`, verdict `changes_requested`, a run that hit its budget cap, and a closed human gate. Each case expects a `ValueError` with the exact original message, never the new deploy-failed message, and checks that `runs/wo-x/` is unchanged.
+- **The test can fail:** I swapped in `anvil/line.py` from the previous round (7924aed). All four cases failed. S12 and S13 also failed in that run, but that is expected because the spec catalog in that tree is the old one.
+- **S13:** the catalog check is back to exact equality with INV-1 to INV-11, so a stray or unplanned id now fails the test.
+- **Test accounting:** each edit to an existing test now has a reason, and the count goes from 33 to 39 to 40. The record is in `builder.output.md`, not in the test writer's output, because the builder can't edit that file. It is complete, so I didn't block on it.
+- **Test runs on the final tree:**
+  - The focused suite gives `Ran 40 tests ... OK (skipped=1)`.
+  - The full suite, run without the GitHub Actions environment variables, gives `Ran 926 tests ... FAILED (failures=1, errors=1, skipped=18)`. Both failures are in `test_token_efficiency.WrapperEvidenceTests`. They depend on the environment, they fail the same way on base 13244db, and they are outside this order's write set.
 
-**Can the tests fail?** I broke a full copy of the tree on purpose six ways, and five were caught:
-- allowing a resume from `deploy_failed`
-- adding `budget_exceeded` to `APPROVABLE`
-- dropping the override guard
-- removing a status from `STEP_STATUSES`
-- changing one exit code
-
-The sixth, removing the "approval is for this run" guard on resuming an approved run, failed nothing. That guard is redundant, because approval binding is checked elsewhere and S4 and S7 still cover INV-4. I've recorded it only as a nit.
-
-**What blocks:**
-- **Counterexample label:** the one recorded counterexample is labelled `R1.2` instead of an invariant id. The well-formedness check at `tests/test_state_invariants.py:896` was loosened to accept requirement ids, which goes further than spec R4.1 allows. I agree no current invariant fits this case.
-- **Owner ruling:** the fix depends on the call reviewer-spec already put to the owner. If resuming a failed deploy without approval stays illegal, add it to the catalog as INV-11, relabel the entry and restore the INV-only check. If the owner makes the move legal, the entry and the new refusal both go.
-
-**Not blocking:**
-- The recorded failing replay against the base code fails because a function is missing, not on the invariant itself. The same evidence file still shows the illegal move being accepted at base, so the counterexample stands.
-- The S14 write-set check runs only when the order id is set. It also accepts `status/` as well as `runs/`, which goes beyond what the spec lists. Whether that's allowed is part of the same owner question.
+One earlier note still stands and does not block: the S15 test for an approval recorded for a different run accepts either refusal message.
 {"model": "claude-opus-5-5"}

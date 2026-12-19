@@ -4,16 +4,15 @@
   "compliance": {
     "verdict": "pass",
     "findings": [
-      "No interface output in this change. The diff touches anvil/line.py and anvil/pipeline.py (lifecycle transitions declared as data), tests/test_state_invariants.py, .openspec/specs/state-invariants/spec.md, the work order and run records. None of the added lines include HTML, CSS, color, typography, spacing or motion, so no design token or component rule applies.",
-      "design/DESIGN.md exists, but every value in design/tokens.json is still TODO. Per the station rule this is a finding only when output uses an undefined token. This change uses none, so it is not a finding for this order."
+      "Scope: this change ships no interface output. The diff touches .openspec/specs/state-invariants/spec.md, anvil/line.py (lifecycle transitions as data, no HTML/CSS/template strings changed), tests/test_state_invariants.py, work_orders/wo-gh-58.json, and run artifacts under runs/wo-gh-58/. design/DESIGN.md exists, so the no-design-system rule does not apply.",
+      "Design tokens: every value in design/tokens.json is still a TODO placeholder. That is not a finding here, because the change adds no styling that would use an undefined token.",
+      "Rendered evidence: runs/wo-gh-58/evidence/screenshot-1440x900.png and screenshot-390x844.png show the existing ANVIL run-status page, which this diff does not change. On that page, at 390px the layout reflows to one column with no horizontal scroll, the hierarchy reads clearly (title, notice, token panel, project cards), and light-on-dark text contrast looks sufficient. Nothing on the page is a regression from this order."
     ]
   },
   "quality": {
     "verdict": "pass",
     "findings": [
-      "The Quality Charter's physical_product criteria (materials, light, contact, scale) cannot be applied: this order produces no product imagery or visual deliverable.",
-      "The rendered evidence (runs/wo-gh-58/evidence/screenshot-1440x900.png, screenshot-390x844.png) shows the existing ANVIL run status page, which this diff does not change. On that page, the 390px capture reflows the token grid to two columns with no horizontal scroll, and the 1440px capture shows a clear title > section > card hierarchy. Neither capture shows a regression caused by this order.",
-      "Practices P-4 to P-7 (asset pack fidelity, parallax, cross-set coherence, genre coherence) do not apply: this order has no game or multi-scene visual output."
+      "The packet's Quality Charter is for physical_product (materials, light, contact, scale), but this order produces no imagery of a physical product. It is a stdlib state-machine and test change, so those criteria have nothing to judge. Practices P-4 to P-7 (asset pack fidelity, parallax, cross-set coherence, genre coherence) and the explainer-video skill do not apply for the same reason. The run has no visual deliverables, so this section passes at the charter floor and finds no gaps."
     ],
     "anchor": "charter floor only"
   }

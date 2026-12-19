@@ -1,23 +1,19 @@
-I've written the spec to `.openspec/specs/state-invariants/spec.md` and set `spec_path` in `work_orders/wo-gh-58.json` to point at it. The rest of that file's diff was already there from intake. No tests were run; this station only writes the spec.
+I've applied the owner's 2026-12-19 ruling (Option 1) to `.openspec/specs/state-invariants/spec.md`. No tests were run, because this station only edits the spec.
 
-**What I wrote**
-- **Invariant catalog:** ten invariants, INV-1 to INV-10. They cover a report on every exit (the run that died at its cap), every station accounted for, classification frozen after filing (the order reclassified mid-run), approval tied to one run, which verdicts can be approved, killed runs not resumable, deployed being final, refusals changing nothing, the exit code matching the state, and closed sets of status values.
-- **Requirements and parts:**
-  - R1.1–R1.6: the run lifecycle as data in `anvil/line.py`: seven states and eight moves, plus a pure `phase_of` function that reads a stored run's state. `record_approval`, `load_resume` and `exit_code` decide from that data, with their behaviour and messages unchanged.
-  - R2.1–R2.3: the list of step statuses as data in `anvil/pipeline.py`.
-  - R3.1–R3.6: the property tests, stdlib-only. Generators use `random.Random(seed)` from a fixed `SEEDS` tuple, with at least 50 lifecycle sequences per seed (including illegal ones) and at least 3 scripted runs per seed.
-  - R4.1–R4.5: each failure is shrunk to its smallest failing sequence and stored in `COUNTEREXAMPLES` before any fix, along with a replay that fails on the base code.
-  - R5.1–R5.2: from now on, specs that touch stateful behaviour must have an "Invariants" section. No existing specs get retrofitted.
-  - R6.1–R6.2: regression safety.
-- **Scenarios:** S1 to S14, each naming the requirements and invariants it proves.
-- **Also stated:** out of scope, evidence the run must produce, and the allowed write set (P-15).
+**Changed ids**
+- **INV-11 (new):** `load_resume` refuses a run whose `deployment_status` is `deploy_failed` unless an approval for that same run is recorded. After that approval the run is in phase `approved` and resumes from there. `TRANSITIONS` has no `(deploy_failed, resume)` entry. The Invariants footer now says INV-1 to INV-11, and the next free id is INV-12.
+- **R1.2:** the `resume` entry now states that there is no resume from `deploy_failed`, citing INV-11.
+- **R1.3:** names the one exception to "behaviour and messages as at base": the refusal, with its exact new message ("the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again").
+- **R1.5:** `phase_of` now applies its rules in an explicit order: filed, intake_stopped, deployed, then a binding approval, then deploy_failed, running, finished. So an approval for the run outranks `deploy_failed`, and `deployed` still outranks an approval.
+- **R3.3 and S7:** the per-event checks now cover INV-11 as well as INV-4 to INV-9.
+- **R4.1:** a counterexample entry must carry a catalog INV id, never a requirement id like `R1.2`. If a broken transition rule has no INV yet, the rule is added to the catalog with the next free id.
+- **S12:** the INV-only check is back: every `COUNTEREXAMPLES` id must match `^INV-\d+$` and appear in the catalog. The seed 11 entry `[start, deploy_fail, resume]` is labelled `INV-11`.
+- **S14 and the allowed write set:** the allow-list is now `runs/` plus `status/`, the line's generated status pages.
+- **S15 (new):** a `deploy_failed` run with no approval, or with an approval for another run, is refused with the exact message and its run directory is left byte-identical. After `record_approval` it is `approved` and resumes, and a `deployed` run with an approval is still `deployed`.
 
-**Mapping note:** the amendment's "Spec R2" (the property tests) is R3 in this spec. R2 here is the step-status list.
+**Follow-up for the builder (within the write set):** in `tests/test_state_invariants.py`, relabel the `COUNTEREXAMPLES` entry from `R1.2` to `INV-11`, and change the S12 test's id pattern back to `^INV-\d+$`. Also cite INV-11 and S15 in a test so that S13 passes.
 
-**Left for the owner**
-1. **The runner keeps its own copy of the exit statuses.** `anvil/runner.py` is outside the write set, so it still has its own `EXIT_STATUSES` tuple. The spec pins the two lists equal with a test (S1) instead of making the runner read the new table. A true single source needs a later order that allows editing `runner.py`.
-2. **Fixes outside the write set.** If a counterexample needs a change in `runner.py`, the spec says to record it, mark its replay as an expected failure, and raise it as an owner ruling (R4.4). It does not get fixed in this run.
-3. **The "verification-surface spec" doesn't exist** under `.openspec/specs/`. The seed rules are defined in R3.2 instead; please point me at it if it lives somewhere else.
-4. **Test sizes are my choice, not yours:** at least 8 seeds, 50 sequences of length 1–12 per seed, at least a third containing an illegal move, and at least 3 scripted runs per seed. Change them if you want different coverage or runtime.
-5. **The step-status list comes from grepping `runner.py` at the base commit.** If a scripted run shows a status the list missed, it is added to `pipeline.py` as a counterexample fix (R2.2).
+**Still open for the owner:**
+- R6.1 requires the full suite to pass, and on the CI runner it doesn't. All three reviewers confirmed the 7 failing tests also fail on the base commit and are outside this change. 5 of them only fail because `GITHUB_ACTIONS`/`GITHUB_ACTOR` are set on the runner, and the other 2 (`test_token_efficiency` WrapperEvidenceTests) fail on base too. The order doesn't say whether that counts as meeting R6.1.
+- The architecture reviewer suggested a follow-up order to make `anvil/runner.py` use `EXIT_STATUSES` and `STEP_STATUSES` from the new tables, instead of keeping its own copies. That is out of scope here.
 {"model": "claude-opus-5-5"}

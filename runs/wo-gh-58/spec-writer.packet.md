@@ -128,6 +128,10 @@ The property tests do NOT use Hypothesis. The factory stays stdlib-only: `pyproj
 
 Write set for this order (P-15): `.openspec/specs/state-invariants/spec.md`, `anvil/pipeline.py` and `anvil/line.py` (transitions as data), `tests/test_state_invariants.py`, plus `work_orders/wo-gh-58.json`. No other protected paths.
 
+## Owner ruling, 2026-12-19 (answers the approver's owner_ruling_needed)
+
+Option 1. A run in `deploy_failed` may NOT resume without a recorded approval: the builder's refusal stands. Record the rule as INV-11 in the invariant catalog and relabel the COUNTEREXAMPLES entry accordingly, restoring S12's INV-only check. Amend R1.3 to note the refusal and its message change. Amend R1.5 so a binding approval outranks `deploy_failed` in the phase order. Confirmed: `status/` may join `runs/` in the S14 allow-list.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/58
 - risk_hints: 
 - status: new

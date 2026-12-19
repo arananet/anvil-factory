@@ -1,14 +1,11 @@
-I passed the security review of wo-gh-58 and found nothing blocking. The review is in `runs/wo-gh-58/reviewer-security.review.json`.
+The security review passes. I wrote it to `runs/wo-gh-58/reviewer-security.review.json` with six findings and no owner ruling.
 
-- **No new dependency:** `pyproject.toml` still lists no dependencies, and Hypothesis isn't used. The tests build their sequences with Python's standard `random` module and a fixed seed, as your amendment asked.
-- **Approvals still only count for their own run:** before a resume, an approval must match both the run id and the work order id, the same check as before. A broken or wrong-format approval file is still refused.
-- **Approve and resume still refuse anything unexpected:** approving a run with the wrong verdict, or one still running, is refused, and an override still has to be asked for explicitly. Two rules got stricter, not looser:
-  - The human-gate check on resume now rejects odd values it used to let through.
-  - A run whose deploy failed can no longer resume without an approval. Whether that is the right behaviour is already one of reviewer-spec's open questions for you; it isn't a security problem.
-- **Exit codes:** a hand-edited `report.json` can't turn a run that wasn't approved into exit code 0. An unknown verdict maps to "not approved".
-- **Nothing else exposed:** no new endpoint, outbound call, permission or file write in the product code. Error messages contain no secrets or environment values.
-- **The tests stay contained:** they write only to temporary folders and run `git` without a shell and with a 30-second timeout. No secrets are in the spec or test file.
-- **Test run:** the new test file runs 33 tests and they pass, with 1 skipped. The skipped one is the check that only the allowed files changed, which runs only when this order's id is set in the environment.
-
-One note: that same check also accepts changes under `status/`, so it lets through more than the order's file list. The `status/` files on this branch are only generated status pages and usage numbers, so I'm fine with keeping that allowance as long as nothing else gets written there. Reviewer-spec has already put this question to you.
+- **Approval and resume:** an approval still has to be an `anvil/approval@1` record naming this run and this work order before it counts. `load_resume` passes the work order id in explicitly rather than trusting the report's own field. A mismatched approval is refused with the same message as before. No route to resume was widened.
+- **New `deploy_failed` rule (INV-11):** a failed deploy with no matching approval is always refused. The only way back is to run `anvil approve`, which still enforces the approval policy, then `anvil resume`. A run phase with no resume rule is refused, not let through. The `human_required` check is now stricter than before, which only tightens access.
+- **`record_approval`:** an override is recorded only when `--override` is given and the verdict is one that allows it. The approval policy check still runs on every approval. Values read from `report.json` are only compared against fixed allowed lists, so a tampered report can't pick an arbitrary exit code.
+- **Attack surface:** the change adds no dependencies, endpoints, outbound calls or file writes in `anvil/`. The only subprocess in the tests is a `git diff` run with an argument list, a timeout and no shell, in a test that only runs when `ANVIL_WORK_ORDER_ID` is set. A scan for common token patterns found nothing in the diff, the run folder or the test file.
+- **Tests I ran:**
+  - `tests.test_state_invariants`: 39 tests OK, with 1 skipped (that same env-gated test).
+  - The approval-gate suites (`test_autonomous_line`, `test_governed_delivery`): OK with the GitHub environment variables unset. With those variables set they also fail on the base commit, so the failures don't come from this change.
+- **Not a security issue:** `work_orders/wo-gh-58.json` now has `spec_path` set to an empty string. The spec reviewer flagged this too. It should be restored at merge so later runs of this order get the spec.
 {"model": "claude-opus-5-5"}

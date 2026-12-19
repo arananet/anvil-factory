@@ -1,3 +1,13 @@
+test_s15_approval_then_resume_from_approved_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_approval_then_resume_from_approved_inv11)
+S15 (R1.2, R1.5, INV-4, INV-11): after record_approval the run is approved and load_resume accepts it ... ok
+test_s15_deploy_failed_with_approval_for_another_run_is_refused_inv4_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_deploy_failed_with_approval_for_another_run_is_refused_inv4_inv11)
+S15 (INV-4, INV-11, INV-8): an approval for run r0 does not bind run r1; resume is refused and ... ok
+test_s15_deploy_failed_without_approval_is_refused_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_deploy_failed_without_approval_is_refused_inv11)
+S15 (R1.3, R1.5, INV-11, INV-8): phase deploy_failed, the exact refusal, runs/wo-x/ byte identical ... ok
+test_s15_deployed_outranks_a_binding_approval_inv7 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_deployed_outranks_a_binding_approval_inv7)
+S15 (R1.5, INV-7): deployed_and_healthy with a binding approval is still deployed ... ok
+test_s15_transitions_have_no_resume_from_deploy_failed_inv11 (tests.test_state_invariants.DeployFailedResumeTests.test_s15_transitions_have_no_resume_from_deploy_failed_inv11)
+S15 (R1.2, INV-11): TRANSITIONS has no (deploy_failed, resume) entry and next_phase refuses it ... ok
 test_s6_base_ref_cases (tests.test_state_invariants.ExitCodeTests.test_s6_base_ref_cases)
 S6 (R1.4, INV-9): the base ref exit codes hold ... ok
 test_s6_exit_code_agrees_on_every_generated_state (tests.test_state_invariants.ExitCodeTests.test_s6_exit_code_agrees_on_every_generated_state)
@@ -15,7 +25,7 @@ S5 (R1.3, INV-7, INV-8): already deployed refuses both, and runs/wo-x/ is byte i
 test_s7_generation_is_deterministic (tests.test_state_invariants.LifecyclePropertyTests.test_s7_generation_is_deterministic)
 S7 (R3.2): two generations in one process are byte identical for every seed, and seeds differ ... ok
 test_s7_lifecycle_sequences_hold_inv4_to_inv9 (tests.test_state_invariants.LifecyclePropertyTests.test_s7_lifecycle_sequences_hold_inv4_to_inv9)
-S7 (R3.3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9): every legal event succeeds and reaches its ... ok
+S7 (R3.3, INV-4, INV-5, INV-6, INV-7, INV-8, INV-9, INV-11): every legal event succeeds and reaches its ... ok
 test_s7_sequence_shape_and_illegal_share (tests.test_state_invariants.LifecyclePropertyTests.test_s7_sequence_shape_and_illegal_share)
 S7 (R3.3): 50 sequences of length 1 to 12 per seed, at least a third with an illegal pair ... ok
 test_s2_a_report_that_is_not_a_dict_raises_naming_its_type (tests.test_state_invariants.PhaseOfTests.test_s2_a_report_that_is_not_a_dict_raises_naming_its_type)
@@ -37,9 +47,11 @@ S11 (R4.1): every COUNTEREXAMPLES entry replays with its invariant holding ... o
 test_s11_shrinker_finds_the_minimal_sequence (tests.test_state_invariants.ShrinkTests.test_s11_shrinker_finds_the_minimal_sequence)
 S11 (R4.3): the shrinker reduces to [approve, deploy_fail], deterministically ... ok
 test_s12_counterexample_records_are_well_formed (tests.test_state_invariants.ShrinkTests.test_s12_counterexample_records_are_well_formed)
-S12 (R4.1, R4.2, R4.5): each entry names an INV id, a seed of SEEDS, a length and a minimal sequence ... ok
+S12 (R4.1, R4.2, R4.5): each entry names a catalog INV id, a seed of SEEDS, a length and a minimal sequence ... ok
 test_s12_expected_failures_name_an_inv_and_a_file_outside_the_write_set (tests.test_state_invariants.ShrinkTests.test_s12_expected_failures_name_an_inv_and_a_file_outside_the_write_set)
 S12 (R4.4): any expectedFailure names an INV id and a file outside the write set in its docstring ... ok
+test_s12_seed_11_deploy_failed_resume_carries_inv11 (tests.test_state_invariants.ShrinkTests.test_s12_seed_11_deploy_failed_resume_carries_inv11)
+S12 (R4.1, INV-11): the seed 11 entry [start, deploy_fail, resume] is labelled INV-11, and it is ... ok
 test_s13_every_catalog_invariant_is_named_by_a_test (tests.test_state_invariants.SuiteTests.test_s13_every_catalog_invariant_is_named_by_a_test)
 S13 (R3.5, R5.1): every INV id of the spec catalog appears in a test method name or docstring ... ok
 test_s14_no_dash_punctuation (tests.test_state_invariants.SuiteTests.test_s14_no_dash_punctuation)
@@ -66,6 +78,6 @@ test_s10_topological_order_unchanged (tests.test_state_invariants.VocabularyTest
 S10 (R2.3): load_pipeline on sdlc-default flattens its stages in file order, as at the base ref ... ok
 
 ----------------------------------------------------------------------
-Ran 33 tests in 2.886s
+Ran 39 tests in 1.344s
 
 OK (skipped=1)

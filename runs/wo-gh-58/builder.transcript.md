@@ -1,22 +1,23 @@
-The state machine is built and all 33 state-invariant tests pass. The full project check is still red, though: `Ran 919 tests`, `FAILED (failures=6, errors=1, skipped=18)`. Those are the same 7 failures the test-writer saw before the build, and none are caused by this change.
+I added the missing test for the approver's main finding and put the S13 check back to an exact match. The new focused suite passes, but the full project check still fails locally with the same 7 failures as last round. The reviewers had already traced those to the environment and to base, and none is in this order's write set. The only file changed this round is `tests/test_state_invariants.py`; `anvil/`, the spec and `pyproject.toml` are untouched. The report is at `runs/wo-gh-58/builder.output.md`.
 
-**Why the 7 fail:**
-- 5 are human-gate approval tests (`test_autonomous_line` ×3, `test_governed_delivery` ×2). This runner has `GITHUB_ACTIONS` and `GITHUB_ACTOR` set, so `--by ana` is refused as an identity mismatch. With those two variables unset, both files pass (32 tests) on my tree.
-- 2 are station-wrapper tests in `test_token_efficiency` that don't touch the code I changed.
-- On the base commit 13244db, those three test files fail in exactly the same 7 places.
+**What changed**
+- **New test** `test_s15_other_failed_deploys_keep_their_base_ref_message_inv11`. It sets up a failed deploy with no approval on file in four ways:
+  - verdict `rejected`
+  - verdict `changes_requested`
+  - exit status not `completed`
+  - `human_required: true`
 
-**What changed:**
-- **`anvil/pipeline.py`:** adds the list of 13 allowed step statuses (`STEP_STATUSES`) and the subset that means a step ran (`RAN_STATUSES`).
-- **`anvil/line.py`:** declares the phases, events and allowed transitions as data, with their conditions alongside. It also adds a table of exit codes by state, a lookup that refuses undeclared moves (`next_phase`), and a function that reads a stored run's phase (`phase_of`).
-- **Approve, resume and exit codes:** `record_approval` and `load_resume` now decide from that table, and `exit_code` reads its table. Their signatures, the approval record and every existing error message are unchanged.
-- **The test file:** I only added the counterexample entry, before changing any code. Its failing replay against the base code is saved in `runs/wo-gh-58/evidence/`.
-- No new dependencies, and `anvil/runner.py` is untouched.
+  For each, it checks that resume is refused with the exact message base 13244db gives (not the new INV-11 message), and that `runs/wo-x/` is left byte-identical. I confirmed those four messages against base's `load_resume` directly.
+- **Fails on the old code:** with last round's `anvil/line.py` (HEAD 7924aed), the new test fails on all four cases. With the current `line.py` it passes. The record is in `runs/wo-gh-58/evidence/routing-red-check.txt`.
+- **S13** now requires the catalog to be exactly INV-1 to INV-11 again, so a stray or unplanned INV-12 fails the test.
+- **Test accounting:** I wrote the three edits to existing tests and their reasons (the `RunDirCase` split, the S12 tightening, the S13 revert) into the builder report. They belong in the test-writer's file, but that isn't my output to edit.
 
-**The counterexample and its fix:** seed 11 shrinks to `start → deploy_fail → resume`. The old code let a run be resumed after a failed deploy with no approval, which the spec's transition table doesn't allow. It now refuses with a new message telling the operator to approve first. I checked it through the CLI: resume is refused (exit 2), `approve` succeeds, and resume then works. No other counterexample turned up across the 8 seeds.
+**Verification**
+- Focused suite: 40 tests OK (1 skipped, the env-gated S14). With `ANVIL_WORK_ORDER_ID=wo-gh-58` set, 40 OK.
+- Full check `python -m unittest discover -s tests -p 'test_*.py'`: 926 tests, `FAILED (failures=6, errors=1, skipped=18)`. That is one more test than last round and the same 7 failures. The summary is in `runs/wo-gh-58/evidence/full-suite-summary.txt`.
+- With `GITHUB_ACTIONS` and `GITHUB_ACTOR` unset, only the 2 `test_token_efficiency` failures remain.
+- Files changed since base (outside `runs/` and `status/`) are all inside the write set.
 
-**Decisions for you:**
-1. **Resume after a failed deploy now needs an approval.** This is a behaviour change. The spec's transition table (R1.2) forbids the old move, but R1.3 says behaviour stays as it was, and I followed R1.2. If you'd rather keep the old behaviour, add the "resume from a failed deploy" move to the table and drop the new refusal.
-2. **Phase order differs from R1.5's wording.** An approval for the current run now outranks "deploy failed" when reading a run's phase. Without that, R1.2's "approve a failed deploy, then resume" path could never be taken.
-3. **The exit-status list is duplicated.** `anvil/line.py` has its own copy of the runner's exit statuses, because the runner already imports `line.py` and the runner can't be edited. A test pins the two lists equal.
-
-The full report is in `runs/wo-gh-58/builder.output.md`.
+**Left open**
+- `work_orders/wo-gh-58.json` still has `spec_path: ""`. I left it as the approver advised; the operator should set it back to `.openspec/specs/state-invariants/spec.md` when merging.
+- The S15 wording ("gives the same refusal") still differs slightly from R1.3/S4 for an approval recorded for another run. The approver ruled this non-blocking, so tightening the spec wording waits for a later order.

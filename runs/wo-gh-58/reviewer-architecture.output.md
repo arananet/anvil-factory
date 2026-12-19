@@ -1,20 +1,22 @@
-The architecture review passes. The new state tables fit the project's structure and break no recorded decision; one open question, already raised by two other reviewers, still needs your ruling. The review is in `runs/wo-gh-58/reviewer-architecture.review.json`. The new tests ran with 33 tests, all OK; one is skipped because it only runs when `ANVIL_WORK_ORDER_ID` is set.
+The architecture review passes. I wrote it to `runs/wo-gh-58/reviewer-architecture.review.json` and it parses as valid JSON. The order still isn't ready for approval, because the tests reviewer's "changes requested" is still open.
 
-**What fits:**
-- **Placement:** the allowed run transitions and the exit-code mapping now sit as data in `anvil/line.py`, next to the functions that use them. The list of step statuses sits in `anvil/pipeline.py`. Both files are in this order's write set.
-- **No new dependencies:** imports still point one way, from `anvil/runner.py` to `anvil/line.py`. `pyproject.toml` dependencies are still empty.
-- **Small, pure helpers:** the new helper functions only work on plain data, and file reading stays in the approve and resume functions. Unknown phases and events raise an error that names them. The check that an approval belongs to this run used to be written inline and now lives in one place.
+**Structure**
+- **Placement:** the lifecycle tables are in `anvil/line.py` and the step statuses are in `anvil/pipeline.py`. Imports still point one way (runner imports line, never the reverse).
+- **Dependencies:** none added; `pyproject.toml` still lists none, as the owner required.
+- **Write set:** the code diff touches only the order's allowed files, plus `status/`, which the owner allowed on 2026-12-19.
 
-**Debt and nits (not blocking):**
-- **Duplicated exit-status list:** the list of run exit statuses in `anvil/line.py` is a second copy of the one in `anvil/runner.py`. It can't be imported because `runner.py` already imports `line.py`, and a test keeps the two equal. The new step-status list has the same problem, because the runner still writes its own literal strings. The clean fix is for `runner.py` to use both lists from `line.py` and `pipeline.py`. That file is outside this order's write set, so I recommend a follow-up order.
-- **Exit-code table:** the exit-code function still branches on two verdict names in code, so the table is only partly data.
-- **Redundant guard:** the "approval for this run" check on resuming an approved run can never fail.
+**The 2026-12-19 owner ruling**
+- **INV-11 is held by the transition table itself.** There is no entry for resuming from `deploy_failed`, so the only way back is approve, then resume.
+- **R1.5:** `phase_of` puts a binding approval ahead of `deploy_failed`, as amended.
+- **This round's message change:** it decides which run gets the new message by reusing the existing "finished, resume" rule rather than copying its conditions. That keeps one source of truth.
+- **No decision broken:** nothing in `brain/decisions` covers `deploy_failed`.
 
-**Your ruling (raised by the spec and test reviewers too):** should a run whose deploy failed be resumable when no approval is on file? The builder now refuses it; before this change it resumed.
-- **Option 1:** keep the refusal, add it to the spec as invariant INV-11, and amend the spec to cover the changed message and phase order. I lean this way because it keeps the transition table smaller.
-- **Option 2:** allow the resume again, with the same conditions as resuming a finished run, and drop the refusal.
+**Non-blocking notes in the review**
+- **Readability:** reading another phase's rule to pick a message for `deploy_failed` is an implicit link between the two entries. A named constant would make it obvious.
+- **Duplicated constants (carried over):** the run exit statuses are copied from `anvil/runner.py`, and the runner still writes its own step-status strings. The clean fix is to have the runner import both, but `runner.py` is outside this order. This should be filed as a follow-up order.
+- **Partly-data exit codes (carried over):** the exit-code table still depends on code that checks two verdict names.
+- **Work order file:** in `work_orders/wo-gh-58.json`, `spec_path` is empty and the description still says Hypothesis. The operator should set `spec_path` to `.openspec/specs/state-invariants/spec.md` so later runs get the spec.
+- **Open test gap:** the tests reviewer found that no test checks which message a failed-deploy run gets when an older rule already refused it. That's coverage, not structure, but it should be fixed before approval.
 
-Both options fit the architecture.
-
-You were also asked to confirm one more thing: one test's check on which paths changed now also allows the generated `status/` pages, not just `runs/`.
+The order's own tests pass when I run them here: 39 ran, 1 skipped. The skipped one checks the write set and only runs when `ANVIL_WORK_ORDER_ID` is set.
 {"model": "claude-opus-5-5"}

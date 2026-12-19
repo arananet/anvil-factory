@@ -5,7 +5,7 @@
   "work_order_id": "wo-gh-58",
   "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/checks-gate.pre-review.output.md",
   "status": "passed",
-  "created_at": "2026-12-18T00:12:22.014608+00:00",
+  "created_at": "2026-12-19T16:13:10.881812+00:00",
   "phase": "pre-review",
   "commands": [
     "python -m unittest discover -s tests -p 'test_*.py'"
@@ -21,10 +21,10 @@
   "protected_path_verdict": "pass",
   "protected_path_findings": [],
   "observed_additions": [
-    "Protected path addition (observed): tests/test_state_invariants.py (matches tests/)",
-    "Protected path addition (observed): tests/__pycache__/test_state_invariants.cpython-312.pyc (matches tests/)"
+    "Protected path addition (observed): tests/__pycache__/test_state_invariants.cpython-312.pyc (matches tests/)",
+    "Protected path addition (observed): tests/test_state_invariants.py (matches tests/)"
   ],
-  "basis": "builder_delta (attempt 1)",
+  "basis": "builder_delta (attempt 2)",
   "gate_verdict": "pass",
   "artifact_validation": {
     "passed": true,

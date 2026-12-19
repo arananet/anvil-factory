@@ -8,7 +8,7 @@
       "station": "intake",
       "status": "executed",
       "detail": "Executed by command; outcome: accepted",
-      "duration_ms": 11190.7,
+      "duration_ms": 5529.59,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/intake.output.md"
@@ -19,16 +19,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 1712,
+      "measured_tokens": 1858,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 39787,
-        "output_tokens": 952,
-        "cached_input_tokens": 32099,
-        "cache_creation_input_tokens": 7684,
+        "input_tokens": 40746,
+        "output_tokens": 383,
+        "cached_input_tokens": 32299,
+        "cache_creation_input_tokens": 8443,
         "reasoning_tokens": 0,
-        "total_tokens": 40739,
+        "total_tokens": 41129,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -41,17 +41,17 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 10476.633,
+          "duration_ms": 5462.394,
           "usage": {
-            "input_tokens": 39787,
-            "output_tokens": 952,
-            "cached_input_tokens": 32099,
-            "cache_creation_input_tokens": 7684,
+            "input_tokens": 40746,
+            "output_tokens": 383,
+            "cached_input_tokens": 32299,
+            "cache_creation_input_tokens": 8443,
             "reasoning_tokens": 0,
-            "total_tokens": 40739,
+            "total_tokens": 41129,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.0638958,
+          "runtime_cost_estimate_usd": 0.0563508,
           "turns": 2,
           "usage_complete": true
         }
@@ -62,7 +62,7 @@
       "station": "spec-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/spec-writer.output.md",
-      "duration_ms": 197087.311,
+      "duration_ms": 59488.924,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/spec-writer.output.md"
@@ -73,16 +73,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2991,
+      "measured_tokens": 3137,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 871102,
-        "output_tokens": 18716,
-        "cached_input_tokens": 808772,
-        "cache_creation_input_tokens": 62288,
+        "input_tokens": 276194,
+        "output_tokens": 6596,
+        "cached_input_tokens": 243469,
+        "cache_creation_input_tokens": 32709,
         "reasoning_tokens": 0,
-        "total_tokens": 889818,
+        "total_tokens": 282790,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -95,18 +95,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 197017.456,
+          "duration_ms": 59434.049,
           "usage": {
-            "input_tokens": 871102,
-            "output_tokens": 18716,
-            "cached_input_tokens": 808772,
-            "cache_creation_input_tokens": 62288,
+            "input_tokens": 276194,
+            "output_tokens": 6596,
+            "cached_input_tokens": 243469,
+            "cache_creation_input_tokens": 32709,
             "reasoning_tokens": 0,
-            "total_tokens": 889818,
+            "total_tokens": 282790,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.8476824,
-          "turns": 22,
+          "runtime_cost_estimate_usd": 0.34422279999999994,
+          "turns": 8,
           "usage_complete": true
         }
       ],
@@ -116,7 +116,7 @@
       "station": "test-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/test-writer.output.md",
-      "duration_ms": 762805.726,
+      "duration_ms": 210432.918,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/test-writer.output.md"
@@ -127,16 +127,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2125,
+      "measured_tokens": 2272,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 2501196,
-        "output_tokens": 53526,
-        "cached_input_tokens": 2395709,
-        "cache_creation_input_tokens": 105427,
+        "input_tokens": 905903,
+        "output_tokens": 12873,
+        "cached_input_tokens": 846298,
+        "cache_creation_input_tokens": 59573,
         "reasoning_tokens": 0,
-        "total_tokens": 2554722,
+        "total_tokens": 918776,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -149,18 +149,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 762649.442,
+          "duration_ms": 210310.427,
           "usage": {
-            "input_tokens": 2501196,
-            "output_tokens": 53526,
-            "cached_input_tokens": 2395709,
-            "cache_creation_input_tokens": 105427,
+            "input_tokens": 905903,
+            "output_tokens": 12873,
+            "cached_input_tokens": 846298,
+            "cache_creation_input_tokens": 59573,
             "reasoning_tokens": 0,
-            "total_tokens": 2554722,
+            "total_tokens": 918776,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 2.0770367999999997,
-          "turns": 31,
+          "runtime_cost_estimate_usd": 0.7247126000000002,
+          "turns": 17,
           "usage_complete": true
         }
       ],
@@ -170,16 +170,16 @@
           "python -m unittest discover -s tests -p 'test_*.py'"
         ],
         "exit_codes": [
-          1
+          0
         ],
-        "red": true
+        "red": false
       }
     },
     {
       "station": "builder",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/builder.output.md",
-      "duration_ms": 536924.909,
+      "duration_ms": 167050.489,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/builder.output.md"
@@ -190,16 +190,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 5585,
+      "measured_tokens": 5731,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 1713896,
-        "output_tokens": 24783,
-        "cached_input_tokens": 1633557,
-        "cache_creation_input_tokens": 80291,
+        "input_tokens": 544288,
+        "output_tokens": 8155,
+        "cached_input_tokens": 501464,
+        "cache_creation_input_tokens": 42800,
         "reasoning_tokens": 0,
-        "total_tokens": 1738679,
+        "total_tokens": 552443,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -212,18 +212,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 536732.131,
+          "duration_ms": 166903.978,
           "usage": {
-            "input_tokens": 1713896,
-            "output_tokens": 24783,
-            "cached_input_tokens": 1633557,
-            "cache_creation_input_tokens": 80291,
+            "input_tokens": 544288,
+            "output_tokens": 8155,
+            "cached_input_tokens": 501464,
+            "cache_creation_input_tokens": 42800,
             "reasoning_tokens": 0,
-            "total_tokens": 1738679,
+            "total_tokens": 552443,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 1.2240184000000003,
-          "turns": 26,
+          "runtime_cost_estimate_usd": 0.4774888,
+          "turns": 13,
           "usage_complete": true
         }
       ],
@@ -233,7 +233,7 @@
       "station": "checks-gate",
       "status": "passed",
       "detail": "Gate passed: 1 checks, protected paths: pass",
-      "duration_ms": 128177.062,
+      "duration_ms": 85283.278,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/checks-gate.pre-review.output.md"
@@ -273,7 +273,7 @@
       "station": "reviewer-spec",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-spec.output.md",
-      "duration_ms": 193397.336,
+      "duration_ms": 43401.884,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-spec.output.md"
@@ -284,16 +284,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 1456,
+      "measured_tokens": 1602,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 303600,
-        "output_tokens": 5458,
-        "cached_input_tokens": 259403,
-        "cache_creation_input_tokens": 44179,
+        "input_tokens": 233207,
+        "output_tokens": 3758,
+        "cached_input_tokens": 191880,
+        "cache_creation_input_tokens": 41313,
         "reasoning_tokens": 0,
-        "total_tokens": 309058,
+        "total_tokens": 236965,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -306,18 +306,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 193328.944,
+          "duration_ms": 43347.295,
           "usage": {
-            "input_tokens": 303600,
-            "output_tokens": 5458,
-            "cached_input_tokens": 259403,
-            "cache_creation_input_tokens": 44179,
+            "input_tokens": 233207,
+            "output_tokens": 3758,
+            "cached_input_tokens": 191880,
+            "cache_creation_input_tokens": 41313,
             "reasoning_tokens": 0,
-            "total_tokens": 309058,
+            "total_tokens": 236965,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.3820076,
-          "turns": 11,
+          "runtime_cost_estimate_usd": 0.320157,
+          "turns": 7,
           "usage_complete": true
         }
       ],
@@ -327,7 +327,7 @@
       "station": "reviewer-security",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-security.output.md",
-      "duration_ms": 44282.467,
+      "duration_ms": 44752.252,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-security.output.md"
@@ -338,16 +338,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2256,
+      "measured_tokens": 2402,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 168506,
-        "output_tokens": 3472,
-        "cached_input_tokens": 149424,
-        "cache_creation_input_tokens": 19070,
+        "input_tokens": 184266,
+        "output_tokens": 3606,
+        "cached_input_tokens": 160626,
+        "cache_creation_input_tokens": 23628,
         "reasoning_tokens": 0,
-        "total_tokens": 171978,
+        "total_tokens": 187872,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -360,17 +360,17 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 44215.168,
+          "duration_ms": 44696.46,
           "usage": {
-            "input_tokens": 168506,
-            "output_tokens": 3472,
-            "cached_input_tokens": 149424,
-            "cache_creation_input_tokens": 19070,
+            "input_tokens": 184266,
+            "output_tokens": 3606,
+            "cached_input_tokens": 160626,
+            "cache_creation_input_tokens": 23628,
             "reasoning_tokens": 0,
-            "total_tokens": 171978,
+            "total_tokens": 187872,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.19472280000000003,
+          "runtime_cost_estimate_usd": 0.22243320000000005,
           "turns": 6,
           "usage_complete": true
         }
@@ -381,7 +381,7 @@
       "station": "reviewer-tests",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-tests.output.md",
-      "duration_ms": 264986.666,
+      "duration_ms": 225824.271,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-tests.output.md"
@@ -392,16 +392,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2486,
+      "measured_tokens": 2685,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 488123,
-        "output_tokens": 8380,
-        "cached_input_tokens": 444203,
-        "cache_creation_input_tokens": 43898,
+        "input_tokens": 187735,
+        "output_tokens": 4748,
+        "cached_input_tokens": 163187,
+        "cache_creation_input_tokens": 24536,
         "reasoning_tokens": 0,
-        "total_tokens": 496503,
+        "total_tokens": 192483,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -414,18 +414,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 264918.687,
+          "duration_ms": 225768.012,
           "usage": {
-            "input_tokens": 488123,
-            "output_tokens": 8380,
-            "cached_input_tokens": 444203,
-            "cache_creation_input_tokens": 43898,
+            "input_tokens": 187735,
+            "output_tokens": 4748,
+            "cached_input_tokens": 163187,
+            "cache_creation_input_tokens": 24536,
             "reasoning_tokens": 0,
-            "total_tokens": 496503,
+            "total_tokens": 192483,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.47601859999999996,
-          "turns": 12,
+          "runtime_cost_estimate_usd": 0.25032540000000003,
+          "turns": 6,
           "usage_complete": true
         }
       ],
@@ -435,7 +435,7 @@
       "station": "reviewer-architecture",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-architecture.output.md",
-      "duration_ms": 43980.984,
+      "duration_ms": 41299.601,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-architecture.output.md"
@@ -446,16 +446,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2350,
+      "measured_tokens": 2496,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 161443,
-        "output_tokens": 3863,
-        "cached_input_tokens": 136332,
-        "cache_creation_input_tokens": 25101,
+        "input_tokens": 189184,
+        "output_tokens": 3926,
+        "cached_input_tokens": 165017,
+        "cache_creation_input_tokens": 24155,
         "reasoning_tokens": 0,
-        "total_tokens": 165306,
+        "total_tokens": 193110,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -468,18 +468,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 43913.871,
+          "duration_ms": 41243.233,
           "usage": {
-            "input_tokens": 161443,
-            "output_tokens": 3863,
-            "cached_input_tokens": 136332,
-            "cache_creation_input_tokens": 25101,
+            "input_tokens": 189184,
+            "output_tokens": 3926,
+            "cached_input_tokens": 165017,
+            "cache_creation_input_tokens": 24155,
             "reasoning_tokens": 0,
-            "total_tokens": 165306,
+            "total_tokens": 193110,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.23007140000000004,
-          "turns": 5,
+          "runtime_cost_estimate_usd": 0.23234639999999998,
+          "turns": 6,
           "usage_complete": true
         }
       ],
@@ -489,7 +489,7 @@
       "station": "reviewer-design",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-design.output.md",
-      "duration_ms": 21729.14,
+      "duration_ms": 25122.788,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-design.output.md"
@@ -500,16 +500,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 6252,
+      "measured_tokens": 7578,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 136036,
-        "output_tokens": 1872,
-        "cached_input_tokens": 119732,
-        "cache_creation_input_tokens": 16294,
+        "input_tokens": 122641,
+        "output_tokens": 1976,
+        "cached_input_tokens": 103456,
+        "cache_creation_input_tokens": 19177,
         "reasoning_tokens": 0,
-        "total_tokens": 137908,
+        "total_tokens": 124617,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -522,18 +522,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 21656.405,
+          "duration_ms": 25056.15,
           "usage": {
-            "input_tokens": 136036,
-            "output_tokens": 1872,
-            "cached_input_tokens": 119732,
-            "cache_creation_input_tokens": 16294,
+            "input_tokens": 122641,
+            "output_tokens": 1976,
+            "cached_input_tokens": 103456,
+            "cache_creation_input_tokens": 19177,
             "reasoning_tokens": 0,
-            "total_tokens": 137908,
+            "total_tokens": 124617,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.1428964,
-          "turns": 6,
+          "runtime_cost_estimate_usd": 0.15612820000000002,
+          "turns": 5,
           "usage_complete": true
         }
       ],
@@ -543,7 +543,7 @@
       "station": "reviewer-ux",
       "status": "routed_out",
       "detail": "Routed out: Routed out: no UI surface",
-      "duration_ms": 1.374,
+      "duration_ms": 1.073,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-ux.packet.md"
@@ -559,7 +559,7 @@
       "station": "approver",
       "status": "completed",
       "detail": "Approver verdict: changes_requested",
-      "duration_ms": 0.074,
+      "duration_ms": 0.046,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/report.json"
@@ -572,43 +572,390 @@
       "budget_action": "none"
     },
     {
-      "station": "triage-human",
-      "status": "not_run",
-      "detail": "The run ended before this station ran.",
-      "duration_ms": 0,
+      "station": "approver",
+      "status": "loopback",
+      "return_to": "builder",
+      "detail": "Loopback to builder: INV-11 (owner ruling 2026-12-19): TRANSITIONS in anvil/line.py has no (deploy_failed, resume) entry, and load_resume refuses every deploy_failed run that has no binding approval. The only route is deploy_failed -> approve -> approved -> resume. This is confirmed by DeployFailedResumeTests (S15) and by the COUNTEREXAMPLES replay.; R1.3: the new message, exactly 'the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again', goes only to the case base accepted (verdict approved, exit completed or absent, human_required false or absent). It is chosen by reusing the (finished, resume) guard, not a copied conditional. Every other deploy_failed refusal falls through to its base message. The builder's 36-case base comparison (4 changed, 32 identical) agrees with the spec's 'one exception'.; R1.5: phase_of applies its rules in the amended order: filed, intake_stopped, deployed, approved (binding, INV-4), deploy_failed, running, finished. A binding approval outranks deploy_failed, and deployed outranks an approval (INV-7). S15's last clause is covered.; R4.1 / S12: COUNTEREXAMPLES has one entry, labelled INV-11 (seed 11, length 7, minimal [start, deploy_fail, resume]). The relabel from R1.2 is done, and the S12 test now rejects non-catalog ids. The base-ref failing replay is on record in runs/wo-gh-58/evidence/counterexample-base-replay.txt (R4.2).; R5.1 / S13: the catalog defines INV-1 to INV-11, the next free id is INV-12, and the line.py module comment cites INV-1 to INV-11.; S14: git diff --name-only 13244db lists only write-set paths plus runs/ and status/, which the owner ruling now allows. pyproject.toml is unchanged. Focused run here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped). With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 39 tests OK. The checks gate reports the full suite at 925 tests OK (17 skipped) on its runner, so R6.1 holds at the gate. The 7 failures in the builder's local run depend on the environment and also fail on base.; Non-blocking, spec wording: S15 says an approval file for run r0 'gives the same refusal'. R1.3 and S4 keep the base message 'the recorded approval is for a different run of this work order' for a non-binding approval, and the code returns that message. The decision (ValueError, runs/wo-x/ untouched) is the same. I read 'same refusal' as the same decision, which is consistent with R1.3. The test accepts either message. If the owner meant the same message, S15 contradicts R1.3/S4, and the spec writer should tighten the S15 wording in a later order.; Non-blocking, outside the spec's requirements: work_orders/wo-gh-58.json now has spec_path set to '' (HEAD 7924aed had '.openspec/specs/state-invariants/spec.md'). This looks like a side effect of the operator re-staging the order text with the owner ruling, not a station edit. No requirement of this spec pins spec_path, but a later run of this order will not get the spec injected through spec_path. The operator should restore it when merging.; Approval and resume authorization (anvil/line.py load_resume): the binding check still requires the approval file to have schema anvil/approval@1, the same run_id and the same work_order_id. _approval_binds is called with the explicit work_order_id, so it does not fall back to the report's own field. A non-binding approval still raises before any phase decision, with the base message. No route was widened.; INV-11 fails closed. TRANSITIONS has no (deploy_failed, resume) entry, so a deploy_failed run with no binding approval is always refused. The only route back is approve, which keeps check_approval_policy, the identity check and the override record, then resume. A phase with no resume entry (running) falls back to failing=['verdict'] and is refused, not accepted. The human_required guard (False, None) is stricter than the old truthiness test, which is a fail-closed tightening.; record_approval: phase 'deployed' is refused as before. The approve and override decisions come from TRANSITIONS guards, and is_override is set only on the approve_override edge, which requires override is True and a verdict in APPROVABLE_WITH_OVERRIDE. The policy check still runs on every approval. Untrusted report fields (verdict, exit_status, human_required) are only compared against allow lists. exit_code checks isinstance(str) before using the verdict as a key, so a crafted report.json cannot pick an arbitrary table row.; Attack surface: no new dependency (pyproject dependencies stay []), no new endpoint, no outbound call, no new file write in anvil/. The tests use tempfile directories and mock.patch.dict(os.environ). The only subprocess is an argument-list git diff with a 30 s timeout in the env-gated S14 test, with no shell and no untrusted input. A token-pattern scan of the diff, runs/wo-gh-58 and the test file found no secrets.; Verified here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped, the env-gated S14). The approval-gate suites 'env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery' give OK. Their failures under the CI environment variables also happen on base and do not come from this change.; Non-blocking: work_orders/wo-gh-58.json has spec_path set to ''. This is not a security issue, but the operator should restore it so later runs get the spec injected (also noted by reviewer-spec).; Untested change (R1.3, S15, test-design rule 'a test is evidence only if it would fail when the behaviour is wrong'): this round's only code change is in anvil/line.py load_resume. It sends the INV-11 message only to the deploy_failed run that base would have accepted, and every other failed deploy keeps its base message. No test pins that routing. I put HEAD 7924aed's line.py (the previous round, which gave every deploy_failed run the INV-11 message) together with the current pipeline.py. tests.test_state_invariants still gave 'Ran 39 tests ... OK (skipped=1)'. A direct probe shows what changes. A deploy_failed report with verdict 'rejected' or 'changes_requested' gets the base message \"the run's verdict is rejected and no human approval is recorded; nothing to resume\" on the final tree, and the INV-11 message on HEAD. The suite misses this R1.3 regression. Fix: in DeployFailedResumeTests, add a test (or subTests) for deploy_failed with verdict rejected, deploy_failed with verdict changes_requested, and deploy_failed with exit_status not completed, with no approval on file. Each case must assert a ValueError, the exact base-ref message (not DEPLOY_FAILED_REFUSAL), and a byte-identical runs/wo-x/. Then confirm the new test fails with HEAD's line.py.; Test accounting (P-13): test-writer.output.md gives the baseline (33), the additions (6: five S15 tests and test_s12_seed_11_deploy_failed_resume_carries_inv11) and the focused totals, but it does not justify the edits to existing tests one by one. (a) GateTests was split into a RunDirCase base class. This is a behaviour-neutral refactor and is acceptable, but it should be stated. (b) test_s12_counterexample_records_are_well_formed was tightened: the regex no longer accepts R1.x, and the id must be in the catalog. This follows from the owner ruling and is fine. (c) test_s13_every_catalog_invariant_is_named_by_a_test was loosened from an exact equality (INV-1..INV-10) to issubset(INV-1..INV-11). A catalog that gains stray ids, or an INV-12 nobody added on purpose, would now pass silently. Either restore exact equality with range(1, 12), or record why the loosening is needed. Add all three edits and their reasons to the test-writer accounting.; Red check (TDD): the project checks passed before the builder ran because the R1 code landed in an earlier round. I reran the focused suite against base 13244db's anvil/line.py and anvil/pipeline.py: 'FAILED (errors=43, skipped=1)', which matches the test-writer's record. The S15 tests and the INV-11 counterexample replay do exercise the new behaviour against base. The gap is only the round-specific message routing described in the first finding.; Real and mapped: the S15 tests call the real load_resume, record_approval, phase_of and next_phase on temp-dir run directories. They assert the exact INV-11 message and byte-identical run dirs (snapshot), and they check TRANSITIONS as data. Every scenario S1 to S15 maps to named tests in the module docstring, and S13 enforces that each catalog INV id is named by a test. The S15 r0-approval test accepts either message by regex. That matches the R1.3/S4 reading the spec reviewer accepted, so it is not blocking.; Reproduced on the final tree (P-12): 'python -m unittest tests.test_state_invariants' gives 'Ran 39 tests ... OK (skipped=1)'. With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 'Ran 39 tests ... OK'. The full check 'python -m unittest discover -s tests -p test_*.py' gives 'Ran 925 tests ... FAILED (failures=6, errors=1, skipped=18)', which agrees with runs/wo-gh-58/evidence/full-suite-summary.txt. With GITHUB_ACTIONS and GITHUB_ACTOR unset it gives 'FAILED (failures=1, errors=1)'. Only test_token_efficiency.WrapperEvidenceTests (test_claude_correction_includes_both_attempts_s2, test_project_handoff_executes_in_target_tree_s2) remains, and in a detached 13244db worktree tests.test_token_efficiency gives the same 'FAILED (failures=1, errors=1)'. These failures exist on base, depend on the environment, and lie outside this order's write set.; Fit with structure (unchanged from the previous round, re-checked): the lifecycle tables (PHASES, EVENTS, TRANSITIONS, EXIT_CODE_BY_STATE) sit in anvil/line.py next to record_approval, load_resume and exit_code, which use them. STEP_STATUSES and RAN_STATUSES sit in anvil/pipeline.py beside the Pipeline model. Imports still point one way: runner imports line, and neither line.py nor pipeline.py imports runner. There is no new module and no new dependency, and pyproject.toml dependencies stay [], as the owner amendment of 2026-12-17 requires. Outside runs/, the code diff against main touches only write-set paths (P-15): the spec, anvil/line.py, anvil/pipeline.py, tests/test_state_invariants.py and work_orders/wo-gh-58.json. It also touches status/, which the owner ruling of 2026-12-19 allows.; Owner ruling 2026-12-19 is reflected structurally. INV-11 is expressed as data, not as a special case in code: TRANSITIONS has no (deploy_failed, resume) entry, and the only route back is deploy_failed -> approve/approve_override -> approved -> resume. phase_of applies the amended R1.5 order: deployed, then a binding approval, then deploy_failed (INV-7 before INV-4). It stays a pure function, and the reading of the approval file stays at the edge in load_resume. The rule is recorded in the spec catalog, which is the right home inside this write set, because brain/decisions is outside it. No accepted decision in brain/decisions (0007, 0009 and 0013 checked, and a grep for deploy_failed finds nothing) is broken.; This round's load_resume change keeps one source of truth. To decide which run gets the INV-11 message, it reuses the (finished, resume) guard from TRANSITIONS instead of copying the verdict, exit_status and human_required conditions. That is the right direction. Non-blocking readability nit: reading another phase's guard to choose a message for deploy_failed couples the two entries implicitly. A short named helper or constant (for example _BASE_ACCEPTED_GUARD = TRANSITIONS[(\"finished\", \"resume\")][\"guard\"]) would make that intent visible. The inline comment already explains it, so no change is required.; Boundaries and failure: unknown phases and events, and non-dict reports, fail closed with a named ValueError (R1.6). A phase with no resume entry (running) falls back to a refusal, not an acceptance. _approval_binds is the single home of the INV-4 binding check, used by both phase_of and load_resume. This meets the skill's 'fail closed and loudly' and 'one source of truth' bars.; Debt already recorded, still not blocking: RUN_EXIT_STATUSES is a second copy of anvil.runner.EXIT_STATUSES, pinned equal by S1. STEP_STATUSES is declared, but the runner still writes its own literals, and only INV-10's tests hold the two together. The clean fix is for anvil/runner.py to import both from line and pipeline (the dependency already points that way), but runner.py is outside this order's write set (R2.2). The builder lists this as a follow-up. Recommend that the operator file it as an order.; Nit, carried over: EXIT_CODE_BY_STATE is only partly data, because exit_code still branches on the 'approved' and 'packet_ready' verdict names to choose the sub-key. It meets R1.4, and S6/S7 pin base behaviour. The guard approval_for_this_run on (approved, resume) cannot fail, because phase_of returns 'approved' only for a binding approval. It does no harm as documentation.; Operator note, outside the code: work_orders/wo-gh-58.json has spec_path set to '' (checked here), and its description still says 'Hypothesis', although the owner amendment of 2026-12-17 overrides that. Restore spec_path to .openspec/specs/state-invariants/spec.md so later runs get the spec injected. The security reviewer also noted this.; Not architecture, deferred to reviewer-tests: the changes_requested finding there (no test pins the R1.3 message routing for deploy_failed runs that base already refused) is a test-coverage gap. It does not change this structural assessment, but the builder or test-writer should close it before approval.; Evidence: 'python -m unittest tests.test_state_invariants' run here gives 'Ran 39 tests ... OK (skipped=1)'. The skip is the env-gated S14 write-set test.",
+      "reason": "INV-11 (owner ruling 2026-12-19): TRANSITIONS in anvil/line.py has no (deploy_failed, resume) entry, and load_resume refuses every deploy_failed run that has no binding approval. The only route is deploy_failed -> approve -> approved -> resume. This is confirmed by DeployFailedResumeTests (S15) and by the COUNTEREXAMPLES replay.; R1.3: the new message, exactly 'the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again', goes only to the case base accepted (verdict approved, exit completed or absent, human_required false or absent). It is chosen by reusing the (finished, resume) guard, not a copied conditional. Every other deploy_failed refusal falls through to its base message. The builder's 36-case base comparison (4 changed, 32 identical) agrees with the spec's 'one exception'.; R1.5: phase_of applies its rules in the amended order: filed, intake_stopped, deployed, approved (binding, INV-4), deploy_failed, running, finished. A binding approval outranks deploy_failed, and deployed outranks an approval (INV-7). S15's last clause is covered.; R4.1 / S12: COUNTEREXAMPLES has one entry, labelled INV-11 (seed 11, length 7, minimal [start, deploy_fail, resume]). The relabel from R1.2 is done, and the S12 test now rejects non-catalog ids. The base-ref failing replay is on record in runs/wo-gh-58/evidence/counterexample-base-replay.txt (R4.2).; R5.1 / S13: the catalog defines INV-1 to INV-11, the next free id is INV-12, and the line.py module comment cites INV-1 to INV-11.; S14: git diff --name-only 13244db lists only write-set paths plus runs/ and status/, which the owner ruling now allows. pyproject.toml is unchanged. Focused run here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped). With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 39 tests OK. The checks gate reports the full suite at 925 tests OK (17 skipped) on its runner, so R6.1 holds at the gate. The 7 failures in the builder's local run depend on the environment and also fail on base.; Non-blocking, spec wording: S15 says an approval file for run r0 'gives the same refusal'. R1.3 and S4 keep the base message 'the recorded approval is for a different run of this work order' for a non-binding approval, and the code returns that message. The decision (ValueError, runs/wo-x/ untouched) is the same. I read 'same refusal' as the same decision, which is consistent with R1.3. The test accepts either message. If the owner meant the same message, S15 contradicts R1.3/S4, and the spec writer should tighten the S15 wording in a later order.; Non-blocking, outside the spec's requirements: work_orders/wo-gh-58.json now has spec_path set to '' (HEAD 7924aed had '.openspec/specs/state-invariants/spec.md'). This looks like a side effect of the operator re-staging the order text with the owner ruling, not a station edit. No requirement of this spec pins spec_path, but a later run of this order will not get the spec injected through spec_path. The operator should restore it when merging.; Approval and resume authorization (anvil/line.py load_resume): the binding check still requires the approval file to have schema anvil/approval@1, the same run_id and the same work_order_id. _approval_binds is called with the explicit work_order_id, so it does not fall back to the report's own field. A non-binding approval still raises before any phase decision, with the base message. No route was widened.; INV-11 fails closed. TRANSITIONS has no (deploy_failed, resume) entry, so a deploy_failed run with no binding approval is always refused. The only route back is approve, which keeps check_approval_policy, the identity check and the override record, then resume. A phase with no resume entry (running) falls back to failing=['verdict'] and is refused, not accepted. The human_required guard (False, None) is stricter than the old truthiness test, which is a fail-closed tightening.; record_approval: phase 'deployed' is refused as before. The approve and override decisions come from TRANSITIONS guards, and is_override is set only on the approve_override edge, which requires override is True and a verdict in APPROVABLE_WITH_OVERRIDE. The policy check still runs on every approval. Untrusted report fields (verdict, exit_status, human_required) are only compared against allow lists. exit_code checks isinstance(str) before using the verdict as a key, so a crafted report.json cannot pick an arbitrary table row.; Attack surface: no new dependency (pyproject dependencies stay []), no new endpoint, no outbound call, no new file write in anvil/. The tests use tempfile directories and mock.patch.dict(os.environ). The only subprocess is an argument-list git diff with a 30 s timeout in the env-gated S14 test, with no shell and no untrusted input. A token-pattern scan of the diff, runs/wo-gh-58 and the test file found no secrets.; Verified here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped, the env-gated S14). The approval-gate suites 'env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery' give OK. Their failures under the CI environment variables also happen on base and do not come from this change.; Non-blocking: work_orders/wo-gh-58.json has spec_path set to ''. This is not a security issue, but the operator should restore it so later runs get the spec injected (also noted by reviewer-spec).; Untested change (R1.3, S15, test-design rule 'a test is evidence only if it would fail when the behaviour is wrong'): this round's only code change is in anvil/line.py load_resume. It sends the INV-11 message only to the deploy_failed run that base would have accepted, and every other failed deploy keeps its base message. No test pins that routing. I put HEAD 7924aed's line.py (the previous round, which gave every deploy_failed run the INV-11 message) together with the current pipeline.py. tests.test_state_invariants still gave 'Ran 39 tests ... OK (skipped=1)'. A direct probe shows what changes. A deploy_failed report with verdict 'rejected' or 'changes_requested' gets the base message \"the run's verdict is rejected and no human approval is recorded; nothing to resume\" on the final tree, and the INV-11 message on HEAD. The suite misses this R1.3 regression. Fix: in DeployFailedResumeTests, add a test (or subTests) for deploy_failed with verdict rejected, deploy_failed with verdict changes_requested, and deploy_failed with exit_status not completed, with no approval on file. Each case must assert a ValueError, the exact base-ref message (not DEPLOY_FAILED_REFUSAL), and a byte-identical runs/wo-x/. Then confirm the new test fails with HEAD's line.py.; Test accounting (P-13): test-writer.output.md gives the baseline (33), the additions (6: five S15 tests and test_s12_seed_11_deploy_failed_resume_carries_inv11) and the focused totals, but it does not justify the edits to existing tests one by one. (a) GateTests was split into a RunDirCase base class. This is a behaviour-neutral refactor and is acceptable, but it should be stated. (b) test_s12_counterexample_records_are_well_formed was tightened: the regex no longer accepts R1.x, and the id must be in the catalog. This follows from the owner ruling and is fine. (c) test_s13_every_catalog_invariant_is_named_by_a_test was loosened from an exact equality (INV-1..INV-10) to issubset(INV-1..INV-11). A catalog that gains stray ids, or an INV-12 nobody added on purpose, would now pass silently. Either restore exact equality with range(1, 12), or record why the loosening is needed. Add all three edits and their reasons to the test-writer accounting.; Red check (TDD): the project checks passed before the builder ran because the R1 code landed in an earlier round. I reran the focused suite against base 13244db's anvil/line.py and anvil/pipeline.py: 'FAILED (errors=43, skipped=1)', which matches the test-writer's record. The S15 tests and the INV-11 counterexample replay do exercise the new behaviour against base. The gap is only the round-specific message routing described in the first finding.; Real and mapped: the S15 tests call the real load_resume, record_approval, phase_of and next_phase on temp-dir run directories. They assert the exact INV-11 message and byte-identical run dirs (snapshot), and they check TRANSITIONS as data. Every scenario S1 to S15 maps to named tests in the module docstring, and S13 enforces that each catalog INV id is named by a test. The S15 r0-approval test accepts either message by regex. That matches the R1.3/S4 reading the spec reviewer accepted, so it is not blocking.; Reproduced on the final tree (P-12): 'python -m unittest tests.test_state_invariants' gives 'Ran 39 tests ... OK (skipped=1)'. With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 'Ran 39 tests ... OK'. The full check 'python -m unittest discover -s tests -p test_*.py' gives 'Ran 925 tests ... FAILED (failures=6, errors=1, skipped=18)', which agrees with runs/wo-gh-58/evidence/full-suite-summary.txt. With GITHUB_ACTIONS and GITHUB_ACTOR unset it gives 'FAILED (failures=1, errors=1)'. Only test_token_efficiency.WrapperEvidenceTests (test_claude_correction_includes_both_attempts_s2, test_project_handoff_executes_in_target_tree_s2) remains, and in a detached 13244db worktree tests.test_token_efficiency gives the same 'FAILED (failures=1, errors=1)'. These failures exist on base, depend on the environment, and lie outside this order's write set.; Fit with structure (unchanged from the previous round, re-checked): the lifecycle tables (PHASES, EVENTS, TRANSITIONS, EXIT_CODE_BY_STATE) sit in anvil/line.py next to record_approval, load_resume and exit_code, which use them. STEP_STATUSES and RAN_STATUSES sit in anvil/pipeline.py beside the Pipeline model. Imports still point one way: runner imports line, and neither line.py nor pipeline.py imports runner. There is no new module and no new dependency, and pyproject.toml dependencies stay [], as the owner amendment of 2026-12-17 requires. Outside runs/, the code diff against main touches only write-set paths (P-15): the spec, anvil/line.py, anvil/pipeline.py, tests/test_state_invariants.py and work_orders/wo-gh-58.json. It also touches status/, which the owner ruling of 2026-12-19 allows.; Owner ruling 2026-12-19 is reflected structurally. INV-11 is expressed as data, not as a special case in code: TRANSITIONS has no (deploy_failed, resume) entry, and the only route back is deploy_failed -> approve/approve_override -> approved -> resume. phase_of applies the amended R1.5 order: deployed, then a binding approval, then deploy_failed (INV-7 before INV-4). It stays a pure function, and the reading of the approval file stays at the edge in load_resume. The rule is recorded in the spec catalog, which is the right home inside this write set, because brain/decisions is outside it. No accepted decision in brain/decisions (0007, 0009 and 0013 checked, and a grep for deploy_failed finds nothing) is broken.; This round's load_resume change keeps one source of truth. To decide which run gets the INV-11 message, it reuses the (finished, resume) guard from TRANSITIONS instead of copying the verdict, exit_status and human_required conditions. That is the right direction. Non-blocking readability nit: reading another phase's guard to choose a message for deploy_failed couples the two entries implicitly. A short named helper or constant (for example _BASE_ACCEPTED_GUARD = TRANSITIONS[(\"finished\", \"resume\")][\"guard\"]) would make that intent visible. The inline comment already explains it, so no change is required.; Boundaries and failure: unknown phases and events, and non-dict reports, fail closed with a named ValueError (R1.6). A phase with no resume entry (running) falls back to a refusal, not an acceptance. _approval_binds is the single home of the INV-4 binding check, used by both phase_of and load_resume. This meets the skill's 'fail closed and loudly' and 'one source of truth' bars.; Debt already recorded, still not blocking: RUN_EXIT_STATUSES is a second copy of anvil.runner.EXIT_STATUSES, pinned equal by S1. STEP_STATUSES is declared, but the runner still writes its own literals, and only INV-10's tests hold the two together. The clean fix is for anvil/runner.py to import both from line and pipeline (the dependency already points that way), but runner.py is outside this order's write set (R2.2). The builder lists this as a follow-up. Recommend that the operator file it as an order.; Nit, carried over: EXIT_CODE_BY_STATE is only partly data, because exit_code still branches on the 'approved' and 'packet_ready' verdict names to choose the sub-key. It meets R1.4, and S6/S7 pin base behaviour. The guard approval_for_this_run on (approved, resume) cannot fail, because phase_of returns 'approved' only for a binding approval. It does no harm as documentation.; Operator note, outside the code: work_orders/wo-gh-58.json has spec_path set to '' (checked here), and its description still says 'Hypothesis', although the owner amendment of 2026-12-17 overrides that. Restore spec_path to .openspec/specs/state-invariants/spec.md so later runs get the spec injected. The security reviewer also noted this.; Not architecture, deferred to reviewer-tests: the changes_requested finding there (no test pins the R1.3 message routing for deploy_failed runs that base already refused) is a test-coverage gap. It does not change this structural assessment, but the builder or test-writer should close it before approval.; Evidence: 'python -m unittest tests.test_state_invariants' run here gives 'Ran 39 tests ... OK (skipped=1)'. The skip is the env-gated S14 write-set test.",
+      "duration_ms": 0.0,
       "cost": null,
       "artifacts": [],
       "configured_model": null,
       "executed_model": null,
-      "executor": null
+      "executor": null,
+      "attempt_archive": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/attempts/1"
+    },
+    {
+      "station": "builder",
+      "status": "executed",
+      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/builder.output.md",
+      "duration_ms": 222006.622,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/builder.output.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": "claude-opus-5-5",
+      "executor": {
+        "kind": "command",
+        "detail": "python3"
+      },
+      "measured_tokens": 9212,
+      "budget": 48000,
+      "budget_action": "sent",
+      "usage": {
+        "input_tokens": 724017,
+        "output_tokens": 9008,
+        "cached_input_tokens": 684871,
+        "cache_creation_input_tokens": 39110,
+        "reasoning_tokens": 0,
+        "total_tokens": 733025,
+        "input_tokens_includes_cache": true
+      },
+      "cost_record": {
+        "measured": false,
+        "reason": "no price recorded for model 'claude-opus-5-5'"
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "runtime": "claude",
+          "configured_model": "claude-opus-5-5",
+          "duration_ms": 221858.26,
+          "usage": {
+            "input_tokens": 724017,
+            "output_tokens": 9008,
+            "cached_input_tokens": 684871,
+            "cache_creation_input_tokens": 39110,
+            "reasoning_tokens": 0,
+            "total_tokens": 733025,
+            "input_tokens_includes_cache": true
+          },
+          "runtime_cost_estimate_usd": 0.5128282,
+          "turns": 18,
+          "usage_complete": true
+        }
+      ],
+      "usage_complete": true,
+      "attempt": 2,
+      "feedback": {
+        "from_station": "approver",
+        "reason": "INV-11 (owner ruling 2026-12-19): TRANSITIONS in anvil/line.py has no (deploy_failed, resume) entry, and load_resume refuses every deploy_failed run that has no binding approval. The only route is deploy_failed -> approve -> approved -> resume. This is confirmed by DeployFailedResumeTests (S15) and by the COUNTEREXAMPLES replay.; R1.3: the new message, exactly 'the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again', goes only to the case base accepted (verdict approved, exit completed or absent, human_required false or absent). It is chosen by reusing the (finished, resume) guard, not a copied conditional. Every other deploy_failed refusal falls through to its base message. The builder's 36-case base comparison (4 changed, 32 identical) agrees with the spec's 'one exception'.; R1.5: phase_of applies its rules in the amended order: filed, intake_stopped, deployed, approved (binding, INV-4), deploy_failed, running, finished. A binding approval outranks deploy_failed, and deployed outranks an approval (INV-7). S15's last clause is covered.; R4.1 / S12: COUNTEREXAMPLES has one entry, labelled INV-11 (seed 11, length 7, minimal [start, deploy_fail, resume]). The relabel from R1.2 is done, and the S12 test now rejects non-catalog ids. The base-ref failing replay is on record in runs/wo-gh-58/evidence/counterexample-base-replay.txt (R4.2).; R5.1 / S13: the catalog defines INV-1 to INV-11, the next free id is INV-12, and the line.py module comment cites INV-1 to INV-11.; S14: git diff --name-only 13244db lists only write-set paths plus runs/ and status/, which the owner ruling now allows. pyproject.toml is unchanged. Focused run here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped). With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 39 tests OK. The checks gate reports the full suite at 925 tests OK (17 skipped) on its runner, so R6.1 holds at the gate. The 7 failures in the builder's local run depend on the environment and also fail on base.; Non-blocking, spec wording: S15 says an approval file for run r0 'gives the same refusal'. R1.3 and S4 keep the base message 'the recorded approval is for a different run of this work order' for a non-binding approval, and the code returns that message. The decision (ValueError, runs/wo-x/ untouched) is the same. I read 'same refusal' as the same decision, which is consistent with R1.3. The test accepts either message. If the owner meant the same message, S15 contradicts R1.3/S4, and the spec writer should tighten the S15 wording in a later order.; Non-blocking, outside the spec's requirements: work_orders/wo-gh-58.json now has spec_path set to '' (HEAD 7924aed had '.openspec/specs/state-invariants/spec.md'). This looks like a side effect of the operator re-staging the order text with the owner ruling, not a station edit. No requirement of this spec pins spec_path, but a later run of this order will not get the spec injected through spec_path. The operator should restore it when merging.; Approval and resume authorization (anvil/line.py load_resume): the binding check still requires the approval file to have schema anvil/approval@1, the same run_id and the same work_order_id. _approval_binds is called with the explicit work_order_id, so it does not fall back to the report's own field. A non-binding approval still raises before any phase decision, with the base message. No route was widened.; INV-11 fails closed. TRANSITIONS has no (deploy_failed, resume) entry, so a deploy_failed run with no binding approval is always refused. The only route back is approve, which keeps check_approval_policy, the identity check and the override record, then resume. A phase with no resume entry (running) falls back to failing=['verdict'] and is refused, not accepted. The human_required guard (False, None) is stricter than the old truthiness test, which is a fail-closed tightening.; record_approval: phase 'deployed' is refused as before. The approve and override decisions come from TRANSITIONS guards, and is_override is set only on the approve_override edge, which requires override is True and a verdict in APPROVABLE_WITH_OVERRIDE. The policy check still runs on every approval. Untrusted report fields (verdict, exit_status, human_required) are only compared against allow lists. exit_code checks isinstance(str) before using the verdict as a key, so a crafted report.json cannot pick an arbitrary table row.; Attack surface: no new dependency (pyproject dependencies stay []), no new endpoint, no outbound call, no new file write in anvil/. The tests use tempfile directories and mock.patch.dict(os.environ). The only subprocess is an argument-list git diff with a 30 s timeout in the env-gated S14 test, with no shell and no untrusted input. A token-pattern scan of the diff, runs/wo-gh-58 and the test file found no secrets.; Verified here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped, the env-gated S14). The approval-gate suites 'env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery' give OK. Their failures under the CI environment variables also happen on base and do not come from this change.; Non-blocking: work_orders/wo-gh-58.json has spec_path set to ''. This is not a security issue, but the operator should restore it so later runs get the spec injected (also noted by reviewer-spec).; Untested change (R1.3, S15, test-design rule 'a test is evidence only if it would fail when the behaviour is wrong'): this round's only code change is in anvil/line.py load_resume. It sends the INV-11 message only to the deploy_failed run that base would have accepted, and every other failed deploy keeps its base message. No test pins that routing. I put HEAD 7924aed's line.py (the previous round, which gave every deploy_failed run the INV-11 message) together with the current pipeline.py. tests.test_state_invariants still gave 'Ran 39 tests ... OK (skipped=1)'. A direct probe shows what changes. A deploy_failed report with verdict 'rejected' or 'changes_requested' gets the base message \"the run's verdict is rejected and no human approval is recorded; nothing to resume\" on the final tree, and the INV-11 message on HEAD. The suite misses this R1.3 regression. Fix: in DeployFailedResumeTests, add a test (or subTests) for deploy_failed with verdict rejected, deploy_failed with verdict changes_requested, and deploy_failed with exit_status not completed, with no approval on file. Each case must assert a ValueError, the exact base-ref message (not DEPLOY_FAILED_REFUSAL), and a byte-identical runs/wo-x/. Then confirm the new test fails with HEAD's line.py.; Test accounting (P-13): test-writer.output.md gives the baseline (33), the additions (6: five S15 tests and test_s12_seed_11_deploy_failed_resume_carries_inv11) and the focused totals, but it does not justify the edits to existing tests one by one. (a) GateTests was split into a RunDirCase base class. This is a behaviour-neutral refactor and is acceptable, but it should be stated. (b) test_s12_counterexample_records_are_well_formed was tightened: the regex no longer accepts R1.x, and the id must be in the catalog. This follows from the owner ruling and is fine. (c) test_s13_every_catalog_invariant_is_named_by_a_test was loosened from an exact equality (INV-1..INV-10) to issubset(INV-1..INV-11). A catalog that gains stray ids, or an INV-12 nobody added on purpose, would now pass silently. Either restore exact equality with range(1, 12), or record why the loosening is needed. Add all three edits and their reasons to the test-writer accounting.; Red check (TDD): the project checks passed before the builder ran because the R1 code landed in an earlier round. I reran the focused suite against base 13244db's anvil/line.py and anvil/pipeline.py: 'FAILED (errors=43, skipped=1)', which matches the test-writer's record. The S15 tests and the INV-11 counterexample replay do exercise the new behaviour against base. The gap is only the round-specific message routing described in the first finding.; Real and mapped: the S15 tests call the real load_resume, record_approval, phase_of and next_phase on temp-dir run directories. They assert the exact INV-11 message and byte-identical run dirs (snapshot), and they check TRANSITIONS as data. Every scenario S1 to S15 maps to named tests in the module docstring, and S13 enforces that each catalog INV id is named by a test. The S15 r0-approval test accepts either message by regex. That matches the R1.3/S4 reading the spec reviewer accepted, so it is not blocking.; Reproduced on the final tree (P-12): 'python -m unittest tests.test_state_invariants' gives 'Ran 39 tests ... OK (skipped=1)'. With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 'Ran 39 tests ... OK'. The full check 'python -m unittest discover -s tests -p test_*.py' gives 'Ran 925 tests ... FAILED (failures=6, errors=1, skipped=18)', which agrees with runs/wo-gh-58/evidence/full-suite-summary.txt. With GITHUB_ACTIONS and GITHUB_ACTOR unset it gives 'FAILED (failures=1, errors=1)'. Only test_token_efficiency.WrapperEvidenceTests (test_claude_correction_includes_both_attempts_s2, test_project_handoff_executes_in_target_tree_s2) remains, and in a detached 13244db worktree tests.test_token_efficiency gives the same 'FAILED (failures=1, errors=1)'. These failures exist on base, depend on the environment, and lie outside this order's write set.; Fit with structure (unchanged from the previous round, re-checked): the lifecycle tables (PHASES, EVENTS, TRANSITIONS, EXIT_CODE_BY_STATE) sit in anvil/line.py next to record_approval, load_resume and exit_code, which use them. STEP_STATUSES and RAN_STATUSES sit in anvil/pipeline.py beside the Pipeline model. Imports still point one way: runner imports line, and neither line.py nor pipeline.py imports runner. There is no new module and no new dependency, and pyproject.toml dependencies stay [], as the owner amendment of 2026-12-17 requires. Outside runs/, the code diff against main touches only write-set paths (P-15): the spec, anvil/line.py, anvil/pipeline.py, tests/test_state_invariants.py and work_orders/wo-gh-58.json. It also touches status/, which the owner ruling of 2026-12-19 allows.; Owner ruling 2026-12-19 is reflected structurally. INV-11 is expressed as data, not as a special case in code: TRANSITIONS has no (deploy_failed, resume) entry, and the only route back is deploy_failed -> approve/approve_override -> approved -> resume. phase_of applies the amended R1.5 order: deployed, then a binding approval, then deploy_failed (INV-7 before INV-4). It stays a pure function, and the reading of the approval file stays at the edge in load_resume. The rule is recorded in the spec catalog, which is the right home inside this write set, because brain/decisions is outside it. No accepted decision in brain/decisions (0007, 0009 and 0013 checked, and a grep for deploy_failed finds nothing) is broken.; This round's load_resume change keeps one source of truth. To decide which run gets the INV-11 message, it reuses the (finished, resume) guard from TRANSITIONS instead of copying the verdict, exit_status and human_required conditions. That is the right direction. Non-blocking readability nit: reading another phase's guard to choose a message for deploy_failed couples the two entries implicitly. A short named helper or constant (for example _BASE_ACCEPTED_GUARD = TRANSITIONS[(\"finished\", \"resume\")][\"guard\"]) would make that intent visible. The inline comment already explains it, so no change is required.; Boundaries and failure: unknown phases and events, and non-dict reports, fail closed with a named ValueError (R1.6). A phase with no resume entry (running) falls back to a refusal, not an acceptance. _approval_binds is the single home of the INV-4 binding check, used by both phase_of and load_resume. This meets the skill's 'fail closed and loudly' and 'one source of truth' bars.; Debt already recorded, still not blocking: RUN_EXIT_STATUSES is a second copy of anvil.runner.EXIT_STATUSES, pinned equal by S1. STEP_STATUSES is declared, but the runner still writes its own literals, and only INV-10's tests hold the two together. The clean fix is for anvil/runner.py to import both from line and pipeline (the dependency already points that way), but runner.py is outside this order's write set (R2.2). The builder lists this as a follow-up. Recommend that the operator file it as an order.; Nit, carried over: EXIT_CODE_BY_STATE is only partly data, because exit_code still branches on the 'approved' and 'packet_ready' verdict names to choose the sub-key. It meets R1.4, and S6/S7 pin base behaviour. The guard approval_for_this_run on (approved, resume) cannot fail, because phase_of returns 'approved' only for a binding approval. It does no harm as documentation.; Operator note, outside the code: work_orders/wo-gh-58.json has spec_path set to '' (checked here), and its description still says 'Hypothesis', although the owner amendment of 2026-12-17 overrides that. Restore spec_path to .openspec/specs/state-invariants/spec.md so later runs get the spec injected. The security reviewer also noted this.; Not architecture, deferred to reviewer-tests: the changes_requested finding there (no test pins the R1.3 message routing for deploy_failed runs that base already refused) is a test-coverage gap. It does not change this structural assessment, but the builder or test-writer should close it before approval.; Evidence: 'python -m unittest tests.test_state_invariants' run here gives 'Ran 39 tests ... OK (skipped=1)'. The skip is the env-gated S14 write-set test.",
+        "findings": [
+          "INV-11 (owner ruling 2026-12-19): TRANSITIONS in anvil/line.py has no (deploy_failed, resume) entry, and load_resume refuses every deploy_failed run that has no binding approval. The only route is deploy_failed -> approve -> approved -> resume. This is confirmed by DeployFailedResumeTests (S15) and by the COUNTEREXAMPLES replay.",
+          "R1.3: the new message, exactly 'the run's deploy failed and no human approval is recorded for this run; run anvil approve first, or run the line again', goes only to the case base accepted (verdict approved, exit completed or absent, human_required false or absent). It is chosen by reusing the (finished, resume) guard, not a copied conditional. Every other deploy_failed refusal falls through to its base message. The builder's 36-case base comparison (4 changed, 32 identical) agrees with the spec's 'one exception'.",
+          "R1.5: phase_of applies its rules in the amended order: filed, intake_stopped, deployed, approved (binding, INV-4), deploy_failed, running, finished. A binding approval outranks deploy_failed, and deployed outranks an approval (INV-7). S15's last clause is covered.",
+          "R4.1 / S12: COUNTEREXAMPLES has one entry, labelled INV-11 (seed 11, length 7, minimal [start, deploy_fail, resume]). The relabel from R1.2 is done, and the S12 test now rejects non-catalog ids. The base-ref failing replay is on record in runs/wo-gh-58/evidence/counterexample-base-replay.txt (R4.2).",
+          "R5.1 / S13: the catalog defines INV-1 to INV-11, the next free id is INV-12, and the line.py module comment cites INV-1 to INV-11.",
+          "S14: git diff --name-only 13244db lists only write-set paths plus runs/ and status/, which the owner ruling now allows. pyproject.toml is unchanged. Focused run here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped). With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 39 tests OK. The checks gate reports the full suite at 925 tests OK (17 skipped) on its runner, so R6.1 holds at the gate. The 7 failures in the builder's local run depend on the environment and also fail on base.",
+          "Non-blocking, spec wording: S15 says an approval file for run r0 'gives the same refusal'. R1.3 and S4 keep the base message 'the recorded approval is for a different run of this work order' for a non-binding approval, and the code returns that message. The decision (ValueError, runs/wo-x/ untouched) is the same. I read 'same refusal' as the same decision, which is consistent with R1.3. The test accepts either message. If the owner meant the same message, S15 contradicts R1.3/S4, and the spec writer should tighten the S15 wording in a later order.",
+          "Non-blocking, outside the spec's requirements: work_orders/wo-gh-58.json now has spec_path set to '' (HEAD 7924aed had '.openspec/specs/state-invariants/spec.md'). This looks like a side effect of the operator re-staging the order text with the owner ruling, not a station edit. No requirement of this spec pins spec_path, but a later run of this order will not get the spec injected through spec_path. The operator should restore it when merging.",
+          "Approval and resume authorization (anvil/line.py load_resume): the binding check still requires the approval file to have schema anvil/approval@1, the same run_id and the same work_order_id. _approval_binds is called with the explicit work_order_id, so it does not fall back to the report's own field. A non-binding approval still raises before any phase decision, with the base message. No route was widened.",
+          "INV-11 fails closed. TRANSITIONS has no (deploy_failed, resume) entry, so a deploy_failed run with no binding approval is always refused. The only route back is approve, which keeps check_approval_policy, the identity check and the override record, then resume. A phase with no resume entry (running) falls back to failing=['verdict'] and is refused, not accepted. The human_required guard (False, None) is stricter than the old truthiness test, which is a fail-closed tightening.",
+          "record_approval: phase 'deployed' is refused as before. The approve and override decisions come from TRANSITIONS guards, and is_override is set only on the approve_override edge, which requires override is True and a verdict in APPROVABLE_WITH_OVERRIDE. The policy check still runs on every approval. Untrusted report fields (verdict, exit_status, human_required) are only compared against allow lists. exit_code checks isinstance(str) before using the verdict as a key, so a crafted report.json cannot pick an arbitrary table row.",
+          "Attack surface: no new dependency (pyproject dependencies stay []), no new endpoint, no outbound call, no new file write in anvil/. The tests use tempfile directories and mock.patch.dict(os.environ). The only subprocess is an argument-list git diff with a 30 s timeout in the env-gated S14 test, with no shell and no untrusted input. A token-pattern scan of the diff, runs/wo-gh-58 and the test file found no secrets.",
+          "Verified here: 'python -m unittest tests.test_state_invariants' gives 39 tests OK (1 skipped, the env-gated S14). The approval-gate suites 'env -u GITHUB_ACTIONS -u GITHUB_ACTOR python -m unittest tests.test_autonomous_line tests.test_governed_delivery' give OK. Their failures under the CI environment variables also happen on base and do not come from this change.",
+          "Non-blocking: work_orders/wo-gh-58.json has spec_path set to ''. This is not a security issue, but the operator should restore it so later runs get the spec injected (also noted by reviewer-spec).",
+          "Untested change (R1.3, S15, test-design rule 'a test is evidence only if it would fail when the behaviour is wrong'): this round's only code change is in anvil/line.py load_resume. It sends the INV-11 message only to the deploy_failed run that base would have accepted, and every other failed deploy keeps its base message. No test pins that routing. I put HEAD 7924aed's line.py (the previous round, which gave every deploy_failed run the INV-11 message) together with the current pipeline.py. tests.test_state_invariants still gave 'Ran 39 tests ... OK (skipped=1)'. A direct probe shows what changes. A deploy_failed report with verdict 'rejected' or 'changes_requested' gets the base message \"the run's verdict is rejected and no human approval is recorded; nothing to resume\" on the final tree, and the INV-11 message on HEAD. The suite misses this R1.3 regression. Fix: in DeployFailedResumeTests, add a test (or subTests) for deploy_failed with verdict rejected, deploy_failed with verdict changes_requested, and deploy_failed with exit_status not completed, with no approval on file. Each case must assert a ValueError, the exact base-ref message (not DEPLOY_FAILED_REFUSAL), and a byte-identical runs/wo-x/. Then confirm the new test fails with HEAD's line.py.",
+          "Test accounting (P-13): test-writer.output.md gives the baseline (33), the additions (6: five S15 tests and test_s12_seed_11_deploy_failed_resume_carries_inv11) and the focused totals, but it does not justify the edits to existing tests one by one. (a) GateTests was split into a RunDirCase base class. This is a behaviour-neutral refactor and is acceptable, but it should be stated. (b) test_s12_counterexample_records_are_well_formed was tightened: the regex no longer accepts R1.x, and the id must be in the catalog. This follows from the owner ruling and is fine. (c) test_s13_every_catalog_invariant_is_named_by_a_test was loosened from an exact equality (INV-1..INV-10) to issubset(INV-1..INV-11). A catalog that gains stray ids, or an INV-12 nobody added on purpose, would now pass silently. Either restore exact equality with range(1, 12), or record why the loosening is needed. Add all three edits and their reasons to the test-writer accounting.",
+          "Red check (TDD): the project checks passed before the builder ran because the R1 code landed in an earlier round. I reran the focused suite against base 13244db's anvil/line.py and anvil/pipeline.py: 'FAILED (errors=43, skipped=1)', which matches the test-writer's record. The S15 tests and the INV-11 counterexample replay do exercise the new behaviour against base. The gap is only the round-specific message routing described in the first finding.",
+          "Real and mapped: the S15 tests call the real load_resume, record_approval, phase_of and next_phase on temp-dir run directories. They assert the exact INV-11 message and byte-identical run dirs (snapshot), and they check TRANSITIONS as data. Every scenario S1 to S15 maps to named tests in the module docstring, and S13 enforces that each catalog INV id is named by a test. The S15 r0-approval test accepts either message by regex. That matches the R1.3/S4 reading the spec reviewer accepted, so it is not blocking.",
+          "Reproduced on the final tree (P-12): 'python -m unittest tests.test_state_invariants' gives 'Ran 39 tests ... OK (skipped=1)'. With ANVIL_WORK_ORDER_ID=wo-gh-58 it gives 'Ran 39 tests ... OK'. The full check 'python -m unittest discover -s tests -p test_*.py' gives 'Ran 925 tests ... FAILED (failures=6, errors=1, skipped=18)', which agrees with runs/wo-gh-58/evidence/full-suite-summary.txt. With GITHUB_ACTIONS and GITHUB_ACTOR unset it gives 'FAILED (failures=1, errors=1)'. Only test_token_efficiency.WrapperEvidenceTests (test_claude_correction_includes_both_attempts_s2, test_project_handoff_executes_in_target_tree_s2) remains, and in a detached 13244db worktree tests.test_token_efficiency gives the same 'FAILED (failures=1, errors=1)'. These failures exist on base, depend on the environment, and lie outside this order's write set.",
+          "Fit with structure (unchanged from the previous round, re-checked): the lifecycle tables (PHASES, EVENTS, TRANSITIONS, EXIT_CODE_BY_STATE) sit in anvil/line.py next to record_approval, load_resume and exit_code, which use them. STEP_STATUSES and RAN_STATUSES sit in anvil/pipeline.py beside the Pipeline model. Imports still point one way: runner imports line, and neither line.py nor pipeline.py imports runner. There is no new module and no new dependency, and pyproject.toml dependencies stay [], as the owner amendment of 2026-12-17 requires. Outside runs/, the code diff against main touches only write-set paths (P-15): the spec, anvil/line.py, anvil/pipeline.py, tests/test_state_invariants.py and work_orders/wo-gh-58.json. It also touches status/, which the owner ruling of 2026-12-19 allows."
+        ]
+      }
+    },
+    {
+      "station": "checks-gate",
+      "status": "passed",
+      "detail": "Gate passed: 1 checks, protected paths: pass",
+      "duration_ms": 85252.125,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/checks-gate.pre-review.output.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2,
+      "phase": "pre-review",
+      "commands": [
+        "python -m unittest discover -s tests -p 'test_*.py'"
+      ],
+      "exit_codes": [
+        0
+      ],
+      "protected_paths": [
+        "tests/",
+        "anvil.json",
+        "pipelines/"
+      ],
+      "protected_path_verdict": "pass",
+      "protected_path_findings": [],
+      "gate_verdict": "pass",
+      "artifact_validation": {
+        "passed": true,
+        "report": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/builder.output.md",
+        "observed": "present",
+        "report_source": "station",
+        "required_literals": [],
+        "missing_literals": [],
+        "findings": []
+      }
+    },
+    {
+      "station": "reviewer-spec",
+      "status": "carried",
+      "detail": "Review carried from attempt 1 (verdict pass); not dispatched again (efficiency.carry_passed_reviews)",
+      "duration_ms": 0.563,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-spec.review.json"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "reviewer-security",
+      "status": "carried",
+      "detail": "Review carried from attempt 1 (verdict pass); not dispatched again (efficiency.carry_passed_reviews)",
+      "duration_ms": 0.49,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-security.review.json"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "reviewer-tests",
+      "status": "executed",
+      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-tests.output.md",
+      "duration_ms": 124507.45,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-tests.output.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": "claude-opus-5-5",
+      "executor": {
+        "kind": "command",
+        "detail": "python3"
+      },
+      "measured_tokens": 6184,
+      "budget": 48000,
+      "budget_action": "sent",
+      "usage": {
+        "input_tokens": 152520,
+        "output_tokens": 3197,
+        "cached_input_tokens": 118876,
+        "cache_creation_input_tokens": 33634,
+        "reasoning_tokens": 0,
+        "total_tokens": 155717,
+        "input_tokens_includes_cache": true
+      },
+      "cost_record": {
+        "measured": false,
+        "reason": "no price recorded for model 'claude-opus-5-5'"
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "runtime": "claude",
+          "configured_model": "claude-opus-5-5",
+          "duration_ms": 124452.738,
+          "usage": {
+            "input_tokens": 152520,
+            "output_tokens": 3197,
+            "cached_input_tokens": 118876,
+            "cache_creation_input_tokens": 33634,
+            "reasoning_tokens": 0,
+            "total_tokens": 155717,
+            "input_tokens_includes_cache": true
+          },
+          "runtime_cost_estimate_usd": 0.25592519999999996,
+          "turns": 5,
+          "usage_complete": true
+        }
+      ],
+      "usage_complete": true,
+      "attempt": 2
+    },
+    {
+      "station": "reviewer-architecture",
+      "status": "carried",
+      "detail": "Review carried from attempt 1 (verdict pass); not dispatched again (efficiency.carry_passed_reviews)",
+      "duration_ms": 0.556,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-architecture.review.json"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "reviewer-design",
+      "status": "carried",
+      "detail": "Review carried from attempt 1 (verdict pass); not dispatched again (efficiency.carry_passed_reviews)",
+      "duration_ms": 10.312,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-design.review.json"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "reviewer-ux",
+      "status": "routed_out",
+      "detail": "Routed out: Routed out: no UI surface",
+      "duration_ms": 1.186,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/reviewer-ux.packet.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "approver",
+      "status": "completed",
+      "detail": "Approver verdict: approved",
+      "duration_ms": 0.05,
+      "cost": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/report.json"
+      ],
+      "configured_model": "claude-fable-5-2",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
+    },
+    {
+      "station": "triage-human",
+      "status": "completed",
+      "detail": "Human review: not_required",
+      "duration_ms": 0.023,
+      "cost": null,
+      "artifacts": [],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": null,
+      "executor": null,
+      "measured_tokens": 0,
+      "budget": 0,
+      "budget_action": "none",
+      "attempt": 2
     },
     {
       "station": "deployer",
-      "status": "not_run",
-      "detail": "The run ended before this station ran.",
-      "duration_ms": 0,
+      "status": "packet_ready",
+      "detail": "Packet written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/deployer.packet.md",
+      "duration_ms": 0.742,
       "cost": null,
-      "artifacts": [],
-      "configured_model": null,
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/deployer.packet.md"
+      ],
+      "configured_model": "claude-opus-5-5",
       "executed_model": null,
-      "executor": null
+      "executor": null,
+      "measured_tokens": 4685,
+      "budget": 48000,
+      "budget_action": "sent",
+      "attempt": 2
     },
     {
       "station": "observer",
-      "status": "not_run",
-      "detail": "The run ended before this station ran.",
-      "duration_ms": 0,
+      "status": "executed",
+      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/observer.output.md",
+      "duration_ms": 40396.802,
       "cost": null,
-      "artifacts": [],
-      "configured_model": null,
-      "executed_model": null,
-      "executor": null
+      "artifacts": [
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-58/runs/wo-gh-58/observer.output.md"
+      ],
+      "configured_model": "claude-opus-5-5",
+      "executed_model": "claude-opus-5-5",
+      "executor": {
+        "kind": "command",
+        "detail": "python3"
+      },
+      "measured_tokens": 4692,
+      "budget": 48000,
+      "budget_action": "sent",
+      "usage": {
+        "input_tokens": 173015,
+        "output_tokens": 3475,
+        "cached_input_tokens": 152679,
+        "cache_creation_input_tokens": 20324,
+        "reasoning_tokens": 0,
+        "total_tokens": 176490,
+        "input_tokens_includes_cache": true
+      },
+      "cost_record": {
+        "measured": false,
+        "reason": "no price recorded for model 'claude-opus-5-5'"
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "status": "succeeded",
+          "runtime": "claude",
+          "configured_model": "claude-opus-5-5",
+          "duration_ms": 40340.547,
+          "usage": {
+            "input_tokens": 173015,
+            "output_tokens": 3475,
+            "cached_input_tokens": 152679,
+            "cache_creation_input_tokens": 20324,
+            "reasoning_tokens": 0,
+            "total_tokens": 176490,
+            "input_tokens_includes_cache": true
+          },
+          "runtime_cost_estimate_usd": 0.20170380000000002,
+          "turns": 6,
+          "usage_complete": true
+        }
+      ],
+      "usage_complete": true,
+      "attempt": 2
     }
   ],
-  "verdict": "changes_requested",
-  "human_required": true,
+  "verdict": "approved",
+  "human_required": false,
   "max_loopbacks": 2,
-  "loopbacks": 0,
+  "loopbacks": 1,
   "deployment_status": null,
   "verify_results": [],
   "risk_hints": [],
@@ -617,7 +964,7 @@
       "reviews_counted": [
         {
           "station": "reviewer-spec",
-          "verdict": "changes_requested"
+          "verdict": "pass"
         },
         {
           "station": "reviewer-security",
@@ -625,7 +972,7 @@
         },
         {
           "station": "reviewer-tests",
-          "verdict": "changes_requested"
+          "verdict": "pass"
         },
         {
           "station": "reviewer-architecture",
@@ -643,19 +990,53 @@
         "reviewer-architecture",
         "reviewer-design"
       ],
-      "rule": "Reviewers reviewer-spec, reviewer-tests requested changes. (Expected 5 reviews after routing.)",
+      "rule": "All counted reviews passed. (Expected 5 reviews after routing.)",
+      "reviews_carried": [
+        {
+          "station": "reviewer-spec",
+          "from_attempt": 1
+        },
+        {
+          "station": "reviewer-security",
+          "from_attempt": 1
+        },
+        {
+          "station": "reviewer-architecture",
+          "from_attempt": 1
+        },
+        {
+          "station": "reviewer-design",
+          "from_attempt": 1
+        }
+      ],
       "reviews_uncounted": []
     },
     "human_gate": {
-      "required": true,
-      "rule": "Owner ruling needed: reviewer-spec, reviewer-tests, reviewer-architecture put a question only the owner can settle, so the run stopped without a loopback and the human gate stays closed until the owner answers.",
+      "required": false,
+      "rule": "Verdict approved and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.",
       "hints_matched": []
     }
   },
-  "warnings": [],
-  "astra_measured_tokens_total": 11837,
+  "warnings": [
+    "TDD red check: the project checks passed before the builder ran, so the new tests did not fail first. reviewer-tests is told to verify that the tests exercise the new behavior."
+  ],
+  "astra_measured_tokens_total": 22521,
   "base_ref": "13244db35475b9a19dbd041bc69cf6487d806a45",
   "evidence": [
+    {
+      "type": "screenshot",
+      "breakpoint": "390x844",
+      "path": "runs/wo-gh-58/evidence/screenshot-390x844.png",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "type": "screenshot",
+      "breakpoint": "1440x900",
+      "path": "runs/wo-gh-58/evidence/screenshot-1440x900.png",
+      "width": 1440,
+      "height": 900
+    },
     {
       "type": "screenshot",
       "breakpoint": "390x844",
@@ -674,11 +1055,11 @@
   "cost": {
     "total": 0,
     "measured_steps": 0,
-    "unmeasured_steps": 9,
+    "unmeasured_steps": 12,
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 11850,
+        "consumed": 12060,
         "amount": null,
         "priced": false,
         "source": null,
@@ -686,7 +1067,7 @@
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 161923,
+        "consumed": 63668,
         "amount": null,
         "priced": false,
         "source": null,
@@ -694,7 +1075,7 @@
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 398584,
+        "consumed": 157108,
         "amount": null,
         "priced": false,
         "source": null,
@@ -702,7 +1083,7 @@
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 268478,
+        "consumed": 217767,
         "amount": null,
         "priced": false,
         "source": null,
@@ -710,7 +1091,7 @@
       },
       "reviewer-spec": {
         "partition": 120000,
-        "consumed": 75595,
+        "consumed": 64273,
         "amount": null,
         "priced": false,
         "source": null,
@@ -718,7 +1099,7 @@
       },
       "reviewer-security": {
         "partition": 120000,
-        "consumed": 37496,
+        "consumed": 43309,
         "amount": null,
         "priced": false,
         "source": null,
@@ -726,7 +1107,7 @@
       },
       "reviewer-tests": {
         "partition": 120000,
-        "consumed": 96720,
+        "consumed": 94343,
         "amount": null,
         "priced": false,
         "source": null,
@@ -734,7 +1115,7 @@
       },
       "reviewer-architecture": {
         "partition": 120000,
-        "consumed": 42607,
+        "consumed": 44595,
         "amount": null,
         "priced": false,
         "source": null,
@@ -742,7 +1123,7 @@
       },
       "reviewer-design": {
         "partition": 120000,
-        "consumed": 30149,
+        "consumed": 31507,
         "amount": null,
         "priced": false,
         "source": null,
@@ -782,7 +1163,7 @@
       },
       "observer": {
         "partition": 200000,
-        "consumed": 0,
+        "consumed": 39079,
         "amount": null,
         "priced": false,
         "source": null,
@@ -884,69 +1265,74 @@
     }
   },
   "token_usage": {
-    "input_tokens": 6383689,
-    "output_tokens": 121022,
-    "cached_input_tokens": 5979231,
-    "cache_creation_input_tokens": 404232,
+    "input_tokens": 3733716,
+    "output_tokens": 61701,
+    "cached_input_tokens": 3364122,
+    "cache_creation_input_tokens": 369402,
     "reasoning_tokens": 0,
-    "total_tokens": 6504711,
-    "measured_calls": 9,
+    "total_tokens": 3795417,
+    "measured_calls": 12,
     "unmeasured_calls": 0,
-    "calls": 9,
+    "calls": 12,
     "retries": 0,
     "complete": true,
     "by_station": {
       "intake": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 40739
+        "total_tokens": 41129
       },
       "spec-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 889818
+        "total_tokens": 282790
       },
       "test-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 2554722
+        "total_tokens": 918776
       },
       "builder": {
-        "calls": 1,
-        "measured_calls": 1,
-        "total_tokens": 1738679
+        "calls": 2,
+        "measured_calls": 2,
+        "total_tokens": 1285468
       },
       "reviewer-spec": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 309058
+        "total_tokens": 236965
       },
       "reviewer-security": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 171978
+        "total_tokens": 187872
       },
       "reviewer-tests": {
-        "calls": 1,
-        "measured_calls": 1,
-        "total_tokens": 496503
+        "calls": 2,
+        "measured_calls": 2,
+        "total_tokens": 348200
       },
       "reviewer-architecture": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 165306
+        "total_tokens": 193110
       },
       "reviewer-design": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 137908
+        "total_tokens": 124617
+      },
+      "observer": {
+        "calls": 1,
+        "measured_calls": 1,
+        "total_tokens": 176490
       }
     },
     "by_model": {
       "claude-opus-5-5": {
-        "calls": 9,
-        "measured_calls": 9,
-        "total_tokens": 6504711
+        "calls": 12,
+        "measured_calls": 12,
+        "total_tokens": 3795417
       }
     }
   },
@@ -979,142 +1365,147 @@
     },
     "stopped": false
   },
-  "run_id": "42721a4d55914c049a8f443fa4a8f3e5",
+  "run_id": "9564efac3a48404a96672b48d225efad",
   "checkpoint": {
-    "last_completed_station": "approver",
-    "elapsed_ms": 2346353.154,
+    "last_completed_station": "observer",
+    "elapsed_ms": 1487792.183,
     "usage_so_far": {
-      "input_tokens": 6383689,
-      "output_tokens": 121022,
-      "cached_input_tokens": 5979231,
-      "cache_creation_input_tokens": 404232,
+      "input_tokens": 3733716,
+      "output_tokens": 61701,
+      "cached_input_tokens": 3364122,
+      "cache_creation_input_tokens": 369402,
       "reasoning_tokens": 0,
-      "total_tokens": 6504711,
-      "measured_calls": 9,
+      "total_tokens": 3795417,
+      "measured_calls": 12,
       "unmeasured_calls": 0,
-      "calls": 9,
+      "calls": 12,
       "retries": 0,
       "complete": true,
       "by_station": {
         "intake": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 40739
+          "total_tokens": 41129
         },
         "spec-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 889818
+          "total_tokens": 282790
         },
         "test-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 2554722
+          "total_tokens": 918776
         },
         "builder": {
-          "calls": 1,
-          "measured_calls": 1,
-          "total_tokens": 1738679
+          "calls": 2,
+          "measured_calls": 2,
+          "total_tokens": 1285468
         },
         "reviewer-spec": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 309058
+          "total_tokens": 236965
         },
         "reviewer-security": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 171978
+          "total_tokens": 187872
         },
         "reviewer-tests": {
-          "calls": 1,
-          "measured_calls": 1,
-          "total_tokens": 496503
+          "calls": 2,
+          "measured_calls": 2,
+          "total_tokens": 348200
         },
         "reviewer-architecture": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 165306
+          "total_tokens": 193110
         },
         "reviewer-design": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 137908
+          "total_tokens": 124617
+        },
+        "observer": {
+          "calls": 1,
+          "measured_calls": 1,
+          "total_tokens": 176490
         }
       },
       "by_model": {
         "claude-opus-5-5": {
-          "calls": 9,
-          "measured_calls": 9,
-          "total_tokens": 6504711
+          "calls": 12,
+          "measured_calls": 12,
+          "total_tokens": 3795417
         }
       }
     }
   },
-  "exit_status": "owner_ruling_needed",
-  "termination_reason": "approver verdict changes_requested; owner ruling needed, no loopback made: reviewer-spec asks: Spec conflict R1.2 vs R1.3/R1.5. (a) Resume from deploy_failed without an approval: R1.2 declares no (deploy_failed, resume) pair, so it is illegal, but R1.3 keeps load_resume's base behaviour, under which a deploy_failed run with verdict approved, exit completed and the gate open resumed with no approval. Options: 1) keep the builder's choice (refuse, with the new message) and amend R1.3 to note the change; 2) add (deploy_failed, resume) to R1.2 and TRANSITIONS with the finished->resume guard, and drop the new refusal. (b) phase_of order: R1.5 lists deployed/deploy_failed before approved, but then deploy_failed -> approve -> approved -> resume is unreachable. Options: 1) amend R1.5 so a binding approval outranks deploy_failed (what the builder did); 2) keep R1.5 literally and drop that path from R1.2. Also confirm that status/ regenerated by the line's commits may join runs/ in the S14 allow-list.; reviewer-tests asks: Same conflict reviewer-spec raised (R1.2 vs R1.3/R1.5): should resume from deploy_failed without an approval be illegal? If yes: 1) record it as INV-11 in the catalog and relabel the COUNTEREXAMPLES entry, restoring S12's INV-only check. If no: 2) add (deploy_failed, resume) to R1.2/TRANSITIONS, drop the refusal and the counterexample entry. Also confirm that status/ may join runs/ in the S14 allow-list.; reviewer-architecture asks: Carried from reviewer-spec and reviewer-tests, not new: should a deploy_failed run with no approval on file be resumable? Option 1: keep the refusal, record it as INV-11, amend R1.3 to note the message change and R1.5 to say that a binding approval outranks deploy_failed. Option 2: add (deploy_failed, resume) to R1.2/TRANSITIONS with the finished->resume guard and drop the refusal and its counterexample. Either fits the architecture. Option 1 keeps the table smaller and the phase order explicit.",
+  "exit_status": "completed",
+  "termination_reason": "run completed with verdict approved",
   "budgets": {
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 11850,
-        "measured_tokens": 11850,
+        "consumed": 12060,
+        "measured_tokens": 12060,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 161923,
-        "measured_tokens": 161923,
+        "consumed": 63668,
+        "measured_tokens": 63668,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 398584,
-        "measured_tokens": 398584,
+        "consumed": 157108,
+        "measured_tokens": 157108,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 268478,
-        "measured_tokens": 268478,
-        "calls": 1,
+        "consumed": 217767,
+        "measured_tokens": 217767,
+        "calls": 2,
         "unmeasured_calls": 0
       },
       "reviewer-spec": {
         "partition": 120000,
-        "consumed": 75595,
-        "measured_tokens": 75595,
+        "consumed": 64273,
+        "measured_tokens": 64273,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-security": {
         "partition": 120000,
-        "consumed": 37496,
-        "measured_tokens": 37496,
+        "consumed": 43309,
+        "measured_tokens": 43309,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-tests": {
         "partition": 120000,
-        "consumed": 96720,
-        "measured_tokens": 96720,
-        "calls": 1,
+        "consumed": 94343,
+        "measured_tokens": 94343,
+        "calls": 2,
         "unmeasured_calls": 0
       },
       "reviewer-architecture": {
         "partition": 120000,
-        "consumed": 42607,
-        "measured_tokens": 42607,
+        "consumed": 44595,
+        "measured_tokens": 44595,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-design": {
         "partition": 120000,
-        "consumed": 30149,
-        "measured_tokens": 30149,
+        "consumed": 31507,
+        "measured_tokens": 31507,
         "calls": 1,
         "unmeasured_calls": 0
       },
@@ -1148,9 +1539,9 @@
       },
       "observer": {
         "partition": 200000,
-        "consumed": 0,
-        "measured_tokens": 0,
-        "calls": 0,
+        "consumed": 39079,
+        "measured_tokens": 39079,
+        "calls": 1,
         "unmeasured_calls": 0
       }
     },
@@ -1163,22 +1554,14 @@
       "passed": true,
       "gaps": [],
       "gate_verdict": "pass",
-      "evaluated_at": "2026-12-18T00:12:22.014570+00:00"
-    }
-  ],
-  "owner_rulings": [
-    {
-      "station": "reviewer-spec",
-      "question": "Spec conflict R1.2 vs R1.3/R1.5. (a) Resume from deploy_failed without an approval: R1.2 declares no (deploy_failed, resume) pair, so it is illegal, but R1.3 keeps load_resume's base behaviour, under which a deploy_failed run with verdict approved, exit completed and the gate open resumed with no approval. Options: 1) keep the builder's choice (refuse, with the new message) and amend R1.3 to note the change; 2) add (deploy_failed, resume) to R1.2 and TRANSITIONS with the finished->resume guard, and drop the new refusal. (b) phase_of order: R1.5 lists deployed/deploy_failed before approved, but then deploy_failed -> approve -> approved -> resume is unreachable. Options: 1) amend R1.5 so a binding approval outranks deploy_failed (what the builder did); 2) keep R1.5 literally and drop that path from R1.2. Also confirm that status/ regenerated by the line's commits may join runs/ in the S14 allow-list."
+      "evaluated_at": "2026-12-19T16:01:35.253661+00:00"
     },
     {
-      "station": "reviewer-tests",
-      "question": "Same conflict reviewer-spec raised (R1.2 vs R1.3/R1.5): should resume from deploy_failed without an approval be illegal? If yes: 1) record it as INV-11 in the catalog and relabel the COUNTEREXAMPLES entry, restoring S12's INV-only check. If no: 2) add (deploy_failed, resume) to R1.2/TRANSITIONS, drop the refusal and the counterexample entry. Also confirm that status/ may join runs/ in the S14 allow-list."
-    },
-    {
-      "station": "reviewer-architecture",
-      "question": "Carried from reviewer-spec and reviewer-tests, not new: should a deploy_failed run with no approval on file be resumable? Option 1: keep the refusal, record it as INV-11, amend R1.3 to note the message change and R1.5 to say that a binding approval outranks deploy_failed. Option 2: add (deploy_failed, resume) to R1.2/TRANSITIONS with the finished->resume guard and drop the refusal and its counterexample. Either fits the architecture. Option 1 keeps the table smaller and the phase order explicit."
+      "attempt": 2,
+      "passed": true,
+      "gaps": [],
+      "gate_verdict": "pass",
+      "evaluated_at": "2026-12-19T16:13:10.881785+00:00"
     }
-  ],
-  "next_human_action": "Answer the owner ruling questions listed in this report, then refile or amend the work order and run the line again."
+  ]
 }
