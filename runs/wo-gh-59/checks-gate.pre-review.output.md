@@ -7,7 +7,7 @@ Attempt: 1
 Exit code: 0
 Output:
 ```
- Git 3.0. To configure the initial branch name
+.0. To configure the initial branch name
 hint: to use in all of your new repositories, which will suppress this warning,
 hint: call:
 hint:
@@ -20,15 +20,15 @@ hint: 	git branch -m <name>
 hint:
 hint: Disable this message with "git config set advice.defaultBranchName false"
 Switched to a new branch 'work-branch'
-.................................................s.................................................................................................../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 32897)>
+.................................................s.................................................................................................../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41479)>
   if method() is not None:
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-.../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 41101)>
+.../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 34319)>
   if method() is not None:
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-...............................................................................................................s.........................................s..s......................ss.........................................................................................................................................................s......s......................................................................................................s..............................................................................s........ss.sss.........................................................s.s............................................................
+.....................................................................................................................s.........................................s..s......................ss.........................................................................................................................................................s......s......................................................................................................s..............................................................................s........ss.sss.........................................................s.s............................................................
 ----------------------------------------------------------------------
-Ran 913 tests in 122.094s
+Ran 919 tests in 106.679s
 
 OK (skipped=17)
 

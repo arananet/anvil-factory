@@ -9,6 +9,7 @@ charter criteria.
 import json
 import re
 from pathlib import Path
+from .approver import CLASSIFICATIONS
 
 
 def _sanitize_control_chars(text):
@@ -391,7 +392,7 @@ def reviewer_noise(records):
             if result.get("reused_from_attempt") is not None:
                 continue
             classification = result.get("classification")
-            if classification not in ("confirmed", "refuted", "unverifiable"):
+            if classification not in CLASSIFICATIONS:
                 raise ValueError(f"Refutation result for {station} has classification {classification!r}")
             entry["blocking"] += 1
             entry[classification] += 1

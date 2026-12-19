@@ -2,29 +2,29 @@
 
 Routing: 5 reviewers (reduced panel, 1 routed out)
 
-**Exit status**: owner_ruling_needed (approver verdict changes_requested; owner ruling needed, no loopback made: reviewer-tests asks: S20 requires the full suite to pass, but 7 tests in test_autonomous_line, test_governed_delivery and test_token_efficiency also fail at base 13244db, and this order forbids editing existing tests or code outside the write set. Options: (a) accept this order with the 7 named as pre-existing and open a separate order to fix them; (b) widen this order's write set so those failures can be fixed here; (c) hold the order until a separate fix lands on main and this branch is rebased.; reviewer-architecture asks: Decision 0001 (accepted) says every station is defined once in stations/ with a manifest and prompt file. This order puts the finding-refuter in anvil/stations.py as a built-in station outside StationRegistry, and its spec says no new decision record. stations/ and brain/decisions/ are outside the write set, and tests/test_anvil.py (protected) pins the registry at 27. Options: (a) accept the deviation and have the owner add a decision record (for example 0020: approver-internal stations may be built in and kept out of the registry), in this branch by widening the write set to brain/decisions/, or in a separate change; (b) accept it now and require the runner-wiring follow-up order to move the refuter into stations/finding-refuter/ with a registry filter for non-pipeline stations, updating the count test under that order; (c) hold this order until the write set is widened so the refuter can live in stations/ now.)
+**Exit status**: runtime_refused (the model runtime refused station reviewer-security: insufficient billing balance (HTTP 402); no later station was called)
 
-**Cost**: No measured steps (9 executed steps)
+**Cost**: No measured steps (5 executed steps)
 
 | Station | Status | Duration ms | Artifacts | Cost |
 |---|---|---|---|---|
-| intake | executed | 34881.829 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md | null |
-| spec-writer | executed | 192295.454 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md | null |
-| test-writer | executed | 270923.544 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md | null |
-| builder | executed | 269576.686 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md | null |
-| checks-gate | passed | 122369.435 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md | null |
-| reviewer-spec | executed | 56471.334 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md | null |
-| reviewer-security | executed | 51809.365 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.output.md | null |
-| reviewer-tests | executed | 179822.37 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-tests.output.md | null |
-| reviewer-architecture | executed | 51662.441 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-architecture.output.md | null |
-| reviewer-design | executed | 20539.092 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-design.output.md | null |
-| reviewer-ux | routed_out | 1.913 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-ux.packet.md | null |
-| approver | completed | 0.092 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/report.json | null |
+| intake | executed | 18064.417 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md | null |
+| spec-writer | executed | 86714.353 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md | null |
+| test-writer | executed | 277087.815 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md | null |
+| builder | executed | 241965.514 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md | null |
+| checks-gate | passed | 106934.604 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md | null |
+| reviewer-spec | executed | 157940.574 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md | null |
+| reviewer-security | failed | 36024.616 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.packet.md | null |
+| reviewer-tests | not_run | 0 | - | null |
+| reviewer-architecture | not_run | 0 | - | null |
+| reviewer-design | not_run | 0 | - | null |
+| reviewer-ux | not_run | 0 | - | null |
+| approver | not_run | 0 | - | null |
 | triage-human | not_run | 0 | - | null |
 | deployer | not_run | 0 | - | null |
 | observer | not_run | 0 | - | null |
 
 ## Decision
 
-- Approver: Reviewer reviewer-security requested changes. (Expected 5 reviews after routing.)
-- Human gate: Owner ruling needed: reviewer-tests, reviewer-architecture put a question only the owner can settle, so the run stopped without a loopback and the human gate stays closed until the owner answers.
+- Approver: The run ended (runtime_refused) before the approver step, so no reviews were aggregated into a verdict.
+- Human gate: No approver verdict was produced by this pipeline and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.

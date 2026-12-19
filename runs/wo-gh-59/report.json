@@ -8,7 +8,7 @@
       "station": "intake",
       "status": "executed",
       "detail": "Executed by command; outcome: rescoped",
-      "duration_ms": 34881.829,
+      "duration_ms": 18064.417,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md"
@@ -19,16 +19,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 1616,
+      "measured_tokens": 1826,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 94256,
-        "output_tokens": 2951,
-        "cached_input_tokens": 80372,
-        "cache_creation_input_tokens": 13876,
+        "input_tokens": 41342,
+        "output_tokens": 2001,
+        "cached_input_tokens": 19357,
+        "cache_creation_input_tokens": 21981,
         "reasoning_tokens": 0,
-        "total_tokens": 97207,
+        "total_tokens": 43343,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -41,18 +41,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 34783.821,
+          "duration_ms": 17854.54,
           "usage": {
-            "input_tokens": 94256,
-            "output_tokens": 2951,
-            "cached_input_tokens": 80372,
-            "cache_creation_input_tokens": 13876,
+            "input_tokens": 41342,
+            "output_tokens": 2001,
+            "cached_input_tokens": 19357,
+            "cache_creation_input_tokens": 21981,
             "reasoning_tokens": 0,
-            "total_tokens": 97207,
+            "total_tokens": 43343,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.1445064,
-          "turns": 4,
+          "runtime_cost_estimate_usd": 0.1538124,
+          "turns": 2,
           "usage_complete": true
         }
       ],
@@ -62,7 +62,7 @@
       "station": "spec-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md",
-      "duration_ms": 192295.454,
+      "duration_ms": 86714.353,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md"
@@ -73,16 +73,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 3164,
+      "measured_tokens": 3316,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 661257,
-        "output_tokens": 18843,
-        "cached_input_tokens": 611475,
-        "cache_creation_input_tokens": 49752,
+        "input_tokens": 398169,
+        "output_tokens": 9027,
+        "cached_input_tokens": 351854,
+        "cache_creation_input_tokens": 46293,
         "reasoning_tokens": 0,
-        "total_tokens": 680100,
+        "total_tokens": 407196,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -95,18 +95,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 192217.543,
+          "duration_ms": 86630.363,
           "usage": {
-            "input_tokens": 661257,
-            "output_tokens": 18843,
-            "cached_input_tokens": 611475,
-            "cache_creation_input_tokens": 49752,
+            "input_tokens": 398169,
+            "output_tokens": 9027,
+            "cached_input_tokens": 351854,
+            "cache_creation_input_tokens": 46293,
             "reasoning_tokens": 0,
-            "total_tokens": 680100,
+            "total_tokens": 407196,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.748035,
-          "turns": 16,
+          "runtime_cost_estimate_usd": 0.48246379999999994,
+          "turns": 11,
           "usage_complete": true
         }
       ],
@@ -116,7 +116,7 @@
       "station": "test-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md",
-      "duration_ms": 270923.544,
+      "duration_ms": 277087.815,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md"
@@ -127,16 +127,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2298,
+      "measured_tokens": 2450,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 788134,
-        "output_tokens": 17655,
-        "cached_input_tokens": 737859,
-        "cache_creation_input_tokens": 50245,
+        "input_tokens": 252172,
+        "output_tokens": 7019,
+        "cached_input_tokens": 215213,
+        "cache_creation_input_tokens": 36945,
         "reasoning_tokens": 0,
-        "total_tokens": 805789,
+        "total_tokens": 259191,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -149,18 +149,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 270721.104,
+          "duration_ms": 276924.759,
           "usage": {
-            "input_tokens": 788134,
-            "output_tokens": 17655,
-            "cached_input_tokens": 737859,
-            "cache_creation_input_tokens": 50245,
+            "input_tokens": 252172,
+            "output_tokens": 7019,
+            "cached_input_tokens": 215213,
+            "cache_creation_input_tokens": 36945,
             "reasoning_tokens": 0,
-            "total_tokens": 805789,
+            "total_tokens": 259191,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.7520168,
-          "turns": 16,
+          "runtime_cost_estimate_usd": 0.3682036,
+          "turns": 7,
           "usage_complete": true
         }
       ],
@@ -179,7 +179,7 @@
       "station": "builder",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md",
-      "duration_ms": 269576.686,
+      "duration_ms": 241965.514,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md"
@@ -190,16 +190,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 5758,
+      "measured_tokens": 5910,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 730198,
-        "output_tokens": 15205,
-        "cached_input_tokens": 674749,
-        "cache_creation_input_tokens": 55423,
+        "input_tokens": 1568349,
+        "output_tokens": 12513,
+        "cached_input_tokens": 1500350,
+        "cache_creation_input_tokens": 67951,
         "reasoning_tokens": 0,
-        "total_tokens": 745403,
+        "total_tokens": 1580862,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -212,18 +212,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 269323.736,
+          "duration_ms": 241763.299,
           "usage": {
-            "input_tokens": 730198,
-            "output_tokens": 15205,
-            "cached_input_tokens": 674749,
-            "cache_creation_input_tokens": 55423,
+            "input_tokens": 1568349,
+            "output_tokens": 12513,
+            "cached_input_tokens": 1500350,
+            "cache_creation_input_tokens": 67951,
             "reasoning_tokens": 0,
-            "total_tokens": 745403,
+            "total_tokens": 1580862,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.7162688000000001,
-          "turns": 15,
+          "runtime_cost_estimate_usd": 0.890277,
+          "turns": 26,
           "usage_complete": true
         }
       ],
@@ -233,7 +233,7 @@
       "station": "checks-gate",
       "status": "passed",
       "detail": "Gate passed: 1 checks, protected paths: pass",
-      "duration_ms": 122369.435,
+      "duration_ms": 106934.604,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md"
@@ -273,7 +273,7 @@
       "station": "reviewer-spec",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md",
-      "duration_ms": 56471.334,
+      "duration_ms": 157940.574,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md"
@@ -284,16 +284,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 1629,
+      "measured_tokens": 1781,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 216785,
-        "output_tokens": 5472,
-        "cached_input_tokens": 171727,
-        "cache_creation_input_tokens": 45046,
+        "input_tokens": 380792,
+        "output_tokens": 4956,
+        "cached_input_tokens": 344663,
+        "cache_creation_input_tokens": 36109,
         "reasoning_tokens": 0,
-        "total_tokens": 222257,
+        "total_tokens": 385748,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -306,18 +306,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 56392.037,
+          "duration_ms": 157868.344,
           "usage": {
-            "input_tokens": 216785,
-            "output_tokens": 5472,
-            "cached_input_tokens": 171727,
-            "cache_creation_input_tokens": 45046,
+            "input_tokens": 380792,
+            "output_tokens": 4956,
+            "cached_input_tokens": 344663,
+            "cache_creation_input_tokens": 36109,
             "reasoning_tokens": 0,
-            "total_tokens": 222257,
+            "total_tokens": 385748,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.36906340000000004,
-          "turns": 6,
+          "runtime_cost_estimate_usd": 0.3486776,
+          "turns": 10,
           "usage_complete": true
         }
       ],
@@ -325,29 +325,29 @@
     },
     {
       "station": "reviewer-security",
-      "status": "executed",
-      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.output.md",
-      "duration_ms": 51809.365,
+      "status": "failed",
+      "detail": "Executor failed: command executor exited 2: claude_station: claude exited 1 for station reviewer-security: is_error=True; subtype=success; api_error_status=402; stop_reason=stop_sequence; num_turns=5; result=API Error: 402 Insufficient unified billing balance for this request. Your available balance is $2.25. Add credits on the AI Gateway Cloudflare dashboard, or use your own provider key (BYOK). | {\"duration_api_ms\":34736,\"stop_reason\":\"stop_sequence\",\"session_id\":\"afd67588-d3cc-4611-8bc1-a06923be7757\",\"total_cost_usd\":0.1942214,\"usage\":",
+      "duration_ms": 36024.616,
       "cost": null,
       "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.output.md"
+        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.packet.md"
       ],
       "configured_model": "claude-opus-5-5",
-      "executed_model": "claude-opus-5-5",
+      "executed_model": null,
       "executor": {
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2429,
+      "measured_tokens": 2581,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 148040,
-        "output_tokens": 4736,
-        "cached_input_tokens": 126134,
-        "cache_creation_input_tokens": 21896,
+        "input_tokens": 117663,
+        "output_tokens": 3251,
+        "cached_input_tokens": 95647,
+        "cache_creation_input_tokens": 22008,
         "reasoning_tokens": 0,
-        "total_tokens": 152776,
+        "total_tokens": 120914,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -357,219 +357,82 @@
       "attempts": [
         {
           "attempt": 1,
-          "status": "succeeded",
+          "status": "failed",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 51731.236,
+          "duration_ms": 35952.465,
           "usage": {
-            "input_tokens": 148040,
-            "output_tokens": 4736,
-            "cached_input_tokens": 126134,
-            "cache_creation_input_tokens": 21896,
+            "input_tokens": 117663,
+            "output_tokens": 3251,
+            "cached_input_tokens": 95647,
+            "cache_creation_input_tokens": 22008,
             "reasoning_tokens": 0,
-            "total_tokens": 152776,
+            "total_tokens": 120914,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.22946680000000003,
+          "runtime_cost_estimate_usd": 0.1942214,
           "turns": 5,
           "usage_complete": true
         }
       ],
-      "usage_complete": true
+      "usage_complete": true,
+      "expected_artifact": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.review.json",
+      "artifact_state": "present"
     },
     {
       "station": "reviewer-tests",
-      "status": "executed",
-      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-tests.output.md",
-      "duration_ms": 179822.37,
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
       "cost": null,
-      "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-tests.output.md"
-      ],
-      "configured_model": "claude-opus-5-5",
-      "executed_model": "claude-opus-5-5",
-      "executor": {
-        "kind": "command",
-        "detail": "python3"
-      },
-      "measured_tokens": 2659,
-      "budget": 48000,
-      "budget_action": "sent",
-      "usage": {
-        "input_tokens": 616823,
-        "output_tokens": 7522,
-        "cached_input_tokens": 576250,
-        "cache_creation_input_tokens": 40541,
-        "reasoning_tokens": 0,
-        "total_tokens": 624345,
-        "input_tokens_includes_cache": true
-      },
-      "cost_record": {
-        "measured": false,
-        "reason": "no price recorded for model 'claude-opus-5-5'"
-      },
-      "attempts": [
-        {
-          "attempt": 1,
-          "status": "succeeded",
-          "runtime": "claude",
-          "configured_model": "claude-opus-5-5",
-          "duration_ms": 179744.185,
-          "usage": {
-            "input_tokens": 616823,
-            "output_tokens": 7522,
-            "cached_input_tokens": 576250,
-            "cache_creation_input_tokens": 40541,
-            "reasoning_tokens": 0,
-            "total_tokens": 624345,
-            "input_tokens_includes_cache": true
-          },
-          "runtime_cost_estimate_usd": 0.468523,
-          "turns": 16,
-          "usage_complete": true
-        }
-      ],
-      "usage_complete": true
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
     },
     {
       "station": "reviewer-architecture",
-      "status": "executed",
-      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-architecture.output.md",
-      "duration_ms": 51662.441,
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
       "cost": null,
-      "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-architecture.output.md"
-      ],
-      "configured_model": "claude-opus-5-5",
-      "executed_model": "claude-opus-5-5",
-      "executor": {
-        "kind": "command",
-        "detail": "python3"
-      },
-      "measured_tokens": 2523,
-      "budget": 48000,
-      "budget_action": "sent",
-      "usage": {
-        "input_tokens": 187890,
-        "output_tokens": 4734,
-        "cached_input_tokens": 162373,
-        "cache_creation_input_tokens": 25505,
-        "reasoning_tokens": 0,
-        "total_tokens": 192624,
-        "input_tokens_includes_cache": true
-      },
-      "cost_record": {
-        "measured": false,
-        "reason": "no price recorded for model 'claude-opus-5-5'"
-      },
-      "attempts": [
-        {
-          "attempt": 1,
-          "status": "succeeded",
-          "runtime": "claude",
-          "configured_model": "claude-opus-5-5",
-          "duration_ms": 51583.55,
-          "usage": {
-            "input_tokens": 187890,
-            "output_tokens": 4734,
-            "cached_input_tokens": 162373,
-            "cache_creation_input_tokens": 25505,
-            "reasoning_tokens": 0,
-            "total_tokens": 192624,
-            "input_tokens_includes_cache": true
-          },
-          "runtime_cost_estimate_usd": 0.2547276,
-          "turns": 6,
-          "usage_complete": true
-        }
-      ],
-      "usage_complete": true
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
     },
     {
       "station": "reviewer-design",
-      "status": "executed",
-      "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-design.output.md",
-      "duration_ms": 20539.092,
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
       "cost": null,
-      "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-design.output.md"
-      ],
-      "configured_model": "claude-opus-5-5",
-      "executed_model": "claude-opus-5-5",
-      "executor": {
-        "kind": "command",
-        "detail": "python3"
-      },
-      "measured_tokens": 6441,
-      "budget": 48000,
-      "budget_action": "sent",
-      "usage": {
-        "input_tokens": 107406,
-        "output_tokens": 1638,
-        "cached_input_tokens": 91535,
-        "cache_creation_input_tokens": 15863,
-        "reasoning_tokens": 0,
-        "total_tokens": 109044,
-        "input_tokens_includes_cache": true
-      },
-      "cost_record": {
-        "measured": false,
-        "reason": "no price recorded for model 'claude-opus-5-5'"
-      },
-      "attempts": [
-        {
-          "attempt": 1,
-          "status": "succeeded",
-          "runtime": "claude",
-          "configured_model": "claude-opus-5-5",
-          "duration_ms": 20452.169,
-          "usage": {
-            "input_tokens": 107406,
-            "output_tokens": 1638,
-            "cached_input_tokens": 91535,
-            "cache_creation_input_tokens": 15863,
-            "reasoning_tokens": 0,
-            "total_tokens": 109044,
-            "input_tokens_includes_cache": true
-          },
-          "runtime_cost_estimate_usd": 0.13041400000000003,
-          "turns": 5,
-          "usage_complete": true
-        }
-      ],
-      "usage_complete": true
+      "artifacts": [],
+      "configured_model": null,
+      "executed_model": null,
+      "executor": null
     },
     {
       "station": "reviewer-ux",
-      "status": "routed_out",
-      "detail": "Routed out: Routed out: no UI surface",
-      "duration_ms": 1.913,
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
       "cost": null,
-      "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-ux.packet.md"
-      ],
-      "configured_model": "claude-opus-5-5",
+      "artifacts": [],
+      "configured_model": null,
       "executed_model": null,
-      "executor": null,
-      "measured_tokens": 0,
-      "budget": 0,
-      "budget_action": "none"
+      "executor": null
     },
     {
       "station": "approver",
-      "status": "completed",
-      "detail": "Approver verdict: changes_requested",
-      "duration_ms": 0.092,
+      "status": "not_run",
+      "detail": "The run ended before this station ran.",
+      "duration_ms": 0,
       "cost": null,
-      "artifacts": [
-        "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/report.json"
-      ],
-      "configured_model": "claude-fable-5-2",
+      "artifacts": [],
+      "configured_model": null,
       "executed_model": null,
-      "executor": null,
-      "measured_tokens": 0,
-      "budget": 0,
-      "budget_action": "none"
+      "executor": null
     },
     {
       "station": "triage-human",
@@ -605,8 +468,8 @@
       "executor": null
     }
   ],
-  "verdict": "changes_requested",
-  "human_required": true,
+  "verdict": "failed",
+  "human_required": false,
   "max_loopbacks": 2,
   "loopbacks": 0,
   "deployment_status": null,
@@ -618,22 +481,6 @@
         {
           "station": "reviewer-spec",
           "verdict": "pass"
-        },
-        {
-          "station": "reviewer-security",
-          "verdict": "changes_requested"
-        },
-        {
-          "station": "reviewer-tests",
-          "verdict": "pass"
-        },
-        {
-          "station": "reviewer-architecture",
-          "verdict": "pass"
-        },
-        {
-          "station": "reviewer-design",
-          "verdict": "pass"
         }
       ],
       "reviews_expected": [
@@ -643,17 +490,16 @@
         "reviewer-architecture",
         "reviewer-design"
       ],
-      "rule": "Reviewer reviewer-security requested changes. (Expected 5 reviews after routing.)",
-      "reviews_uncounted": []
+      "rule": "The run ended (runtime_refused) before the approver step, so no reviews were aggregated into a verdict."
     },
     "human_gate": {
-      "required": true,
-      "rule": "Owner ruling needed: reviewer-tests, reviewer-architecture put a question only the owner can settle, so the run stopped without a loopback and the human gate stays closed until the owner answers.",
+      "required": false,
+      "rule": "No approver verdict was produced by this pipeline and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.",
       "hints_matched": []
     }
   },
   "warnings": [],
-  "astra_measured_tokens_total": 12199,
+  "astra_measured_tokens_total": 5910,
   "base_ref": "13244db35475b9a19dbd041bc69cf6487d806a45",
   "evidence": [
     {
@@ -674,11 +520,11 @@
   "cost": {
     "total": 0,
     "measured_steps": 0,
-    "unmeasured_steps": 9,
+    "unmeasured_steps": 5,
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 24872,
+        "consumed": 25922,
         "amount": null,
         "priced": false,
         "source": null,
@@ -686,7 +532,7 @@
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 129773,
+        "consumed": 90527,
         "amount": null,
         "priced": false,
         "source": null,
@@ -694,7 +540,7 @@
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 141716,
+        "consumed": 65499,
         "amount": null,
         "priced": false,
         "source": null,
@@ -702,7 +548,7 @@
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 138129,
+        "consumed": 230547,
         "amount": null,
         "priced": false,
         "source": null,
@@ -710,7 +556,7 @@
       },
       "reviewer-spec": {
         "partition": 120000,
-        "consumed": 67703,
+        "consumed": 75551,
         "amount": null,
         "priced": false,
         "source": null,
@@ -718,7 +564,7 @@
       },
       "reviewer-security": {
         "partition": 120000,
-        "consumed": 39255,
+        "consumed": 34832,
         "amount": null,
         "priced": false,
         "source": null,
@@ -726,7 +572,7 @@
       },
       "reviewer-tests": {
         "partition": 120000,
-        "consumed": 105720,
+        "consumed": 0,
         "amount": null,
         "priced": false,
         "source": null,
@@ -734,7 +580,7 @@
       },
       "reviewer-architecture": {
         "partition": 120000,
-        "consumed": 46488,
+        "consumed": 0,
         "amount": null,
         "priced": false,
         "source": null,
@@ -742,7 +588,7 @@
       },
       "reviewer-design": {
         "partition": 120000,
-        "consumed": 26663,
+        "consumed": 0,
         "amount": null,
         "priced": false,
         "source": null,
@@ -884,69 +730,59 @@
     }
   },
   "token_usage": {
-    "input_tokens": 3550789,
-    "output_tokens": 78756,
-    "cached_input_tokens": 3232474,
-    "cache_creation_input_tokens": 318147,
+    "input_tokens": 2758487,
+    "output_tokens": 38767,
+    "cached_input_tokens": 2527084,
+    "cache_creation_input_tokens": 231287,
     "reasoning_tokens": 0,
-    "total_tokens": 3629545,
-    "measured_calls": 9,
+    "total_tokens": 2797254,
+    "measured_calls": 6,
     "unmeasured_calls": 0,
-    "calls": 9,
+    "calls": 6,
     "retries": 0,
     "complete": true,
     "by_station": {
       "intake": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 97207
+        "total_tokens": 43343
       },
       "spec-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 680100
+        "total_tokens": 407196
       },
       "test-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 805789
+        "total_tokens": 259191
       },
       "builder": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 745403
+        "total_tokens": 1580862
       },
       "reviewer-spec": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 222257
+        "total_tokens": 385748
       },
       "reviewer-security": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 152776
-      },
-      "reviewer-tests": {
-        "calls": 1,
-        "measured_calls": 1,
-        "total_tokens": 624345
-      },
-      "reviewer-architecture": {
-        "calls": 1,
-        "measured_calls": 1,
-        "total_tokens": 192624
-      },
-      "reviewer-design": {
-        "calls": 1,
-        "measured_calls": 1,
-        "total_tokens": 109044
+        "total_tokens": 120914
       }
     },
     "by_model": {
       "claude-opus-5-5": {
-        "calls": 9,
-        "measured_calls": 9,
-        "total_tokens": 3629545
+        "calls": 5,
+        "measured_calls": 5,
+        "total_tokens": 2676340
+      },
+      "unreported": {
+        "calls": 1,
+        "measured_calls": 1,
+        "total_tokens": 120914
       }
     }
   },
@@ -979,143 +815,133 @@
     },
     "stopped": false
   },
-  "run_id": "889efc5c5c5b459f99f2484747c412ff",
+  "run_id": "2d71e863296c4062a826f99b5cce90e2",
   "checkpoint": {
-    "last_completed_station": "approver",
-    "elapsed_ms": 1379728.151,
+    "last_completed_station": "reviewer-security",
+    "elapsed_ms": 1041767.834,
     "usage_so_far": {
-      "input_tokens": 3550789,
-      "output_tokens": 78756,
-      "cached_input_tokens": 3232474,
-      "cache_creation_input_tokens": 318147,
+      "input_tokens": 2758487,
+      "output_tokens": 38767,
+      "cached_input_tokens": 2527084,
+      "cache_creation_input_tokens": 231287,
       "reasoning_tokens": 0,
-      "total_tokens": 3629545,
-      "measured_calls": 9,
+      "total_tokens": 2797254,
+      "measured_calls": 6,
       "unmeasured_calls": 0,
-      "calls": 9,
+      "calls": 6,
       "retries": 0,
       "complete": true,
       "by_station": {
         "intake": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 97207
+          "total_tokens": 43343
         },
         "spec-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 680100
+          "total_tokens": 407196
         },
         "test-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 805789
+          "total_tokens": 259191
         },
         "builder": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 745403
+          "total_tokens": 1580862
         },
         "reviewer-spec": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 222257
+          "total_tokens": 385748
         },
         "reviewer-security": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 152776
-        },
-        "reviewer-tests": {
-          "calls": 1,
-          "measured_calls": 1,
-          "total_tokens": 624345
-        },
-        "reviewer-architecture": {
-          "calls": 1,
-          "measured_calls": 1,
-          "total_tokens": 192624
-        },
-        "reviewer-design": {
-          "calls": 1,
-          "measured_calls": 1,
-          "total_tokens": 109044
+          "total_tokens": 120914
         }
       },
       "by_model": {
         "claude-opus-5-5": {
-          "calls": 9,
-          "measured_calls": 9,
-          "total_tokens": 3629545
+          "calls": 5,
+          "measured_calls": 5,
+          "total_tokens": 2676340
+        },
+        "unreported": {
+          "calls": 1,
+          "measured_calls": 1,
+          "total_tokens": 120914
         }
       }
     }
   },
-  "exit_status": "owner_ruling_needed",
-  "termination_reason": "approver verdict changes_requested; owner ruling needed, no loopback made: reviewer-tests asks: S20 requires the full suite to pass, but 7 tests in test_autonomous_line, test_governed_delivery and test_token_efficiency also fail at base 13244db, and this order forbids editing existing tests or code outside the write set. Options: (a) accept this order with the 7 named as pre-existing and open a separate order to fix them; (b) widen this order's write set so those failures can be fixed here; (c) hold the order until a separate fix lands on main and this branch is rebased.; reviewer-architecture asks: Decision 0001 (accepted) says every station is defined once in stations/ with a manifest and prompt file. This order puts the finding-refuter in anvil/stations.py as a built-in station outside StationRegistry, and its spec says no new decision record. stations/ and brain/decisions/ are outside the write set, and tests/test_anvil.py (protected) pins the registry at 27. Options: (a) accept the deviation and have the owner add a decision record (for example 0020: approver-internal stations may be built in and kept out of the registry), in this branch by widening the write set to brain/decisions/, or in a separate change; (b) accept it now and require the runner-wiring follow-up order to move the refuter into stations/finding-refuter/ with a registry filter for non-pipeline stations, updating the count test under that order; (c) hold this order until the write set is widened so the refuter can live in stations/ now.",
+  "exit_status": "runtime_refused",
+  "termination_reason": "the model runtime refused station reviewer-security: insufficient billing balance (HTTP 402); no later station was called",
   "budgets": {
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 24872,
-        "measured_tokens": 24872,
+        "consumed": 25922,
+        "measured_tokens": 25922,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 129773,
-        "measured_tokens": 129773,
+        "consumed": 90527,
+        "measured_tokens": 90527,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 141716,
-        "measured_tokens": 141716,
+        "consumed": 65499,
+        "measured_tokens": 65499,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 138129,
-        "measured_tokens": 138129,
+        "consumed": 230547,
+        "measured_tokens": 230547,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-spec": {
         "partition": 120000,
-        "consumed": 67703,
-        "measured_tokens": 67703,
+        "consumed": 75551,
+        "measured_tokens": 75551,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-security": {
         "partition": 120000,
-        "consumed": 39255,
-        "measured_tokens": 39255,
+        "consumed": 34832,
+        "measured_tokens": 34832,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "reviewer-tests": {
         "partition": 120000,
-        "consumed": 105720,
-        "measured_tokens": 105720,
-        "calls": 1,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
         "unmeasured_calls": 0
       },
       "reviewer-architecture": {
         "partition": 120000,
-        "consumed": 46488,
-        "measured_tokens": 46488,
-        "calls": 1,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
         "unmeasured_calls": 0
       },
       "reviewer-design": {
         "partition": 120000,
-        "consumed": 26663,
-        "measured_tokens": 26663,
-        "calls": 1,
+        "consumed": 0,
+        "measured_tokens": 0,
+        "calls": 0,
         "unmeasured_calls": 0
       },
       "reviewer-ux": {
@@ -1163,18 +989,7 @@
       "passed": true,
       "gaps": [],
       "gate_verdict": "pass",
-      "evaluated_at": "2026-12-17T23:59:30.880789+00:00"
+      "evaluated_at": "2026-12-19T16:04:56.896390+00:00"
     }
-  ],
-  "owner_rulings": [
-    {
-      "station": "reviewer-tests",
-      "question": "S20 requires the full suite to pass, but 7 tests in test_autonomous_line, test_governed_delivery and test_token_efficiency also fail at base 13244db, and this order forbids editing existing tests or code outside the write set. Options: (a) accept this order with the 7 named as pre-existing and open a separate order to fix them; (b) widen this order's write set so those failures can be fixed here; (c) hold the order until a separate fix lands on main and this branch is rebased."
-    },
-    {
-      "station": "reviewer-architecture",
-      "question": "Decision 0001 (accepted) says every station is defined once in stations/ with a manifest and prompt file. This order puts the finding-refuter in anvil/stations.py as a built-in station outside StationRegistry, and its spec says no new decision record. stations/ and brain/decisions/ are outside the write set, and tests/test_anvil.py (protected) pins the registry at 27. Options: (a) accept the deviation and have the owner add a decision record (for example 0020: approver-internal stations may be built in and kept out of the registry), in this branch by widening the write set to brain/decisions/, or in a separate change; (b) accept it now and require the runner-wiring follow-up order to move the refuter into stations/finding-refuter/ with a registry filter for non-pipeline stations, updating the count test under that order; (c) hold this order until the write set is widened so the refuter can live in stations/ now."
-    }
-  ],
-  "next_human_action": "Answer the owner ruling questions listed in this report, then refile or amend the work order and run the line again."
+  ]
 }

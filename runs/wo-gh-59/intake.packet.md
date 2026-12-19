@@ -93,6 +93,12 @@ Promoted practices that resolved for this station. Follow each rule.
 
 Write set for this order: `.openspec/specs/finding-refutation/spec.md`, `anvil/approver.py` (refutation step and verdict math), `anvil/stations.py` (refuter station wiring), `anvil/quality.py` (reviewer noise accounting), `tests/test_finding_refutation.py`, plus `work_orders/wo-gh-59.json`. No other protected paths.
 
+## Owner ruling, 2026-12-19 (answers the approver's owner_ruling_needed)
+
+(i) Option (a). The 7 failing tests named by reviewer-tests (in test_autonomous_line, test_governed_delivery and test_token_efficiency) also fail at base 13244db and are accepted as pre-existing for this order; S20 is judged against the base. A separate order, filed the same day, owns fixing them; do not widen this order's write set to chase them.
+
+(ii) Option (b). The built-in finding-refuter in `anvil/stations.py` is accepted for this order. A follow-up order, filed the same day, owns moving it into `stations/finding-refuter/` with manifest, prompt and registry wiring per decision 0001, including the registry count test under that order's write set.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/59
 - risk_hints: 
 - status: new

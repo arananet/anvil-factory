@@ -101,7 +101,7 @@ _CITATION = re.compile(
     r"(?P<path>[A-Za-z0-9_./-]*\.[A-Za-z0-9][A-Za-z0-9_./-]*)"
     r":(?P<start>[0-9]+)(?:-(?P<end>[0-9]+))?(?![0-9A-Za-z_:])"
 )
-_HUNK = re.compile(r"^@@ -[0-9]+(?:,[0-9]+)? \+(?P<start>[0-9]+)(?:,[0-9]+)? @@")
+_HUNK = re.compile(r"^@@ -(?P<old>[0-9]+)(?:,(?P<old_count>[0-9]+))? \+(?P<new>[0-9]+)(?:,(?P<new_count>[0-9]+))? @@")
 
 
 def extract_citations(text):
@@ -119,40 +119,58 @@ def extract_citations(text):
     return found
 
 
-def changed_lines(diff_text):
-    """Map each new-side path in a unified diff to its added line numbers (R2.2)."""
-    changed = {}
+def _diff_path(header):
+    """The repo path in a "--- a/<path>" or "+++ b/<path>" header, or None for /dev/null."""
+    target = header[4:].split("\t", 1)[0].strip()
+    if target == "/dev/null":
+        return None
+    return target[2:] if target.startswith(("a/", "b/")) else target
+
+
+def diff_lines(diff_text):
+    """Map each path in a unified diff to the line numbers its hunks span (R2.2).
+
+    Both sides count: every hunk "@@ -a,b +c,d @@" adds old-side lines a to
+    a+b-1 and new-side lines c to c+d-1, so a citation of removed code is
+    inside the diff. A deleted file ("+++ /dev/null") takes the path of its
+    "--- a/" header. Hunk bodies are skipped by their counts, so a removed
+    line that starts with "--" is never read as a file header.
+    """
+    spans = {}
+    old_path = None
     current = None
-    line_no = None
+    old_left = new_left = 0
     for line in (diff_text or "").splitlines():
-        if line.startswith("+++ "):
-            target = line[4:].split("\t", 1)[0].strip()
-            if target == "/dev/null":
-                current = None
-            else:
-                current = target[2:] if target.startswith("b/") else target
-                changed.setdefault(current, set())
-            line_no = None
+        if old_left > 0 or new_left > 0:
+            if line.startswith("\\"):  # "\ No newline at end of file"
+                continue
+            if line.startswith((" ", "-", "+")):
+                old_left -= line[0] in " -"
+                new_left -= line[0] in " +"
+                continue
+            old_left = new_left = 0  # the hunk ended early; read this line as a header
+        if line.startswith("--- "):
+            old_path = _diff_path(line)
             continue
-        if line.startswith("--- ") and line_no is None:
+        if line.startswith("+++ "):
+            current = _diff_path(line) or old_path
+            old_path = None
+            if current is not None:
+                spans.setdefault(current, set())
             continue
         hunk = _HUNK.match(line)
-        if hunk:
-            line_no = int(hunk.group("start"))
-            continue
-        if current is None or line_no is None:
-            continue
-        if line.startswith("+"):
-            changed[current].add(line_no)
-            line_no += 1
-        elif line.startswith(" "):
-            line_no += 1
-    return changed
+        if hunk and current is not None:
+            old_start, old_count = int(hunk.group("old")), int(hunk.group("old_count") or 1)
+            new_start, new_count = int(hunk.group("new")), int(hunk.group("new_count") or 1)
+            spans[current].update(range(old_start, old_start + old_count))
+            spans[current].update(range(new_start, new_start + new_count))
+            old_left, new_left = old_count, new_count
+    return spans
 
 
-def _on_changed_line(citation, changed):
+def _on_diff_line(citation, spans):
     path, start, end = citation
-    lines = changed.get(path)
+    lines = spans.get(path)
     return bool(lines) and any(n in lines for n in range(start, end + 1))
 
 
@@ -175,12 +193,27 @@ def _checked_answer(reply):
     return classification, reason.strip()
 
 
+# R1.7: a refuter_failed reason keeps the exception type and a bounded slice of
+# its message, so an executor error can never copy a packet, a long model
+# output or a secret-bearing traceback into a committed run artifact.
+# The type name is capped too, so even "pre_existing: refuter_failed: ..." stays
+# within 300 characters (14 + 16 + 60 + 2 + 200).
+FAILURE_MESSAGE_LIMIT = 200
+FAILURE_TYPE_LIMIT = 60
+
+
+def _failure_detail(exc):
+    name = type(exc).__name__[:FAILURE_TYPE_LIMIT]
+    message = " ".join(str(exc).split())[:FAILURE_MESSAGE_LIMIT]
+    return f"{name}: {message}" if message else name
+
+
 def _classify(refuter, request, pre_existing):
     """Call the refuter once and apply the fail-closed rules of R1.6 and R3.2."""
     try:
         classification, reason = _checked_answer(refuter(request))
     except Exception as exc:  # any refuter failure is handled by the rules below, never ignored
-        detail = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
+        detail = _failure_detail(exc)
         if pre_existing:
             return "refuted", f"pre_existing: refuter_failed: {detail}"
         return "confirmed", f"refuter_failed: {detail}"
@@ -213,8 +246,8 @@ def refute_findings(reviews, run_diff, refuter, spec_text=None, attempt=1, previ
     make_refuter in anvil/stations.py builds one. Returns the refutation
     records keyed by station id. Reviews are read, never changed.
     """
-    run_changed = changed_lines(run_diff)
-    attempt_changed = changed_lines(attempt_diff) if previous else {}
+    run_spans = diff_lines(run_diff)
+    attempt_spans = diff_lines(attempt_diff) if previous else {}
     earlier = _previous_results(previous)
     records = {}
     for review in reviews:
@@ -224,9 +257,9 @@ def refute_findings(reviews, run_diff, refuter, spec_text=None, attempt=1, previ
         results = []
         for finding in findings:
             citations = extract_citations(finding)
-            pre_existing = bool(citations) and not any(_on_changed_line(c, run_changed) for c in citations)
+            pre_existing = bool(citations) and not any(_on_diff_line(c, run_spans) for c in citations)
             reuse = earlier.get((station, finding))
-            if reuse and citations and not any(c[0] in attempt_changed for c in citations):
+            if reuse and citations and not any(c[0] in attempt_spans for c in citations):
                 result, origin = reuse
                 results.append({**result, "reused_from_attempt": origin})
                 continue
