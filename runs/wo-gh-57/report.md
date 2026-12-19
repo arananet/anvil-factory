@@ -9,13 +9,13 @@ Status: new
 
 Outcome: accepted
 
-Risk: high
+Risk: medium
 
-Surfaces: content, data, deploy
+Surfaces: data, deploy, content
 
 ## Routing
 
-**Decision**: High risk: full panel at policy models, no reduction applied
+**Decision**: Medium risk: full panel at policy models
 
 **Selected reviewers** (5):
 - reviewer-spec (model: review-balanced)

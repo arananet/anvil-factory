@@ -20,6 +20,9 @@ Scenario map:
   S13 test_waived_project_runs_no_command_and_says_so_s13
   S14 test_builder_cannot_weaken_the_surface_mid_run_s14
   S15 test_init_project_writes_scaffold_waiver_s15, test_new_project_writes_scaffold_waiver_s15
+  S16 test_factory_root_config_is_never_stopped_at_intake_s16,
+      test_factory_root_carries_the_owner_waiver_and_nothing_else_changed_s16
+      (the second is order-scoped: it runs only when ANVIL_WORK_ORDER_ID is wo-gh-57)
 
 Interface these tests pin (the spec names the behaviour, not the names):
   anvil.config.parse_verification_surface(config) -> dict
@@ -38,7 +41,7 @@ Interface these tests pin (the spec names the behaviour, not the names):
       {"status", "base_ref", "reason"/"approved_by" (waived),
        "attempts": [<run_verification_step result>, ...] (declared)}
 """
-import contextlib, io, json, subprocess, sys, tempfile, time, unittest
+import contextlib, io, json, os, subprocess, sys, tempfile, time, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -494,6 +497,63 @@ class TestScaffoldDeclares(unittest.TestCase):
         bp = get_blueprint(ROOT / "blueprints", "python-service")
         with tempfile.TemporaryDirectory() as tmp:
             self._assert_scaffold_waiver(new_project(Path(tmp) / "green", "Green", bp, idea="Track habits"))
+
+
+# ---------------------------------------------------------------- R12
+
+FACTORY_WAIVER_SIGNER = "owner (wo-gh-57 amendment 2, 2026-12-19)"
+
+
+class TestFactoryDeclares(unittest.TestCase):
+    def _factory_surface(self):
+        from anvil.config import load_anvil_config
+        return parse(load_anvil_config(ROOT / "anvil.yaml"))
+
+    def test_factory_root_config_is_never_stopped_at_intake_s16(self):
+        """S16 (R12, R5): the factory root anvil.yaml reads as declared or waived, so R5
+        never stops an executed run on this repository. Durable: a later verify block
+        that replaces the waiver keeps this test green."""
+        result = self._factory_surface()
+        self.assertIn(result["status"], ("declared", "waived"), result.get("reason"))
+        if result["status"] == "waived":
+            self.assertTrue(result["verify_waiver"]["reason"].strip())
+            self.assertTrue(result["verify_waiver"]["approved_by"].strip())
+
+    def test_factory_root_carries_the_owner_waiver_and_nothing_else_changed_s16(self):
+        """S16 (R12): in the wo-gh-57 run, the factory root anvil.yaml is waived, signed by
+        the owner's amendment 2, and against the run's base only the verify_waiver key is
+        added; every other top level key keeps its base value."""
+        if os.environ.get("ANVIL_WORK_ORDER_ID") != "wo-gh-57":
+            self.skipTest("tree evidence of wo-gh-57 is asserted only in that order's run")
+        result = self._factory_surface()
+        self.assertEqual(result["status"], "waived", result.get("reason"))
+        self.assertEqual(result["verify_waiver"]["approved_by"], FACTORY_WAIVER_SIGNER)
+        self.assertTrue(result["verify_waiver"]["reason"].strip())
+
+        def git(*args):
+            return subprocess.run(["git", *args], cwd=str(ROOT), capture_output=True, text=True, timeout=30)
+
+        try:
+            base = ""
+            for main_ref in ("origin/main", "main"):
+                found = git("merge-base", "HEAD", main_ref)
+                if found.returncode == 0 and found.stdout.strip():
+                    base = found.stdout.strip()
+                    break
+            if not base:
+                self.skipTest("no factory main ref in this checkout")
+            shown = git("show", base + ":anvil.yaml")
+        except (OSError, subprocess.TimeoutExpired):
+            self.skipTest("git is not available")
+        self.assertEqual(shown.returncode, 0, shown.stderr)
+        before = json.loads(shown.stdout)
+        after = json.loads((ROOT / "anvil.yaml").read_text(encoding="utf-8"))
+        self.assertNotIn("verify_waiver", before)
+        self.assertNotIn("verify", after, "R12 adds a waiver, not a verify block")
+        self.assertEqual(sorted(set(after) - set(before)), ["verify_waiver"])
+        self.assertEqual(sorted(set(before) - set(after)), [])
+        for key in before:
+            self.assertEqual(after[key], before[key], "top level key changed: " + key)
 
 
 if __name__ == "__main__":

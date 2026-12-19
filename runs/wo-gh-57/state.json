@@ -1,6 +1,6 @@
 {
   "schema": "anvil/run-state@1",
-  "run_id": "04103a31f0aa4bf5a41a93f1fa730be9",
+  "run_id": "8d327de867be42d8882d83c705ac000a",
   "work_order_id": "wo-gh-57",
   "project": "anvil-factory",
   "pipeline": "sdlc-default",
@@ -8,8 +8,8 @@
   "current_station": null,
   "verdict": "gate_failed",
   "loopbacks": 1,
-  "started_at": "2026-12-17T23:42:53.997953+00:00",
-  "updated_at": "2026-12-18T00:04:17.105685+00:00",
+  "started_at": "2026-12-19T15:51:12.589604+00:00",
+  "updated_at": "2026-12-19T16:03:38.374757+00:00",
   "stations": [
     "intake",
     "spec-writer",
@@ -31,22 +31,22 @@
     {
       "station": "intake",
       "status": "executed",
-      "total_tokens": 86691
+      "total_tokens": 121575
     },
     {
       "station": "spec-writer",
       "status": "executed",
-      "total_tokens": 850237
+      "total_tokens": 355405
     },
     {
       "station": "test-writer",
       "status": "executed",
-      "total_tokens": 1587484
+      "total_tokens": 339863
     },
     {
       "station": "builder",
       "status": "executed",
-      "total_tokens": 1325987
+      "total_tokens": 294180
     },
     {
       "station": "checks-gate",
@@ -62,7 +62,7 @@
       "station": "builder",
       "status": "executed",
       "attempt": 2,
-      "total_tokens": 581036
+      "total_tokens": 238834
     },
     {
       "station": "reviewer-spec",
@@ -117,17 +117,17 @@
   ],
   "token_usage": {
     "calls": 5,
-    "total_tokens": 4431435,
+    "total_tokens": 1349857,
     "measured_calls": 5,
     "unmeasured_calls": 0,
-    "budget_tokens": 718489
+    "budget_tokens": 276744
   },
   "cost": null,
   "export_errors": [],
   "human_required": true,
   "deployment_status": null,
   "exit_status": "no_progress",
-  "runtime_cost_estimate_usd": 3.304216,
+  "runtime_cost_estimate_usd": 1.377492,
   "sinks": [
     {
       "type": "github-issue",

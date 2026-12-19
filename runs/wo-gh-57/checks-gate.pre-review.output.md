@@ -11,10 +11,10 @@ ng_surface_lets_reviewers_run_s7 (test_verification_surface.TestVerificationOnTh
 S7: on an executed run a passing surface is recorded and the reviewers run
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 416, in test_passing_surface_lets_reviewers_run_s7
+  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 419, in test_passing_surface_lets_reviewers_run_s7
     record = surface_record(p.report("wo-vs-s7"))
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 406, in surface_record
+  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 409, in surface_record
     raise AssertionError("report.json has no verification_surface record")
 AssertionError: report.json has no verification_surface record
 
@@ -23,15 +23,15 @@ FAIL: test_waived_project_runs_no_command_and_says_so_s13 (test_verification_sur
 S13: a waived project runs no verify command, reaches reviewers, reports the waiver
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 451, in test_waived_project_runs_no_command_and_says_so_s13
+  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 454, in test_waived_project_runs_no_command_and_says_so_s13
     record = surface_record(p.report("wo-vs-s13"))
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 406, in surface_record
+  File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 409, in surface_record
     raise AssertionError("report.json has no verification_surface record")
 AssertionError: report.json has no verification_surface record
 
 ----------------------------------------------------------------------
-Ran 909 tests in 95.276s
+Ran 911 tests in 94.549s
 
 FAILED (failures=6, errors=1, skipped=17)
 

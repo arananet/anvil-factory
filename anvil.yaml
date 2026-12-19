@@ -1,5 +1,9 @@
 {
   "version": 1,
+  "verify_waiver": {
+    "reason": "The factory's verification is its unittest suite (python -m unittest discover -s tests -p 'test_*.py'), which the checks gate already runs on every order. A verify block replaces this waiver once a result-writing verify script that honours ANVIL_VERIFY_BITE exists.",
+    "approved_by": "owner (wo-gh-57 amendment 2, 2026-12-19)"
+  },
   "efficiency": {
     "max_packet_tokens": 48000,
     "max_runtime_turns": 100,

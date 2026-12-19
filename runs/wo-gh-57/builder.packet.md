@@ -320,6 +320,10 @@ The review will proceed under the charter floor alone.
 
 Write set for this order: `.openspec/specs/verification-surface/spec.md`, `anvil/config.py` (verify block parsing), `anvil/pipeline.py` and `anvil/line.py` (intake enforcement), `anvil/quality.py` (determinism double-run and bite test), `templates/` and `anvil/scaffold.py` (new scaffolds declare verify or waiver), `tests/test_verification_surface.py`, plus `work_orders/wo-gh-57.json`. No other protected paths.
 
+## Owner amendment 2, 2026-12-19 (write set extended; refire approved)
+
+The write set for this order additionally includes the factory root `anvil.yaml`, so the line can declare the factory's own `verify` block or waiver there, as this order's R5 enforcement requires once it lands. All other write-set entries from the 2026-12-17 amendment stand unchanged. No other protected paths.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/57
 - risk_hints: 
 - status: new
@@ -364,10 +368,10 @@ Reason: Gate checks failed; completeness: checks gate verdict for attempt 1 is f
   S7: on an executed run a passing surface is recorded and the reviewers run
   ----------------------------------------------------------------------
   Traceback (most recent call last):
-    File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 416, in test_passing_surface_lets_reviewers_run_s7
+    File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 419, in test_passing_surface_lets_reviewers_run_s7
       record = surface_record(p.report("wo-vs-s7"))
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-    File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 406, in surface_record
+    File "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py", line 409, in surface_record
       raise AssertionError("report.json has no verification_surface record")
   AssertionError: report.json has no verification_surface record
   

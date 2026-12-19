@@ -8,7 +8,7 @@
       "station": "intake",
       "status": "executed",
       "detail": "Executed by command; outcome: accepted",
-      "duration_ms": 18871.131,
+      "duration_ms": 19926.86,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/intake.output.md"
@@ -19,16 +19,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 1639,
+      "measured_tokens": 1749,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 85199,
-        "output_tokens": 1492,
-        "cached_input_tokens": 75732,
-        "cache_creation_input_tokens": 9459,
+        "input_tokens": 119947,
+        "output_tokens": 1628,
+        "cached_input_tokens": 105528,
+        "cache_creation_input_tokens": 14409,
         "reasoning_tokens": 0,
-        "total_tokens": 86691,
+        "total_tokens": 121575,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -41,18 +41,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 18802.659,
+          "duration_ms": 19851.417,
           "usage": {
-            "input_tokens": 85199,
-            "output_tokens": 1492,
-            "cached_input_tokens": 75732,
-            "cache_creation_input_tokens": 9459,
+            "input_tokens": 119947,
+            "output_tokens": 1628,
+            "cached_input_tokens": 105528,
+            "cache_creation_input_tokens": 14409,
             "reasoning_tokens": 0,
-            "total_tokens": 86691,
+            "total_tokens": 121575,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.0923134,
-          "turns": 4,
+          "runtime_cost_estimate_usd": 0.1257506,
+          "turns": 5,
           "usage_complete": true
         }
       ],
@@ -62,7 +62,7 @@
       "station": "spec-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/spec-writer.output.md",
-      "duration_ms": 188145.778,
+      "duration_ms": 62941.981,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/spec-writer.output.md"
@@ -73,16 +73,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2919,
+      "measured_tokens": 3029,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 831983,
-        "output_tokens": 18254,
-        "cached_input_tokens": 780015,
-        "cache_creation_input_tokens": 51930,
+        "input_tokens": 349182,
+        "output_tokens": 6223,
+        "cached_input_tokens": 318977,
+        "cache_creation_input_tokens": 30185,
         "reasoning_tokens": 0,
-        "total_tokens": 850237,
+        "total_tokens": 355405,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -95,18 +95,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 188088.604,
+          "duration_ms": 62884.692,
           "usage": {
-            "input_tokens": 831983,
-            "output_tokens": 18254,
-            "cached_input_tokens": 780015,
-            "cache_creation_input_tokens": 51930,
+            "input_tokens": 349182,
+            "output_tokens": 6223,
+            "cached_input_tokens": 318977,
+            "cache_creation_input_tokens": 30185,
             "reasoning_tokens": 0,
-            "total_tokens": 850237,
+            "total_tokens": 355405,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.7808849999999999,
-          "turns": 20,
+          "runtime_cost_estimate_usd": 0.3392604,
+          "turns": 10,
           "usage_complete": true
         }
       ],
@@ -116,7 +116,7 @@
       "station": "test-writer",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/test-writer.output.md",
-      "duration_ms": 464592.29,
+      "duration_ms": 172659.201,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/test-writer.output.md"
@@ -127,16 +127,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 2053,
+      "measured_tokens": 2163,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 1564957,
-        "output_tokens": 22527,
-        "cached_input_tokens": 1490425,
-        "cache_creation_input_tokens": 74480,
+        "input_tokens": 333848,
+        "output_tokens": 6015,
+        "cached_input_tokens": 300546,
+        "cache_creation_input_tokens": 33284,
         "reasoning_tokens": 0,
-        "total_tokens": 1587484,
+        "total_tokens": 339863,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -149,18 +149,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 464468.539,
+          "duration_ms": 172535.892,
           "usage": {
-            "input_tokens": 1564957,
-            "output_tokens": 22527,
-            "cached_input_tokens": 1490425,
-            "cache_creation_input_tokens": 74480,
+            "input_tokens": 333848,
+            "output_tokens": 6015,
+            "cached_input_tokens": 300546,
+            "cache_creation_input_tokens": 33284,
             "reasoning_tokens": 0,
-            "total_tokens": 1587484,
+            "total_tokens": 339863,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 1.121233,
-          "turns": 27,
+          "runtime_cost_estimate_usd": 0.34690119999999997,
+          "turns": 9,
           "usage_complete": true
         }
       ],
@@ -179,7 +179,7 @@
       "station": "builder",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md",
-      "duration_ms": 246735.104,
+      "duration_ms": 146894.457,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md"
@@ -190,16 +190,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 5437,
+      "measured_tokens": 5547,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 1311573,
-        "output_tokens": 14414,
-        "cached_input_tokens": 1249382,
-        "cache_creation_input_tokens": 62147,
+        "input_tokens": 288965,
+        "output_tokens": 5215,
+        "cached_input_tokens": 258926,
+        "cache_creation_input_tokens": 30023,
         "reasoning_tokens": 0,
-        "total_tokens": 1325987,
+        "total_tokens": 294180,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -212,18 +212,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 246585.938,
+          "duration_ms": 146743.475,
           "usage": {
-            "input_tokens": 1311573,
-            "output_tokens": 14414,
-            "cached_input_tokens": 1249382,
-            "cache_creation_input_tokens": 62147,
+            "input_tokens": 288965,
+            "output_tokens": 5215,
+            "cached_input_tokens": 258926,
+            "cache_creation_input_tokens": 30023,
             "reasoning_tokens": 0,
-            "total_tokens": 1325987,
+            "total_tokens": 294180,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.8490674,
-          "turns": 23,
+          "runtime_cost_estimate_usd": 0.3062642,
+          "turns": 10,
           "usage_complete": true
         }
       ],
@@ -233,7 +233,7 @@
       "station": "checks-gate",
       "status": "failed",
       "detail": "Gate failed: 1 checks, protected paths: pass",
-      "duration_ms": 95474.333,
+      "duration_ms": 94748.523,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/checks-gate.pre-review.output.md"
@@ -299,7 +299,7 @@
       "station": "builder",
       "status": "executed",
       "detail": "Executed by command; output written to /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md",
-      "duration_ms": 169561.624,
+      "duration_ms": 145411.24,
       "cost": null,
       "artifacts": [
         "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md"
@@ -310,16 +310,16 @@
         "kind": "command",
         "detail": "python3"
       },
-      "measured_tokens": 6012,
+      "measured_tokens": 6122,
       "budget": 48000,
       "budget_action": "sent",
       "usage": {
-        "input_tokens": 574417,
-        "output_tokens": 6619,
-        "cached_input_tokens": 529942,
-        "cache_creation_input_tokens": 44449,
+        "input_tokens": 234478,
+        "output_tokens": 4356,
+        "cached_input_tokens": 208371,
+        "cache_creation_input_tokens": 26093,
         "reasoning_tokens": 0,
-        "total_tokens": 581036,
+        "total_tokens": 238834,
         "input_tokens_includes_cache": true
       },
       "cost_record": {
@@ -332,18 +332,18 @@
           "status": "succeeded",
           "runtime": "claude",
           "configured_model": "claude-opus-5-5",
-          "duration_ms": 169409.66,
+          "duration_ms": 145259.378,
           "usage": {
-            "input_tokens": 574417,
-            "output_tokens": 6619,
-            "cached_input_tokens": 529942,
-            "cache_creation_input_tokens": 44449,
+            "input_tokens": 234478,
+            "output_tokens": 4356,
+            "cached_input_tokens": 208371,
+            "cache_creation_input_tokens": 26093,
             "reasoning_tokens": 0,
-            "total_tokens": 581036,
+            "total_tokens": 238834,
             "input_tokens_includes_cache": true
           },
-          "runtime_cost_estimate_usd": 0.46071739999999994,
-          "turns": 14,
+          "runtime_cost_estimate_usd": 0.25931519999999997,
+          "turns": 7,
           "usage_complete": true
         }
       ],
@@ -354,7 +354,7 @@
         "reason": "Gate checks failed; completeness: checks gate verdict for attempt 1 is fail, not pass",
         "findings": [
           "completeness gap: checks gate verdict for attempt 1 is fail, not pass",
-          "# Checks Gate: pre-review\nBasis: builder_delta\nAttempt: 1\n\n# Check Commands\n## Command 1: python -m unittest discover -s tests -p 'test_*.py'\nExit code: 1\nOutput:\n```\nng_surface_lets_reviewers_run_s7 (test_verification_surface.TestVerificationOnTheLine.test_passing_surface_lets_reviewers_run_s7)\nS7: on an executed run a passing surface is recorded and the reviewers run\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 416, in test_passing_surface_lets_reviewers_run_s7\n    record = surface_record(p.report(\"wo-vs-s7\"))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 406, in surface_record\n    raise AssertionError(\"report.json has no verification_surface record\")\nAssertionError: report.json has no verification_surface record\n\n======================================================================\nFAIL: test_waived_project_runs_no_command_and_says_so_s13 (test_verification_surface.TestVerificationOnTheLine.test_waived_project_runs_no_command_and_says_so_s13)\nS13: a waived project runs no verify command, reaches reviewers, reports the waiver\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 451, in test_waived_project_runs_no_command_and_says_so_s13\n    record = surface_record(p.report(\"wo-vs-s13\"))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 406, in surface_record\n    raise AssertionError(\"report.json has no verification_surface record\")\nAssertionError: report.json has no verification_surface record\n\n----------------------------------------------------------------------\nRan 909 tests in 95.276s\n\nFAILED (failures=6, errors=1, skipped=17)\n\n```\n\n## Gate practices\n\nGate enforced practices this run resolved. The gate is accountable for them:\n\n- P-1: Traversal proof for platformer orders\n- P-2: Deterministic validation of builder reports with declared literals\n- P-3: Capture evidence must exist before design review\n"
+          "# Checks Gate: pre-review\nBasis: builder_delta\nAttempt: 1\n\n# Check Commands\n## Command 1: python -m unittest discover -s tests -p 'test_*.py'\nExit code: 1\nOutput:\n```\nng_surface_lets_reviewers_run_s7 (test_verification_surface.TestVerificationOnTheLine.test_passing_surface_lets_reviewers_run_s7)\nS7: on an executed run a passing surface is recorded and the reviewers run\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 419, in test_passing_surface_lets_reviewers_run_s7\n    record = surface_record(p.report(\"wo-vs-s7\"))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 409, in surface_record\n    raise AssertionError(\"report.json has no verification_surface record\")\nAssertionError: report.json has no verification_surface record\n\n======================================================================\nFAIL: test_waived_project_runs_no_command_and_says_so_s13 (test_verification_surface.TestVerificationOnTheLine.test_waived_project_runs_no_command_and_says_so_s13)\nS13: a waived project runs no verify command, reaches reviewers, reports the waiver\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 454, in test_waived_project_runs_no_command_and_says_so_s13\n    record = surface_record(p.report(\"wo-vs-s13\"))\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/tests/test_verification_surface.py\", line 409, in surface_record\n    raise AssertionError(\"report.json has no verification_surface record\")\nAssertionError: report.json has no verification_surface record\n\n----------------------------------------------------------------------\nRan 911 tests in 94.549s\n\nFAILED (failures=6, errors=1, skipped=17)\n\n```\n\n## Gate practices\n\nGate enforced practices this run resolved. The gate is accountable for them:\n\n- P-1: Traversal proof for platformer orders\n- P-2: Deterministic validation of builder reports with declared literals\n- P-3: Capture evidence must exist before design review\n"
         ]
       }
     },
@@ -495,7 +495,7 @@
     }
   },
   "warnings": [],
-  "astra_measured_tokens_total": 11449,
+  "astra_measured_tokens_total": 11669,
   "base_ref": "13244db35475b9a19dbd041bc69cf6487d806a45",
   "evidence": [
     {
@@ -534,7 +534,7 @@
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 18532,
+        "consumed": 26600,
         "amount": null,
         "priced": false,
         "source": null,
@@ -542,7 +542,7 @@
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 148224,
+        "consumed": 68326,
         "amount": null,
         "priced": false,
         "source": null,
@@ -550,7 +550,7 @@
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 246101,
+        "consumed": 69372,
         "amount": null,
         "priced": false,
         "source": null,
@@ -558,7 +558,7 @@
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 305631,
+        "consumed": 112447,
         "amount": null,
         "priced": false,
         "source": null,
@@ -741,12 +741,12 @@
     }
   },
   "token_usage": {
-    "input_tokens": 4368129,
-    "output_tokens": 63306,
-    "cached_input_tokens": 4125496,
-    "cache_creation_input_tokens": 242465,
+    "input_tokens": 1326420,
+    "output_tokens": 23437,
+    "cached_input_tokens": 1192348,
+    "cache_creation_input_tokens": 133994,
     "reasoning_tokens": 0,
-    "total_tokens": 4431435,
+    "total_tokens": 1349857,
     "measured_calls": 5,
     "unmeasured_calls": 0,
     "calls": 5,
@@ -756,29 +756,29 @@
       "intake": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 86691
+        "total_tokens": 121575
       },
       "spec-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 850237
+        "total_tokens": 355405
       },
       "test-writer": {
         "calls": 1,
         "measured_calls": 1,
-        "total_tokens": 1587484
+        "total_tokens": 339863
       },
       "builder": {
         "calls": 2,
         "measured_calls": 2,
-        "total_tokens": 1907023
+        "total_tokens": 533014
       }
     },
     "by_model": {
       "claude-opus-5-5": {
         "calls": 5,
         "measured_calls": 5,
-        "total_tokens": 4431435
+        "total_tokens": 1349857
       }
     }
   },
@@ -811,17 +811,17 @@
     },
     "stopped": false
   },
-  "run_id": "04103a31f0aa4bf5a41a93f1fa730be9",
+  "run_id": "8d327de867be42d8882d83c705ac000a",
   "checkpoint": {
     "last_completed_station": "builder",
-    "elapsed_ms": 1280277.471,
+    "elapsed_ms": 744651.657,
     "usage_so_far": {
-      "input_tokens": 4368129,
-      "output_tokens": 63306,
-      "cached_input_tokens": 4125496,
-      "cache_creation_input_tokens": 242465,
+      "input_tokens": 1326420,
+      "output_tokens": 23437,
+      "cached_input_tokens": 1192348,
+      "cache_creation_input_tokens": 133994,
       "reasoning_tokens": 0,
-      "total_tokens": 4431435,
+      "total_tokens": 1349857,
       "measured_calls": 5,
       "unmeasured_calls": 0,
       "calls": 5,
@@ -831,29 +831,29 @@
         "intake": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 86691
+          "total_tokens": 121575
         },
         "spec-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 850237
+          "total_tokens": 355405
         },
         "test-writer": {
           "calls": 1,
           "measured_calls": 1,
-          "total_tokens": 1587484
+          "total_tokens": 339863
         },
         "builder": {
           "calls": 2,
           "measured_calls": 2,
-          "total_tokens": 1907023
+          "total_tokens": 533014
         }
       },
       "by_model": {
         "claude-opus-5-5": {
           "calls": 5,
           "measured_calls": 5,
-          "total_tokens": 4431435
+          "total_tokens": 1349857
         }
       }
     }
@@ -864,29 +864,29 @@
     "stations": {
       "intake": {
         "partition": 100000,
-        "consumed": 18532,
-        "measured_tokens": 18532,
+        "consumed": 26600,
+        "measured_tokens": 26600,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "spec-writer": {
         "partition": 250000,
-        "consumed": 148224,
-        "measured_tokens": 148224,
+        "consumed": 68326,
+        "measured_tokens": 68326,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "test-writer": {
         "partition": 600000,
-        "consumed": 246101,
-        "measured_tokens": 246101,
+        "consumed": 69372,
+        "measured_tokens": 69372,
         "calls": 1,
         "unmeasured_calls": 0
       },
       "builder": {
         "partition": 1000000,
-        "consumed": 305631,
-        "measured_tokens": 305631,
+        "consumed": 112447,
+        "measured_tokens": 112447,
         "calls": 2,
         "unmeasured_calls": 0
       },
@@ -972,7 +972,7 @@
         "checks gate verdict for attempt 1 is fail, not pass"
       ],
       "gate_verdict": "fail",
-      "evaluated_at": "2026-12-18T00:01:21.671828+00:00"
+      "evaluated_at": "2026-12-19T16:01:08.843682+00:00"
     }
   ],
   "next_human_action": "Read the loopback the last builder attempt did not answer and decide whether the order is buildable as filed; amend the order or its guardrails before running the line again."

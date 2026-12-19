@@ -1,8 +1,8 @@
 ```json
 {
   "intake_outcome": {"outcome": "accepted"},
-  "risk": "high",
-  "surfaces": ["content", "data", "deploy"]
+  "risk": "medium",
+  "surfaces": ["data", "deploy", "content"]
 }
 ```
 {"model": "claude-opus-5-5"}

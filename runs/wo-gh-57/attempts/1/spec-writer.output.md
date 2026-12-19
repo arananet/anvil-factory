@@ -1,25 +1,26 @@
-I've written the spec to `.openspec/specs/verification-surface/spec.md` and set `spec_path` in `work_orders/wo-gh-57.json`. The build can't start yet: the parts of the spec that change what a run actually does need files the owner hasn't authorized.
+I've updated the spec for amendment 2, but **the order will fail the checks gate again if it's refired as it stands.** Amendment 2 added the factory's root `anvil.yaml` to the write set. It did not answer the earlier blocker that failed the gate on 2026-12-18: there is still nowhere in the write set to hook the new checks into a real run.
 
-**What I wrote (all new):**
-- **Requirements R1–R11:**
-  - R1–R4 define the `verify` block (`command`, `seed`, `budget_seconds`, `result`), the `verify_waiver` (`reason`, `approved_by`), one parser that returns `declared`, `waived`, `missing` or `invalid` with a named reason, and the result file format.
-  - R5–R6 stop an executed run at intake as `waiting_info` (exit 4) when the declaration is missing or invalid. The block is read from the base ref, so the builder can't weaken it mid-run.
-  - R7–R10 run the surface twice with the same seed and require identical results. A third run with `ANVIL_VERIFY_BITE=1` must report `fail`. Each invocation has its own time limit, and a failure sends the work back to the builder the same way a checks gate failure does. The run report gets a `verification_surface` record.
-  - R11 makes new scaffolds write a waiver signed `"scaffold"`.
-- **Scenarios S1–S15:** each names its requirements and uses concrete fixture values. They cover the unhappy paths too: malformed fields, both keys or neither, a stale result file, a wrong seed, bad JSON, an exceeded budget, a surface that always says pass, a surface that isn't deterministic, and a builder trying to swap in a waiver mid-run. S4 and S5 drive the real CLI entry.
-- Out of scope, the write set as filed and the required evidence are stated in the spec.
+**What changed in `.openspec/specs/verification-surface/spec.md`**
+- **New R12:** the factory's root `anvil.yaml` gets a waiver. It is signed `"owner (wo-gh-57 amendment 2, 2026-12-19)"` and says the factory's unit tests (already run by the checks gate) are its verification. No other key in that file changes. Without this, every run on this repository would stop at intake once R5 lands.
+- **New S16 (checks R12 and R5):** the root `anvil.yaml` reads as waived, and the git diff shows only the added waiver key.
+- **Other sections:** the out-of-scope list no longer excludes the factory's own `anvil.yaml`. The write set now includes it. The required tests now cover S1 to S16.
+- R1–R11 and S1–S15 are unchanged.
 
-**What the owner must decide before the build (also in the spec's "Open" section):**
-1. **Missing call sites.** The owner placed intake enforcement in `line.py` and `pipeline.py`, but nothing on the run path calls either before intake. The intake stop, the post-builder step and its loopback, and the report record all have to be wired from `anvil/runner.py`, and possibly `anvil/cli.py`. Neither file is in the write set. Without them, S4–S14 can't pass on a real run.
-2. **The factory's own `anvil.yaml`** has no `verify` block or waiver, and the file isn't in the write set. Once R5 lands, every executed run on this repo stops at intake.
-3. **Existing tests.** About 22 existing tests write their own `anvil.yaml`, and several run `anvil run --execute`. R5 would stop them with exit 4. Either those test changes go into the write set (P-15), or the owner picks a narrower trigger for R5.
-4. **Choices I made that the owner may overturn:**
-   - the bite protocol (`ANVIL_VERIFY_BITE=1` must produce `status: "fail"`);
-   - a `fail` on the first verify run gates the run like a checks gate failure;
-   - scaffolds write a waiver signed `"scaffold"`, not a stub `verify` block;
-   - the waiver has only `reason` and `approved_by`, with no expiry;
-   - `anvil resume` doesn't repeat the intake check;
-   - packet-only runs aren't stopped.
+**Resolved since the last run**
+- **The factory's own `anvil.yaml`:** covered by R12 and S16.
+- **Existing tests:** no changes needed. Only two test files run `--execute` and write their own `anvil.yaml`: `tests/test_autonomous_line.py` and `tests/test_governed_delivery.py`. Both create their project with `init_project`, so they get the scaffold waiver from R11 and won't be stopped. This only holds if the intake check sits in the command-line entry rather than inside `run_pipeline`.
 
-The earlier intake questions about the status projects (sentia, platform25, taskline) and about which station owns the bite test still have no recorded answer. In the spec, the status projects are out of scope and the bite test sits in the pre-review step.
+**What you need to decide before refiring**
+1. **Where the checks plug in.** The intake stop (R5), the verification step (R7–R9) and the report record (R10) need hooks in `anvil/runner.py`, and possibly `anvil/cli.py`. Neither file is in the write set. I checked the files that are: `pipeline.py` only parses pipeline files, and nothing in `runner.py` or `cli.py` calls `line.py` or `quality.py` at the right moments. That is why scenarios S4–S8, S13 and S14 failed. You can either:
+   - **(a)** add `anvil/runner.py` to the write set, limited to hook calls (I'd put the intake stop in `cli.py`, so add that too), or
+   - **(b)** drop R5–R10 and S4–S14 from this order and file them as a follow-up that includes `runner.py`.
+2. **Design choices you can overturn:**
+   - the factory gets a waiver signed in your name rather than a `verify` block; a block would need a result-writing script that is outside the write set
+   - the bite protocol (`ANVIL_VERIFY_BITE=1` must report `fail`)
+   - a failing verification step sends the work back to the builder, the same way a checks-gate failure does
+   - new scaffolds get a waiver signed `"scaffold"`
+   - the waiver has two fields, `reason` and `approved_by`
+   - `anvil resume` does not repeat the intake check
+
+I haven't run any tests or committed anything; the only file changed is the spec.
 {"model": "claude-opus-5-5"}

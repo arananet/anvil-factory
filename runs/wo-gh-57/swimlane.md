@@ -8,13 +8,13 @@ Routing: 5 reviewers (reduced panel, 1 routed out)
 
 | Station | Status | Duration ms | Artifacts | Cost |
 |---|---|---|---|---|
-| intake | executed | 18871.131 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/intake.output.md | null |
-| spec-writer | executed | 188145.778 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/spec-writer.output.md | null |
-| test-writer | executed | 464592.29 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/test-writer.output.md | null |
-| builder | executed | 246735.104 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md | null |
-| checks-gate | failed | 95474.333 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/checks-gate.pre-review.output.md | null |
+| intake | executed | 19926.86 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/intake.output.md | null |
+| spec-writer | executed | 62941.981 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/spec-writer.output.md | null |
+| test-writer | executed | 172659.201 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/test-writer.output.md | null |
+| builder | executed | 146894.457 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md | null |
+| checks-gate | failed | 94748.523 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/checks-gate.pre-review.output.md | null |
 | loopback | loopback | 0.0 | - | null |
-| builder | executed | 169561.624 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md | null |
+| builder | executed | 145411.24 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-57/runs/wo-gh-57/builder.output.md | null |
 | reviewer-spec | not_run | 0 | - | null |
 | reviewer-security | not_run | 0 | - | null |
 | reviewer-tests | not_run | 0 | - | null |

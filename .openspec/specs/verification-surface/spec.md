@@ -70,6 +70,13 @@ ANVIL asks for checks and evidence, but it has never asked that a project be bui
 ### Scaffolding (anvil/scaffold.py, templates/)
 - R11: Every project written by `init_project`, and by `new_project` through it, has an anvil.yaml that R3 reads as `declared` or `waived`, never as `missing`. A new scaffold has no runnable product yet, so it writes a waiver with `approved_by` set to `"scaffold"` and a `reason` stating that the project was scaffolded with no verification surface yet and that a `verify` block replaces the waiver when the first runnable build lands. The waiver text is defined once, as a constant in anvil/config.py, and both the scaffold and the tests read that constant.
 
+### The factory's own declaration (anvil.yaml at the factory root)
+- R12: The factory root anvil.yaml carries a `verify_waiver` that R3 reads as `waived`, with:
+  - `approved_by` set to `"owner (wo-gh-57 amendment 2, 2026-12-19)"`;
+  - `reason` stating that the factory's verification is its unittest suite, which the checks gate already runs, and that a `verify` block replaces the waiver once a result-writing verify script exists.
+
+  No other key in the factory anvil.yaml changes. With this waiver in place, R5 does not stop executed line runs on this repository. A verify block is not chosen here because it needs a script that writes the R4 result file and honours `ANVIL_VERIFY_BITE`, and no such script is in this order's write set.
+
 ## Scenarios
 
 ### Scenario: A valid verify block parses as declared
@@ -130,20 +137,24 @@ ANVIL asks for checks and evidence, but it has never asked that a project be bui
 ### Scenario: New scaffolds declare a waiver
 - S15 (R11): Given a fresh directory, when `init_project` runs, and separately when `new_project` runs with a catalog blueprint, then in both cases the R3 function reads the written anvil.yaml as `waived`, with `approved_by` `"scaffold"` and a `reason` equal to the anvil/config.py constant.
 
+### Scenario: The factory declares its own surface
+- S16 (R12, R5): Given the factory root anvil.yaml at the end of the build, when the R3 function reads it, then the status is `waived`, `approved_by` is `"owner (wo-gh-57 amendment 2, 2026-12-19)"` and `reason` is non-empty. `git diff <base> -- anvil.yaml` shows only the added `verify_waiver` key, and every other top-level key keeps its base value.
+
 ## Evidence the run must produce
-- tests/test_verification_surface.py, with one or more tests per scenario S1 to S15. Each test names its scenario id in its name or docstring.
+- tests/test_verification_surface.py, with one or more tests per scenario S1 to S16. Each test names its scenario id in its name or docstring.
 - S4 and S5 drive the CLI entry path, following the precedent of checks-gate loopback round 3.
 - The checks gate passes with the full existing suite green.
 
 ## Out of scope
-- Writing verify blocks for existing projects (project-reports/*, onboarded projects) or for the factory's own anvil.yaml.
+- Writing verify blocks or waivers for existing projects (project-reports/*, onboarded projects). The factory's own anvil.yaml is covered by R12 and is the only existing config this order touches.
 - Changing anvil/onboard.py or anvil/blueprints.py so that blueprints carry their own verify blocks.
 - Swimlane rendering of the verification step, and any change to reviewer packets.
 - What a project's bite fault is. The project chooses it, and ANVIL only requires that bite mode reports `fail`.
 - Protecting the project's verify script from builder edits beyond R6. The script is project code, and the reviewers judge it.
 
 ## Write set
-As filed in the owner amendment of 2026-12-17:
+As filed in the owner amendment of 2026-12-17, extended by owner amendment 2 of 2026-12-19:
+- anvil.yaml at the factory root (R12, only the added `verify_waiver` key)
 - .openspec/specs/verification-surface/spec.md
 - anvil/config.py (R1 to R4, R11 constant)
 - anvil/pipeline.py and anvil/line.py (R5)
@@ -155,12 +166,25 @@ As filed in the owner amendment of 2026-12-17:
 No existing test may be edited. No other protected path may change.
 
 ## Open: blocks the build until the owner decides
-1. **Call-site gap.** The order puts intake enforcement in anvil/line.py and anvil/pipeline.py. Today, though, the CLI run path calls neither at a point where it could stop a run before intake, because `load_pipeline` gets no project config. The intake short-circuit (R5), the post-builder verification step and its loopback (R7 to R9), and the `verification_surface` report record (R10) all have to be called from anvil/runner.py (where intake outcomes, the checks gate and report.json live), and R5 may also need anvil/cli.py. Neither file is in the write set. The logic can live in the listed files as pure functions, but without call sites S4 to S14 cannot pass on the real execution path. That is the failure checks-gate loopback round 3 already recorded. The owner must either add anvil/runner.py and anvil/cli.py (call sites only) to the write set, or say which existing call path should host them.
-2. **The factory's own anvil.yaml.** Once R5 lands, every executed line run on this repository stops at intake unless the root anvil.yaml declares `verify` or `verify_waiver`. That file is not in the write set. The owner must authorize adding one (a block or a waiver) in this order, or accept that the factory's runs park at `waiting_info` until a follow-up order adds it.
-3. **Existing CLI tests.** About 22 existing tests write their own anvil.yaml, and several drive `anvil run --execute`. Those projects declare no surface, so R5 would stop them with exit 4. Existing tests are protected and are not in the write set. The owner must either name these test adaptations in the write set (P-15), or confirm a narrower trigger for R5.
-4. **Design choices made here that the owner may overturn:**
-   - the bite protocol (`ANVIL_VERIFY_BITE=1` must yield `status: "fail"`);
-   - a `fail` from the first invocation gates the run like a checks gate failure (R9);
-   - the scaffold writes a waiver signed `"scaffold"` instead of a stub verify block (R11);
-   - the waiver fields `reason` and `approved_by`;
-   - resume does not repeat the R5 check.
+1. **Call-site gap (still open after amendment 2).** R5, R7 to R10 and scenarios S4 to S8, S13 and S14 need call sites on the real run path. No file in the write set has one:
+   - `anvil/pipeline.py` only parses the pipeline file. It never sees the project config or the run state.
+   - `anvil/runner.py` uses `anvil/line.py` only for `run_preview` (runner.py:2122, a preview step that runs only when one is configured). It imports only packet-section helpers from `anvil/quality.py`.
+   - `anvil/cli.py` calls `line` only for isolate, resume, approval and `exit_code`. None of these sits before intake spawns or after the pre-review gate.
+
+   Attempt 1 of this run failed the checks gate on exactly these 7 scenarios, and attempt 2 stayed blocked for the same reason (runs/wo-gh-57/builder.output.md). The owner must do one of two things:
+   - (a) Add `anvil/runner.py` (call sites only) to the write set. The R5 stop can sit in runner.py next to `resolve_base_ref_config` (around runner.py:1863), or in `anvil/cli.py` just before `run_pipeline` is called. Putting it in cli.py limits R5 to CLI-executed runs, which is what R5 says.
+   - (b) Drop R5 to R10 and S4 to S14 from this order and file them as a follow-up order that carries runner.py.
+
+   Refiring without one of these repeats the gate failure.
+
+## Resolved
+- **Item 2, the factory's own anvil.yaml:** amendment 2 put it in the write set. R12 and S16 cover it.
+- **Item 3, existing CLI tests:** no adaptation is needed. Only `tests/test_autonomous_line.py` (13 `--execute` uses) and `tests/test_governed_delivery.py` (4) both drive `--execute` and write anvil.yaml. Both build their project with `init_project` (test_autonomous_line.py:71) and read-modify-write its anvil.yaml, so R11 gives them the scaffold waiver and R5 does not stop them. If the R5 stop is placed inside `run_pipeline` instead of at the CLI, tests that call `run_pipeline` directly with an executor on a hand-written anvil.yaml would also be affected and would need re-counting.
+
+## Design choices the owner may overturn
+- the bite protocol (`ANVIL_VERIFY_BITE=1` must yield `status: "fail"`);
+- a `fail` from the first invocation gates the run like a checks gate failure (R9);
+- the scaffold writes a waiver signed `"scaffold"` instead of a stub verify block (R11);
+- the waiver fields `reason` and `approved_by`;
+- resume does not repeat the R5 check;
+- the factory gets a waiver signed in the owner's name under amendment 2, not a verify block (R12).

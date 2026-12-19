@@ -126,6 +126,10 @@ The spec is the contract the whole line works from. A vague spec produces a vagu
 
 Write set for this order: `.openspec/specs/verification-surface/spec.md`, `anvil/config.py` (verify block parsing), `anvil/pipeline.py` and `anvil/line.py` (intake enforcement), `anvil/quality.py` (determinism double-run and bite test), `templates/` and `anvil/scaffold.py` (new scaffolds declare verify or waiver), `tests/test_verification_surface.py`, plus `work_orders/wo-gh-57.json`. No other protected paths.
 
+## Owner amendment 2, 2026-12-19 (write set extended; refire approved)
+
+The write set for this order additionally includes the factory root `anvil.yaml`, so the line can declare the factory's own `verify` block or waiver there, as this order's R5 enforcement requires once it lands. All other write-set entries from the 2026-12-17 amendment stand unchanged. No other protected paths.
+
 GitHub issue: https://github.com/arananet/anvil-factory/issues/57
 - risk_hints: 
 - status: new

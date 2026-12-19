@@ -1,27 +1,19 @@
-This attempt is blocked: the project check is still red, and I made no code changes. The 7 tests that drive a real run (S4, S5, S6, S7, S8, S13, S14) can only pass with code added to `anvil/runner.py`, and possibly `anvil/cli.py`. Neither file is in the owner's write set. The spec lists this as open item 1, and nobody has answered it on the work order, the issue or in `brain/`.
+I couldn't fix this attempt: the 7 failing scenarios need changes to `anvil/runner.py`, which this order isn't allowed to touch. I made no code changes, only rewrote the report at `runs/wo-gh-57/builder.output.md`. The checks gate will fail again for the same reason.
 
-**Why I stopped there:** I looked again for a way in through the files I'm allowed to change and found none.
-- `anvil/pipeline.py` only parses the pipeline file and never sees the project's config.
-- The CLI uses `anvil/line.py` for git isolation, resume, approval, preview and the exit code. None of those calls happens before intake starts or after the pre-review checks.
+**Why it's blocked:** S4, S5, S6, S7, S8, S13 and S14 all test behaviour that only the runner can produce:
+- stopping a run at intake when a project has no verify block or waiver;
+- running the verify step after the checks gate;
+- writing a `verification_surface` record into `report.json`.
 
-The only way through would be patching the runner from a file I'm allowed to touch. That would get the tests green while quietly breaking the write set, so I didn't do it. I didn't edit, skip or delete any test.
+The write set doesn't include `anvil/runner.py`. Amendment 2 added only `anvil.yaml`, and both amendments say "No other protected paths." The only ways the runner calls into the allowed files are pipeline ordering, the preview step and the packet-text helpers. Hiding the checks inside one of those would make the tests pass on paper, but it bends the write set and the module boundaries, so I didn't do it. The project's practices (`brain/practices.md:151`) say a filing that doesn't cover the files the work needs goes back to the owner, not around them. I didn't edit, skip or delete any test.
 
-**Test results on the current tree:**
-- **Full suite:** `Ran 909 tests — FAILED (failures=12, errors=2, skipped=17)`, exit 1 (full log in `/tmp/wo57-suite.log`). That's 14 failures:
-  - 7 are the environment failures that were there before this order.
-  - 7 are the run tests above.
-  - No existing test broke.
-- **New test file:** 16 of 23 pass: S1–S3, S9–S12, S15, and the direct-call versions of S7 and S8.
+**Check results on the current tree:**
+- **Full suite:** `Ran 911 tests — FAILED (failures=12, errors=2, skipped=18)`. That's 14 problems: the 7 scenarios above, plus 7 older failures from before this order in `test_autonomous_line`, `test_governed_delivery` and `test_token_efficiency`.
+- **No regressions:** no test that passed before this order now fails.
+- **Still passing:** everything built in attempt 1 still passes its own scenarios: config parsing, the verify step at unit level, scaffold waivers and the root `anvil.yaml` waiver.
 
-**What's built and kept from attempt 1:** I re-read it and found no problems.
-- `parse_verification_surface` and the scaffold waiver text in `anvil/config.py`.
-- The three-run verification step in `anvil/quality.py`.
-- The stop-at-intake outcome in `anvil/line.py`. Nothing calls it yet.
-- The scaffold waiver in `anvil/scaffold.py`.
+**Decision needed before attempt 3**, which will fail the same way otherwise:
+1. **Add `anvil/runner.py` to the write set, for the call sites only.** The wiring is already planned out in the report: the intake stop, the verify step after the checks gate, and the report field.
+2. **Or narrow this order** to what's built, and move the 7 run-path scenarios to a follow-up order that does include `runner.py`.
 
-**Decisions for the owner:**
-1. Add `anvil/runner.py` to the write set, limited to the calls that hook these functions into a run, plus `anvil/cli.py` only if it turns out to be needed. The report names each spot by line number. One correction to attempt 1: reading `verify` from the base commit needs no change to `anvil/gates.py`, because the existing config reader can already read `anvil.yaml`.
-2. Authorize a `verify` block or waiver in the factory's own `anvil.yaml`. Without one, every executed run on this repo will stop at intake once the wiring lands.
-3. Accept that some existing tests write their own `anvil.yaml` with neither key, so they will be stopped once the wiring lands. I can't count them until it exists.
-
-The report is in `runs/wo-gh-57/builder.output.md`. Nothing is committed.
+Nothing is committed.
