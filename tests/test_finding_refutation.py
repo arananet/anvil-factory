@@ -325,6 +325,22 @@ class Loopback(unittest.TestCase):
         self.assertEqual(len(refuter.requests), 3)
         self.assertEqual([r["reused_from_attempt"] for r in records["reviewer-spec"]["results"]], [None] * 3)
 
+    def test_s10_previous_without_attempt_diff_is_refused(self):
+        # R8.1: the caller passes previous and attempt_diff together. Without the
+        # diff every cited path would look unchanged, so nothing may be reused silently.
+        previous = self.attempt_one()
+        refuter = Scripted(default=answer("confirmed"))
+        with self.assertRaisesRegex(ValueError, "attempt_diff"):
+            refute([spec_review(self.TWO)], refuter, attempt=2, previous=previous)
+        self.assertEqual(refuter.requests, [])
+
+    def test_s10_empty_attempt_diff_reuses_cited_results(self):
+        previous = self.attempt_one()
+        refuter = Scripted(default=answer("confirmed"))
+        records = refute([spec_review(self.TWO)], refuter, attempt=2, previous=previous, attempt_diff="")
+        self.assertEqual(refuter.requests, [])
+        self.assertEqual([r["reused_from_attempt"] for r in records["reviewer-spec"]["results"]], [1, 1])
+
 
 class RecordsBesideTheReview(unittest.TestCase):
     def test_s12_records_are_written_beside_the_untouched_review(self):
@@ -552,6 +568,9 @@ class NoiseAndInteractions(unittest.TestCase):
         }
         out = subprocess.run(["git", "diff", "--name-only", BASE_REF], cwd=ROOT,
                              capture_output=True, text=True, check=True).stdout
+        # git diff does not list untracked files; a stray new file must not slip past the write set.
+        out += subprocess.run(["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT,
+                              capture_output=True, text=True, check=True).stdout
         # runs/ and status/ are written by the factory's own run commits, not by this order's stations.
         bookkeeping = ("runs/", "status/")
         changed = {line for line in out.splitlines() if line and not line.startswith(bookkeeping)}

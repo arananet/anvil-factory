@@ -1,3 +1,5 @@
+I'm keeping the earlier intake result. The owner's 2026-12-17 amendment set the write set, which answers the P-15 stop. The 2026-12-19 rulings settle the 7 pre-existing test failures and accept the built-in refuter. There's no new conflict with earlier orders (P-14). The last run didn't fail at intake: it ended when the reviewer-security station failed. So the same scope still holds.
+
 ```json
 {
   "intake_outcome": {

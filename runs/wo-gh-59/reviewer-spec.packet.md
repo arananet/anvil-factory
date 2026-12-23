@@ -71,6 +71,9 @@ Promoted practices that resolved for this station. Follow each rule.
 - test-writer: executed
 - builder: executed
 - checks-gate: passed
+- loopback: loopback
+- builder: executed
+- checks-gate: passed
 
 ## Run context
 
@@ -80,6 +83,46 @@ Read the upstream work before you start; it is the input your station builds on.
 - Output of spec-writer: runs/wo-gh-59/spec-writer.output.md
 - Output of test-writer: runs/wo-gh-59/test-writer.output.md
 - Output of builder: runs/wo-gh-59/builder.output.md
+- Output of builder: runs/wo-gh-59/builder.output.md
+
+## Loopback feedback (attempt 2 of 3)
+
+This is a re-review. The previous attempt was sent back by checks-gate to builder. Judge the work as it is now, and check that each finding below is resolved; do not pass a finding that is still open.
+
+Reason: Completeness precondition failed: run delta file list for attempt 1 is empty: the builder changed no file
+
+- completeness gap: run delta file list for attempt 1 is empty: the builder changed no file
+- # Checks Gate: pre-review
+  Basis: builder_delta
+  Attempt: 1
+  
+  # Protected Path Additions (Observed, Not Violations)
+  Protected path addition (observed): tests/test_finding_refutation.py (matches tests/)
+  
+  # Check Commands
+  ## Command 1: python -m unittest discover -s tests -p 'test_*.py'
+  Exit code: 0
+  Output:
+  ```
+  .0. To configure the initial branch name
+  hint: to use in all of your new repositories, which will suppress this warning,
+  hint: call:
+  hint:
+  hint: 	git config --global init.defaultBranch <name>
+  hint:
+  hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+  hint: 'development'. The just-created branch can be renamed via this command:
+  hint:
+  hint: 	git branch -m <name>
+  hint:
+  hint: Disable this message with "git config set advice.defaultBranchName false"
+  Switched to a new branch 'work-branch'
+  .................................................s.................................................................................................../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 33043)>
+    if method() is not None:
+  ResourceWarning: Enable tracemalloc to get the object allocation traceback
+  .../opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/unittest/case.py:589: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 45543)>
+    if method() is not None:
+  ResourceWarning: Enable tracemalloc to get the
 
 ## Output contract
 

@@ -48,9 +48,9 @@ Surfaces: data, content
 
 ## Verdict
 
-Verdict: failed
+Verdict: approved
 
-The run ended (runtime_refused) before the approver step, so no reviews were aggregated into a verdict.
+All counted reviews passed. (Expected 5 reviews after routing.)
 
 ## Steps
 
@@ -59,14 +59,17 @@ The run ended (runtime_refused) before the approver step, so no reviews were agg
 - test-writer: executed
 - builder: executed
 - checks-gate: passed
+- loopback: loopback
+- builder: executed
+- checks-gate: passed
 - reviewer-spec: executed
-- reviewer-security: failed
-- reviewer-tests: not_run
-- reviewer-architecture: not_run
-- reviewer-design: not_run
-- reviewer-ux: not_run
-- approver: not_run
-- triage-human: not_run
-- deployer: not_run
-- observer: not_run
+- reviewer-security: executed
+- reviewer-tests: executed
+- reviewer-architecture: executed
+- reviewer-design: executed
+- reviewer-ux: routed_out
+- approver: completed
+- triage-human: completed
+- deployer: packet_ready
+- observer: executed
 

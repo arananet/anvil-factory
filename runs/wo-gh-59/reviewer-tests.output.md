@@ -1,22 +1,23 @@
-My verdict is **pass**: the new tests are real, each one is tied to a scenario in the spec, and they pass. The review is in `runs/wo-gh-59/reviewer-tests.review.json`. The full suite is not green, but the 7 tests that fail there also fail before this change.
+The tests pass review. I wrote the verdict, **pass**, to `runs/wo-gh-59/reviewer-tests.review.json`.
 
-- **Tied to the spec:** the 27 tests in `tests/test_finding_refutation.py` cover every scenario from S1 to S20. All the cases the work order asked for are there, including "a review with all its blocking findings refuted no longer blocks" (S3).
-- **They catch broken code:** I broke `anvil/approver.py` four ways in a scratch copy. Each break made the new tests fail:
-  - refutation ignored: 8 failures
-  - nothing treated as pre-existing: 5
-  - unverifiable findings blocking: 1
-  - no reuse on a loopback: 2
-- **Focused run:** 27 tests pass, with 2 skipped. With `ANVIL_WORK_ORDER_ID=wo-gh-59` set, all 27 run and pass.
-- **Full suite:** `Ran 913 tests ... FAILED (failures=6, errors=1, skipped=19)`. I ran the three affected test files on a clean checkout of the base commit `13244db` and got the same 7 failures. None of them is in the approver, stations or quality code. What the builder recorded matches my rerun.
-- **Test count:** 886 tests before, 1 file with 27 tests added, no existing test edited. 886 + 27 = 913, which matches the run.
+- **Loopback finding is resolved:** this attempt does change files. `anvil/approver.py` now raises an error when `refute_findings` gets earlier results but no diff since the previous attempt. Two new tests cover that case and the empty-diff case.
+- **Spec mapping:** every scenario S1 to S21 has at least one test named after it. That includes all the cases the work order asks for:
+  - a confirmed finding
+  - a refuted finding
+  - a review whose blocking findings were all refuted no longer blocking
+  - an unverifiable finding
+  - a pre-existing finding outside the diff
+  - a loopback that reuses earlier results
+- **The tests can fail:**
+  - With the new check switched off, its test fails.
+  - With the three changed `anvil/` files put back to the base commit, every test in the new file errors.
+- **New test file:** all 35 tests pass on the final tree.
+- **Full suite, run on the final tree and on base `13244db`:**
+  - **Pre-existing failures:** the 7 that fail in both are exactly the ones the owner accepted on 2026-12-19.
+  - **Render-crash failures:** some `test_render_crash_tolerance` tests also failed, and they weren't the same ones in the two runs. They failed on the base too, and the two I re-ran alone on the final tree passed twice. They broke because I ran both suites at the same time, not because of this order.
+  - **Verdict:** this order adds no new failures.
+- **Test count:** 886 tests at base, 921 now. All 35 new ones are in the new file, and no existing test file was edited.
+- **Files changed:** only files the order allows. The `status/` pages changed too, but only through the factory's own run commits, which add the work order title and no refutation numbers.
 
-Three things I noted that don't block the review:
-- **S20 write-set test misses new files:** it uses `git diff --name-only`, which never lists files git isn't tracking yet. So a stray new file outside the allowed set would get past it. I checked the write set by hand and it is clean today.
-- **S18 and S20 only run for this order:** they run only when `ANVIL_WORK_ORDER_ID=wo-gh-59` is set. S18 also writes the carry rule into the test itself, which is what the spec asks for. A separate S18 test checks that `anvil/runner.py` matches the base commit byte for byte.
-- **Overlap with the security review:** S9 tests the current rule that a hunk with only removed lines counts as no changed lines. The security reviewer says that rule lets findings about a removed check get dismissed. No test feeds triple backticks into the refuter prompt either. If the builder acts on the security findings, those tests need new scenarios, and changing S9 has to be listed as an edit to an existing test.
-
-I filled `owner_ruling` because the work order wants the suite green but forbids touching the existing tests that already fail. The options:
-- **(a)** Accept this order and fix the 7 in a separate one.
-- **(b)** Widen this order's allowed files so they can be fixed here.
-- **(c)** Hold this order until a fix lands on main.
+One non-blocking note: three tests (S15, S18, S20) only run when `ANVIL_WORK_ORDER_ID=wo-gh-59` is set. The plain project check command skips them, so the checks gate never runs them. They pass when the variable is set.
 {"model": "claude-opus-5-5"}

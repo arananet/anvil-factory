@@ -2,29 +2,32 @@
 
 Routing: 5 reviewers (reduced panel, 1 routed out)
 
-**Exit status**: runtime_refused (the model runtime refused station reviewer-security: insufficient billing balance (HTTP 402); no later station was called)
+**Exit status**: completed (run completed with verdict approved)
 
-**Cost**: No measured steps (5 executed steps)
+**Cost**: No measured steps (11 executed steps)
 
 | Station | Status | Duration ms | Artifacts | Cost |
 |---|---|---|---|---|
-| intake | executed | 18064.417 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md | null |
-| spec-writer | executed | 86714.353 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md | null |
-| test-writer | executed | 277087.815 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md | null |
-| builder | executed | 241965.514 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md | null |
-| checks-gate | passed | 106934.604 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md | null |
-| reviewer-spec | executed | 157940.574 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md | null |
-| reviewer-security | failed | 36024.616 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.packet.md | null |
-| reviewer-tests | not_run | 0 | - | null |
-| reviewer-architecture | not_run | 0 | - | null |
-| reviewer-design | not_run | 0 | - | null |
-| reviewer-ux | not_run | 0 | - | null |
-| approver | not_run | 0 | - | null |
-| triage-human | not_run | 0 | - | null |
-| deployer | not_run | 0 | - | null |
-| observer | not_run | 0 | - | null |
+| intake | executed | 19884.713 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/intake.output.md | null |
+| spec-writer | executed | 32146.174 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/spec-writer.output.md | null |
+| test-writer | executed | 153721.25 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/test-writer.output.md | null |
+| builder | executed | 160270.777 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md | null |
+| checks-gate | passed | 108092.386 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md | null |
+| loopback | loopback | 0.0 | - | null |
+| builder | executed | 182126.157 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/builder.output.md | null |
+| checks-gate | passed | 117968.443 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/checks-gate.pre-review.output.md | null |
+| reviewer-spec | executed | 28539.952 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-spec.output.md | null |
+| reviewer-security | executed | 36710.092 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-security.output.md | null |
+| reviewer-tests | executed | 173851.192 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-tests.output.md | null |
+| reviewer-architecture | executed | 32151.662 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-architecture.output.md | null |
+| reviewer-design | executed | 19126.696 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-design.output.md | null |
+| reviewer-ux | routed_out | 1.638 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/reviewer-ux.packet.md | null |
+| approver | completed | 0.077 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/report.json | null |
+| triage-human | completed | 0.04 | - | null |
+| deployer | packet_ready | 0.851 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/deployer.packet.md | null |
+| observer | executed | 145932.941 | /home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-59/runs/wo-gh-59/observer.output.md | null |
 
 ## Decision
 
-- Approver: The run ended (runtime_refused) before the approver step, so no reviews were aggregated into a verdict.
-- Human gate: No approver verdict was produced by this pipeline and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.
+- Approver: All counted reviews passed. (Expected 5 reviews after routing.)
+- Human gate: Verdict approved and no risk hints matched (scanned: auth, payments, data-deletion, production-deploy, secrets, publishing), so no human is required.

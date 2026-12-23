@@ -245,7 +245,15 @@ def refute_findings(reviews, run_diff, refuter, spec_text=None, attempt=1, previ
     citations, run_diff, spec_text) and returning {"classification", "reason"};
     make_refuter in anvil/stations.py builds one. Returns the refutation
     records keyed by station id. Reviews are read, never changed.
+
+    On a loopback the caller passes previous and attempt_diff together (R8.1).
+    previous without attempt_diff raises ValueError: an absent diff would make
+    every cited path look unchanged and reuse every earlier result. An empty
+    attempt_diff ("") is a real diff with no changes and reuses as R8.1 says.
     """
+    if previous and attempt_diff is None:
+        raise ValueError("refute_findings got previous records but no attempt_diff; "
+                         "pass the diff since the previous attempt, or previous=None to reuse nothing (R8.1)")
     run_spans = diff_lines(run_diff)
     attempt_spans = diff_lines(attempt_diff) if previous else {}
     earlier = _previous_results(previous)

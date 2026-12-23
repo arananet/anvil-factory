@@ -1,8 +1,8 @@
-I passed the design review for wo-gh-59 and wrote the review to `runs/wo-gh-59/reviewer-design.review.json`. It passes as valid JSON.
+My design review verdict is **pass**. This order changes no interface, so there was no design work to judge. The review is in `runs/wo-gh-59/reviewer-design.review.json`, and the file parses as valid JSON.
 
-**Why it passes:** this change has no interface in it to review against the design system. The three changed code files are `anvil/approver.py`, `anvil/quality.py` and `anvil/stations.py`, which are all backend Python. The other changed files are run records and the work order. Nothing produces a page, component or style, so none of the token, layout or motion rules in `design/DESIGN.md` apply.
-
-- **Unset tokens:** every value in `design/tokens.json` is still `TODO`. That isn't a finding here, because nothing in this change uses a token.
-- **Screenshots:** the two captures (desktop and mobile) show the existing run status page, which this change doesn't touch. On both, the page meets the design quality bars: clear hierarchy, readable contrast on the dark background, the stats grid drops to two columns on mobile, and nothing scrolls sideways.
-- **Product-photo checks and game-art practices:** the materials, light, contact and scale checks, and practices P-4 to P-7, don't apply. This work order produces no product images or game visuals. The run also had no reference images to compare against, so that part was judged against the basic quality floor only.
+- **Loopback item resolved:** last time the builder changed no files. This attempt it changed two:
+  - `anvil/approver.py` (+8 lines): `refute_findings` now raises an error when it gets earlier results but no diff since the previous attempt.
+  - `tests/test_finding_refutation.py` (+19 lines).
+- **Compliance (pass):** the order only touches backend Python, tests and run records, with no HTML, CSS or page changes. That means none of the colour, type, spacing or animation rules in `design/DESIGN.md` apply. Every value in the project's design system is still a placeholder ("TODO"), but this run doesn't use any of them, so under the reviewer rules that isn't a finding.
+- **Quality (pass, judged against the charter's minimum bar because the run has no reference images):** the 1440x900 screenshot shows the existing run-status page, which this order didn't change. I didn't open the 390x844 mobile screenshot, and the review makes no claims about it. The charter's product type is "physical product", and practices P-4 to P-7 and the video skill cover game and video art. None of these has anything to judge in a backend-only order.
 {"model": "claude-opus-5-5"}
