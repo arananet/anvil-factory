@@ -1,0 +1,13 @@
+{
+  "station": "reviewer-security",
+  "verdict": "pass",
+  "findings": [
+    "Loopback finding resolved: the attempt 2 delta is not empty. git diff HEAD changes anvil/approver.py (a guard in refute_findings that raises ValueError when previous is passed without attempt_diff) and tests/test_finding_refutation.py. The guard closes a fail-open path: without it, a missing attempt_diff makes every cited path look unchanged, so every earlier refuted result would be reused on a loopback.",
+    "Fail closed holds (R1.6): in anvil/approver.py _classify, any refuter exception or malformed reply makes an in-diff finding confirmed, so it keeps blocking. Pre-existing findings fall back to refuted, as the work order and R3.2 require. A finding with no citation is never treated as pre-existing and goes to disprove mode.",
+    "Untrusted input to the refuter (R4.3a): in anvil/stations.py refuter_packet, the finding, the run diff (written by the builder) and the spec text each sit in a backtick fence that is longer than any backtick run inside it, under the data notice. The refuter output goes through parse_refuter_output and _checked_answer against an allow list of classifications. Residual risk, not blocking: the refuter is a model. Builder-written code in the diff could still try prompt injection to get a security finding refuted or marked unverifiable. The fence and the fresh single-finding packet are the mitigation the spec asks for.",
+    "No secret leak in artifacts (R1.7): _failure_detail keeps only the exception type (max 60 chars) and the first 200 chars of the message, with whitespace collapsed. No traceback and no packet is stored. Note, not blocking: a successful refuter reason is only stripped, not capped. The spec caps only refuter_failed reasons, so long model text can reach <station>.refutation.json. A follow-up order could cap it.",
+    "File write sink: write_refutation_records rejects station ids that are empty, are not strings, contain '/' or '\\', or start with '.', so a station id taken from review JSON cannot traverse out of run_dir. The review file is never rewritten (R5.2).",
+    "Attack surface: no new dependency, endpoint, outbound call, shell command or permission. make_refuter takes an injected execute callable, and nothing is wired into anvil/runner.py, which stays outside the write set. The new imports in quality.py, approver.py and stations.py are standard library or in-package, and the import has no cycle (quality imports approver, approver imports neither).",
+    "Evidence: ANVIL_WORK_ORDER_ID=wo-gh-59 python -m unittest tests.test_finding_refutation gives Ran 35 tests, OK. S5 (refuter failures and the 300-char cap) and S16 (fence injection) are among them. The checks gate passed the full suite."
+  ]
+}

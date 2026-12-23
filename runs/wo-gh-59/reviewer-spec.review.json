@@ -1,0 +1,11 @@
+{
+  "station": "reviewer-spec",
+  "verdict": "pass",
+  "findings": [
+    "Loopback finding resolved: the attempt 2 delta is not empty. git diff HEAD lists anvil/approver.py (the R8.1 guard in refute_findings, 8 lines) and tests/test_finding_refutation.py (2 new S10 tests plus the untracked-files check in the S20 write-set test).",
+    "The new guard fits the spec. R8.1 says the loopback caller passes previous and attempt_diff together. Raising ValueError when previous is given without attempt_diff is stricter than the spec and contradicts no scenario. attempt_diff='' still reuses cited results as R8.1(c) says, and previous=None still reuses nothing (R8.3, S11). A spec-writer follow-up could state this case as R8.1(d). It does not block.",
+    "R1 to R8 checked against anvil/approver.py. Every blocking finding gets exactly one classification. A refuter failure classes an in-diff finding confirmed and a pre-existing one refuted with the 'pre_existing: ' prefix (R1.6, R3.2). The reason is capped at 300 characters (R1.7). effective_verdict is pass only when results exist and none is confirmed (R1.2, R1.3). diff_lines counts old-side and new-side hunk spans (R2.2). Loopback reuse needs the same station, the identical finding, at least one citation and no cited path in the attempt diff (R8.1). _apply_refutation recomputes effective_verdict from the results (R6.4). Records are written to <station>.refutation.json and the review file is never touched (R5.2).",
+    "The allowed write set holds. Outside runs/ and status/, git diff 13244db names only the spec, anvil/approver.py, anvil/quality.py, anvil/stations.py, tests/test_finding_refutation.py and work_orders/wo-gh-59.json. The status/ changes come from the factory's own run commits (9e67687..b700ee7), not from a station. anvil/runner.py, pipelines/, anvil.json, stations/, brain/ and the existing tests are untouched.",
+    "Evidence: ANVIL_WORK_ORDER_ID=wo-gh-59 python -m unittest tests.test_finding_refutation gives Ran 35 tests, OK. For S20, the builder reports 921 tests with 6 failures and 1 error, and the failing ids match the 7 that owner ruling 2026-12-19 (i) accepted. The checks gate passed the full suite with exit 0. I did not rerun the full suite."
+  ]
+}
