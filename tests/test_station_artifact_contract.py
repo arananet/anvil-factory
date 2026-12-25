@@ -15,11 +15,28 @@ Scenario map:
       (c) test_builder_chat_summary_bounced_s4c
   S5  covered by the untouched existing suite; the healthy path is asserted in
       test_all_reviewers_counted_still_approves_s3.
+
+Literal gate validates artifacts (spec: literal-gate-artifacts, wo-gh-65).
+Unit tests call anvil.gates.validate_builder_report with the builder delta
+passed as changed_files=[repo relative paths] and project_dir=<repo root>;
+pipeline tests drive the real runner through the fake channel.
+  S1  test_lg_s1_literal_in_delta_not_in_report_passes
+      test_lg_s1_pipeline_product_literal_passes_and_records_found_in
+  S2  test_lg_s2_literal_only_in_report_fails_missing
+      test_full_literals_let_reviewers_run_s2 (now writes the literal into the
+      product, R1/R8) and test_lg_s2_pipeline_report_only_literal_bounces
+  S3  test_lg_s3_literal_nowhere_fails_with_count_finding
+      test_lg_s3_empty_delta_fails_naming_zero_files
+  S4  test_lg_s4_no_literals_judges_report_only
+      test_lg_s4_no_literals_empty_or_missing_report_still_fails
+  S5  test_lg_s5_unreadable_members_skipped_and_counted
+      test_lg_s5_skipped_member_is_not_searched
 """
-import json, sys, tempfile, unittest
+import json, re, sys, tempfile, unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from anvil.executor import create_executor
+from anvil.gates import validate_builder_report
 from anvil.pipeline import load_pipeline
 from anvil.runner import run_pipeline
 from anvil.scaffold import init_project, scaffold_spec
@@ -29,8 +46,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SHA = "67217b9d5c1e0f3a8b2d4e6f7a9c0b1d2e3f4a5b6c7d8e9f0a1b2c3d4c83b86f"
 
 # Fake channel. Behavior per station comes from a JSON plan file:
-#   plan[station] = {"stdout": str, "files": {relative_name: text}}
-# Files are written into runs/<wo>/ (the directory of the packet). A marker
+#   plan[station] = {"stdout": str, "files": {relative_name: text},
+#                    "project_files": {repo_relative_name: text}}
+# Files are written into runs/<wo>/ (the directory of the packet);
+# project_files are written relative to the project root (the product). A marker
 # line is appended to calls.log so tests can prove which stations ran.
 FAKE = '''
 import json, sys
@@ -46,6 +65,11 @@ with open(Path(sys.argv[2]).parent / "calls.log", "a", encoding="utf-8") as fh:
 spec = plan.get(station, {})
 for name, text in spec.get("files", {}).items():
     (run_dir / name).write_text(text, encoding="utf-8")
+project_root = run_dir.parent.parent
+for name, text in spec.get("project_files", {}).items():
+    target = project_root / name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
 sys.stdout.write(spec.get("stdout", ""))
 '''
 
@@ -149,9 +173,13 @@ class TestBuilderReportValidation(unittest.TestCase):
             self.assertEqual(reviewers_run(h), [])
 
     def test_full_literals_let_reviewers_run_s2(self):
-        """S2: every required literal present in full: validation passes, reviewers run"""
+        """S2: every required literal present in full: validation passes, reviewers run.
+        literal-gate-artifacts R1/R8: the literal must be in the builder delta, so
+        the builder writes it into a product file as well as the report."""
+        plan = healthy_plan()
+        plan["builder"]["project_files"] = {"src/sha.txt": "digest " + SHA + "\n"}
         with tempfile.TemporaryDirectory() as tmp:
-            h = Harness(tmp, healthy_plan())
+            h = Harness(tmp, plan)
             _, rep = h.run("wo-s2-full", required_literals=[SHA])
             self.assertEqual(steps_of(rep, "checks-gate")[0]["status"], "passed")
             self.assertTrue(reviewers_run(h))
@@ -250,6 +278,188 @@ class TestObservedModes(unittest.TestCase):
             self.assertEqual(steps_of(rep, "checks-gate")[0]["status"], "failed")
             self.assertEqual(reviewers_run(h), [])
             self.assertTrue(steps_of(rep, "loopback"))
+
+# ------------------------------------------------ literal-gate-artifacts (wo-gh-65)
+
+LIT = "window.__umbral"
+
+
+class LiteralGateFixture:
+    """A repo root with a builder report under runs/ and product files beside it."""
+
+    def __init__(self, tmp, report_text="Builder report: done."):
+        self.root = Path(tmp)
+        self.report = self.root / "runs" / "wo-lg" / "builder.output.md"
+        self.report.parent.mkdir(parents=True)
+        self.report.write_text(report_text, encoding="utf-8")
+
+    def write(self, rel, data):
+        path = self.root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(data, bytes):
+            path.write_bytes(data)
+        else:
+            path.write_text(data, encoding="utf-8")
+        return rel
+
+    def validate(self, literals, changed_files, source="station"):
+        return validate_builder_report(self.report, literals, source=source,
+                                       changed_files=list(changed_files), project_dir=self.root)
+
+
+class TestLiteralGateArtifacts(unittest.TestCase):
+    # S1 ------------------------------------------------------------------
+    def test_lg_s1_literal_in_delta_not_in_report_passes(self):
+        """S1: literal in a delta file, absent from the report: passes, found_in names the file"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, "Built the page. All checks green.")
+            page = fx.write("site/index.html", f"<script>{LIT} = {{ready: true}};</script>\n")
+            other = fx.write("site/style.css", "body { margin: 0 }\n")
+            result = fx.validate([LIT], [page, other])
+            self.assertTrue(result["passed"], result["findings"])
+            self.assertEqual(result["findings"], [])
+            self.assertEqual(result["missing_literals"], [])
+            self.assertEqual(result["found_in"], {LIT: [page]})
+            self.assertIn(page, result["log"])
+
+    def test_lg_s1_literal_must_match_in_full(self):
+        """S1/R1: exact substring only; a case folded or abbreviated literal in the delta fails"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, f"Report naming {LIT} only.")
+            page = fx.write("site/index.html", "WINDOW.__UMBRAL and window.__umb...\n")
+            result = fx.validate([LIT], [page])
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["missing_literals"], [LIT])
+
+    def test_lg_s1_pipeline_product_literal_passes_and_records_found_in(self):
+        """S1: pipeline: builder writes the literal into the product, not the report; gate passes, reviewers run"""
+        plan = healthy_plan("Built it. Checks pass.")
+        plan["builder"]["project_files"] = {"src/page.js": f"{LIT} = 1;\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            h = Harness(tmp, plan)
+            _, rep = h.run("wo-lg-s1", required_literals=[LIT])
+            gate = steps_of(rep, "checks-gate")[0]
+            self.assertEqual(gate["status"], "passed", gate.get("detail"))
+            self.assertTrue(reviewers_run(h))
+            av = gate["artifact_validation"]
+            for key in ("passed", "report", "observed", "report_source",
+                        "required_literals", "missing_literals", "findings"):
+                self.assertIn(key, av, "R3: existing envelope field kept")
+            self.assertTrue(av["passed"])
+            self.assertEqual(av["missing_literals"], [])
+            self.assertEqual(av["found_in"], {LIT: ["src/page.js"]})
+
+    # S2 ------------------------------------------------------------------
+    def test_lg_s2_literal_only_in_report_fails_missing(self):
+        """S2: report carries the literal, the delta does not: fails, literal listed missing"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, f"I set {LIT} on the page as required.")
+            page = fx.write("site/index.html", "<p>no marker here</p>\n")
+            result = fx.validate([LIT], [page])
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["missing_literals"], [LIT])
+            self.assertFalse(result["found_in"].get(LIT))
+
+    def test_lg_s2_pipeline_report_only_literal_bounces(self):
+        """S2: pipeline: literal only in the builder report: gate fails, no reviewer runs"""
+        plan = healthy_plan(f"Report with {LIT}")
+        plan["builder"]["project_files"] = {"src/page.js": "nothing to see\n"}
+        with tempfile.TemporaryDirectory() as tmp:
+            h = Harness(tmp, plan)
+            _, rep = h.run("wo-lg-s2", required_literals=[LIT])
+            gate = steps_of(rep, "checks-gate")[0]
+            self.assertEqual(gate["status"], "failed")
+            self.assertEqual(gate["artifact_validation"]["missing_literals"], [LIT])
+            self.assertEqual(reviewers_run(h), [])
+
+    # S3 ------------------------------------------------------------------
+    def test_lg_s3_literal_nowhere_fails_with_count_finding(self):
+        """S3: literal absent from report and delta: fails, finding names the literal and files searched"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, "Report without the marker.")
+            files = [fx.write(f"src/f{i}.txt", f"file {i}\n") for i in range(3)]
+            result = fx.validate([LIT], files)
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["missing_literals"], [LIT])
+            naming = [f for f in result["findings"] if LIT in f]
+            self.assertEqual(len(naming), 1, result["findings"])
+            self.assertRegex(naming[0], r"\b3\b", "finding must state the number of delta files searched")
+
+    def test_lg_s3_empty_delta_fails_naming_zero_files(self):
+        """S3/R4: empty delta with a declared literal still fails, naming zero files searched"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, f"Report with {LIT}.")
+            result = fx.validate([LIT], [])
+            self.assertFalse(result["passed"])
+            naming = [f for f in result["findings"] if LIT in f]
+            self.assertEqual(len(naming), 1, result["findings"])
+            self.assertRegex(naming[0], r"\b0\b")
+
+    # S4 ------------------------------------------------------------------
+    def test_lg_s4_no_literals_judges_report_only(self):
+        """S4: no literals declared: a present, non-empty report passes whatever the delta holds"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, "any non-empty report")
+            for literals in (None, []):
+                for source in ("station", "transcript"):
+                    with self.subTest(literals=literals, source=source):
+                        result = fx.validate(literals, [], source=source)
+                        self.assertTrue(result["passed"], result["findings"])
+                        self.assertEqual(result["findings"], [])
+                        self.assertEqual(result["missing_literals"], [])
+                        self.assertEqual(result["observed"], "present")
+            legacy = validate_builder_report(fx.report, [], source="station")
+            self.assertTrue(legacy["passed"])
+
+    def test_lg_s4_no_literals_empty_or_missing_report_still_fails(self):
+        """S4/R2: report existence and non-emptiness are still judged"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, "   \n")
+            result = fx.validate([], [])
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["observed"], "empty")
+            fx.report.unlink()
+            result = fx.validate([], [])
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["observed"], "missing")
+
+    def test_lg_r2_transcript_report_rejected_when_literals_declared(self):
+        """R2: the transcript rule stands for the report even when the delta carries the literal"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp, "captured channel output")
+            page = fx.write("src/page.js", f"{LIT} = 1;\n")
+            result = fx.validate([LIT], [page], source="transcript")
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["observed"], "transcript_only")
+
+    # S5 ------------------------------------------------------------------
+    def _unreadable_members(self, fx, big_text):
+        binary = fx.write("assets/logo.png", b"\x89PNG\r\n\x1a\n\xff\xfe\x00" + LIT.encode() + b"\xc3\x28")
+        big = fx.write("data/huge.txt", big_text)
+        return binary, big, "src/deleted.js"
+
+    def test_lg_s5_unreadable_members_skipped_and_counted(self):
+        """S5: binary, over 2 MB and missing delta members are skipped, counted, never raise"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp)
+            binary, big, gone = self._unreadable_members(fx, "x" * (3 * 1024 * 1024))
+            good = fx.write("src/page.js", f"{LIT} = 1;\n")
+            result = fx.validate([LIT], [binary, big, gone, good])
+            self.assertTrue(result["passed"], result["findings"])
+            self.assertEqual(result["found_in"], {LIT: [good]})
+            self.assertRegex(result["log"], r"(?i)skipped\D{0,40}\b3\b|\b3\b\D{0,40}skipped",
+                             "the log must count the three skipped members")
+
+    def test_lg_s5_skipped_member_is_not_searched(self):
+        """S5/R5: a literal only inside skipped members (oversize, binary) is missing, without raising"""
+        with tempfile.TemporaryDirectory() as tmp:
+            fx = LiteralGateFixture(tmp)
+            binary, big, gone = self._unreadable_members(fx, LIT + "\n" + "x" * (3 * 1024 * 1024))
+            result = fx.validate([LIT], [binary, big, gone])
+            self.assertFalse(result["passed"])
+            self.assertEqual(result["missing_literals"], [LIT])
+            self.assertTrue(any(LIT in f for f in result["findings"]))
+
 
 if __name__ == "__main__":
     unittest.main()

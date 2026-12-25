@@ -2544,16 +2544,25 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
             # Station artifact contract S2: deterministic artifact validation
             # after the builder and before any reviewer is spawned.
+            # literal-gate-artifacts R1: literals are searched in the list the
+            # gate just judged when it is this attempt's builder delta. The
+            # cumulative fallback (no builder delta) is not searched: it holds
+            # the work order file that declares the literals, so an attempt
+            # that changed nothing would satisfy its own declaration.
             if phase == "pre-review" and execute_mode and builder_report_source is not None:
+                literal_delta = gate_changed_files if builder_delta else []
                 validation = validate_builder_report(run_dir / "builder.output.md",
                                                      getattr(work_order, "required_literals", []),
-                                                     source=builder_report_source)
+                                                     source=builder_report_source,
+                                                     changed_files=literal_delta,
+                                                     project_dir=project)
                 extra_envelope["artifact_validation"] = {
                     "passed": validation["passed"], "report": validation["report"],
                     "observed": validation["observed"], "report_source": builder_report_source,
                     "required_literals": validation["required_literals"],
                     "missing_literals": validation["missing_literals"],
-                    "findings": validation["findings"]}
+                    "findings": validation["findings"],
+                    "found_in": validation.get("found_in", {})}
                 gate_output_file.write_text(gate_result["output"].rstrip("\n") + "\n\n" + validation["log"],
                                             encoding="utf-8")
                 if not validation["passed"]:
