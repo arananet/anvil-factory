@@ -494,28 +494,78 @@ def checks_gate(phase, base_ref_config, changed_files, project_dir, work_order_i
     }
 
 
-def validate_builder_report(report_path, required_literals=None, source="station"):
-    """Deterministic artifact validation for the builder report (station artifact contract S2).
+# Literal gate reading bounds (literal-gate-artifacts R5): delta members
+# larger than this are skipped rather than read.
+LITERAL_SCAN_MAX_BYTES = 2 * 1024 * 1024
+
+
+def _scan_delta_for_literals(literals, changed_files, project_dir):
+    """Search the builder delta's text files for each literal (literal-gate-artifacts R1, R5).
+
+    Returns (found_in, searched, skipped): found_in maps each literal to the
+    sorted repo relative delta paths that contain it in full; searched is the
+    number of delta files read; skipped lists (path, reason) for members that
+    are missing on disk, outside the project root, over the size bound or not
+    UTF-8. Nothing here raises for an unreadable member.
+    """
+    found_in = {lit: [] for lit in literals}
+    searched = 0
+    skipped = []
+    root = Path(project_dir).resolve() if project_dir is not None else None
+    for rel in sorted({str(f) for f in (changed_files or [])}):
+        if root is None:
+            skipped.append((rel, "no project root"))
+            continue
+        path = (root / rel).resolve()
+        if path != root and root not in path.parents:
+            skipped.append((rel, "outside project root"))
+            continue
+        try:
+            if not path.is_file():
+                skipped.append((rel, "missing on disk"))
+                continue
+            if path.stat().st_size > LITERAL_SCAN_MAX_BYTES:
+                skipped.append((rel, "over 2 MB"))
+                continue
+            text = path.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            skipped.append((rel, "not UTF-8"))
+            continue
+        except OSError as exc:
+            skipped.append((rel, f"unreadable: {exc.strerror or exc}"))
+            continue
+        searched += 1
+        for lit in literals:
+            if lit in text:
+                found_in[lit].append(rel)
+    return found_in, searched, skipped
+
+
+def validate_builder_report(report_path, required_literals=None, source="station",
+                            changed_files=None, project_dir=None):
+    """Deterministic artifact validation before any reviewer (station artifact contract S2).
 
     Runs in the pre-review checks gate, after the builder and before any
-    reviewer is spawned. The report must exist and be non-empty, and every
-    literal the work order declares in required_literals must appear in it
-    in full: exact substring containment, no abbreviation, ellipsis or case
-    folding. With no declared literals only existence and non-emptiness are
-    checked, so work orders that declare nothing behave as before.
+    reviewer is spawned. The builder report must exist, be non-empty and,
+    when literals are declared, be station written: "station" when the
+    station wrote the artifact itself, "transcript" when the runner saved
+    captured channel output because the station wrote nothing.
 
-    source says who wrote the report: "station" when the station wrote the
-    artifact itself, "transcript" when the runner saved captured channel
-    output because the station wrote nothing. When literals are declared a
-    transcript is never accepted as the report.
+    Declared required_literals are validated against the current attempt's
+    builder delta, never against the report (literal-gate-artifacts R1, R2):
+    a literal passes when it appears in full (exact substring, no
+    abbreviation or case folding) in at least one text file of changed_files,
+    repo relative paths resolved under project_dir. With no declared
+    literals only the report checks run, exactly as before.
 
     Returns {"passed": bool, "findings": [str], "log": str, "report": str,
-    "required_literals": [str], "missing_literals": [str], "observed": str}.
+    "required_literals": [str], "missing_literals": [str], "observed": str,
+    "found_in": {literal: [path]}, "delta_files": int,
+    "delta_files_searched": int, "delta_files_skipped": int}.
     """
     path = Path(report_path)
     literals = [lit for lit in (required_literals or []) if isinstance(lit, str) and lit]
     findings = []
-    missing = []
     observed = "present"
     text = None
     if not path.is_file():
@@ -531,33 +581,46 @@ def validate_builder_report(report_path, required_literals=None, source="station
             if not text.strip():
                 observed = "empty"
                 findings.append(f"Builder report artifact {path} is empty.")
-    if text is not None and text.strip():
-        if literals and source != "station":
-            observed = "transcript_only"
-            findings.append(f"Builder report artifact {path} was not written by the station; captured "
-                            f"channel output is never accepted as the report when literals are required.")
+    if literals and text is not None and text.strip() and source != "station":
+        observed = "transcript_only"
+        findings.append(f"Builder report artifact {path} was not written by the station; captured "
+                        f"channel output is never accepted as the report when literals are required.")
+
+    found_in, searched, skipped = {}, 0, []
+    delta_total = len({str(f) for f in (changed_files or [])})
+    missing = []
+    if literals:
+        found_in, searched, skipped = _scan_delta_for_literals(literals, changed_files, project_dir)
         for lit in literals:
-            if lit not in text:
+            if not found_in[lit]:
                 missing.append(lit)
-                findings.append(f"Required literal not found in full in the builder report: {lit}")
-    elif literals:
-        missing = list(literals)
-        for lit in literals:
-            findings.append(f"Required literal not found in full in the builder report: {lit}")
+                findings.append(f"Required literal not found in full in the builder delta: {lit} "
+                                f"(searched {searched} of {delta_total} delta files, "
+                                f"{len(skipped)} skipped)")
     passed = not findings
     lines = ["## Artifact validation", "",
              f"- builder report: {path}",
              f"- observed: {observed}",
              f"- report source: {source}",
              f"- required literals declared: {len(literals)}"]
-    for lit in literals:
-        lines.append(f"  - {'present' if (lit not in missing) else 'MISSING'}: {lit}")
+    if literals:
+        lines.append(f"- literal basis: builder delta, {delta_total} files, {searched} searched, "
+                     f"{len(skipped)} skipped")
+        for rel, reason in skipped:
+            lines.append(f"  - skipped: {rel} ({reason})")
+        for lit in literals:
+            if found_in[lit]:
+                lines.append(f"  - present: {lit} (found in: {', '.join(found_in[lit])})")
+            else:
+                lines.append(f"  - MISSING: {lit}")
     lines.append(f"- result: {'pass' if passed else 'fail'}")
     for finding in findings:
         lines.append(f"- finding: {finding}")
     return {"passed": passed, "findings": findings, "log": "\n".join(lines) + "\n",
             "report": str(path), "required_literals": literals,
-            "missing_literals": missing, "observed": observed}
+            "missing_literals": missing, "observed": observed, "found_in": found_in,
+            "delta_files": delta_total, "delta_files_searched": searched,
+            "delta_files_skipped": len(skipped)}
 
 
 def review_artifact_state(review_path):

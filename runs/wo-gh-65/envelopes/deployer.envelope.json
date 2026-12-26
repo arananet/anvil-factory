@@ -1,0 +1,10 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "deployer",
+  "to_station": "observer",
+  "work_order_id": "wo-gh-65",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-65/runs/wo-gh-65/deployer.packet.md",
+  "status": "packet_ready",
+  "created_at": "2026-12-26T00:09:15.033958+00:00",
+  "configured_model": "claude-opus-5-5"
+}

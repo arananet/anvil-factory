@@ -593,7 +593,7 @@ class CompletenessGate(unittest.TestCase):
     def test_s4_missing_report_alone_blocks_review_when_checks_pass(self):
         """S4: builder changed a file, checks pass, report missing or empty: the report gap alone blocks review"""
         passed = {"passed": True, "findings": [], "log": "", "report": "", "required_literals": [],
-                  "missing_literals": [], "observed": "present"}
+                  "missing_literals": [], "observed": "present", "found_in": {}}
         for output in ("", "   \n"):
             with self.subTest(output=repr(output)), tempfile.TemporaryDirectory() as tmp:
                 project = make_project(tmp, station_budgets=partitions(), checks=["true"])
@@ -747,7 +747,7 @@ class CompletenessGate(unittest.TestCase):
                 seen = []
 
                 def spy(*args, **kwargs):
-                    seen.append(args)
+                    seen.append((args, kwargs))
                     return real(*args, **kwargs)
 
                 with mock.patch.object(anvil_gates, "validate_builder_report", spy), \
@@ -762,6 +762,14 @@ class CompletenessGate(unittest.TestCase):
                 self.assertEqual(len(runs), gate_runs + red_runs, "the suite ran outside the gate and red check")
                 self.assertEqual(len(seen), runtime.count("builder"),
                                  "the builder report literal validation ran more than once per attempt")
+                # literal-gate-artifacts R1 (wo-gh-65): the runner hands the
+                # validation the builder delta the gate judged, repo relative,
+                # rooted at the project; it never computes a second delta.
+                for _, kwargs in seen:
+                    self.assertIn("changed_files", kwargs, "R1: the gate's builder delta is passed in")
+                    self.assertIn("src/feature.py", kwargs["changed_files"])
+                    self.assertTrue(all(not Path(f).is_absolute() for f in kwargs["changed_files"]))
+                    self.assertEqual(Path(kwargs["project_dir"]).resolve(), Path(project).resolve())
 
 
 # ---------------------------------------------------------------- R5: money framing
