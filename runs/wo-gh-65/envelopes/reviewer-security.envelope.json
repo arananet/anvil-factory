@@ -1,0 +1,47 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "reviewer-security",
+  "to_station": "reviewer-tests",
+  "work_order_id": "wo-gh-65",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-65/runs/wo-gh-65/reviewer-security.output.md",
+  "status": "executed",
+  "created_at": "2026-12-26T00:04:57.086119+00:00",
+  "usage": {
+    "input_tokens": 163301,
+    "output_tokens": 2546,
+    "cached_input_tokens": 145431,
+    "cache_creation_input_tokens": 17858,
+    "reasoning_tokens": 0,
+    "total_tokens": 165847,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 163301,
+    "output_tokens": 2546,
+    "cached_input_tokens": 145431,
+    "cache_creation_input_tokens": 17858,
+    "reasoning_tokens": 0,
+    "total_tokens": 165847,
+    "input_tokens_includes_cache": true
+  },
+  "review": {
+    "station": "reviewer-security",
+    "verdict": "pass",
+    "findings": [
+      "Loopback resolved: the builder's attempt-2 delta is anvil/runner.py only (three envelope counts); no file under tests/ is in the builder delta, and the pre-review gate on the builder_delta basis reports no protected path violation with the suite exiting 0. The tests/ diffs against base belong to the test-writer station, as the owner amendment directs.",
+      "Path traversal (input: repo relative paths in gate_changed_files; sink: file read in _scan_delta_for_literals, anvil/gates.py): each path is resolve()d (symlinks followed) and rejected unless it equals or sits under the resolved project root, so a '..' entry or a symlink planted in the delta that points outside the repo is skipped and counted as 'outside project root', never read. Satisfies security-baseline 'paths resolved and checked to stay under the intended root'.",
+      "Resource bounds (R5): size is checked with stat() before read_bytes(), files over LITERAL_SCAN_MAX_BYTES (2 MB) are skipped; UnicodeDecodeError and OSError are caught per file and counted, so an unreadable or hostile delta member cannot crash the gate. The stat/read TOCTOU window is negligible because the gate runs after the builder has stopped.",
+      "Fail closed: a literal found in no searched delta file fails the gate; when the builder delta is empty the runner passes an empty list rather than the cumulative changes (which hold the work order file that declares the literals), so an attempt cannot satisfy its own declaration. The delta snapshot excludes runs/, so the builder's prose report (runs/<wo>/builder.output.md) cannot satisfy a literal by the back door.",
+      "Transcript-only reports are still refused when literals are declared (source != 'station'), preserving the existing station artifact contract check.",
+      "Information exposure: the log and the run envelope gain found_in (repo relative paths), counts, and skip reasons including exc.strerror for unreadable files. These are repo relative paths and OS error strings only; no file contents, environment values or secrets are echoed. Acceptable for an internal run artifact.",
+      "Attack surface: no new dependency, endpoint, outbound call, subprocess, permission or file write beyond the existing gate output file. No secrets in the diff.",
+      "Observation, not blocking: the literal can now be satisfied by any text file the builder adds or edits in its delta (for example a scratch file). That is inherent to the spec's R1 design and is bounded by the protected path gate and the review panel; it is not a security regression versus the prior prose check, which was trivially satisfiable by writing the literal into the report."
+    ]
+  },
+  "configured_model": "claude-opus-5-5",
+  "executor": {
+    "kind": "command",
+    "detail": "python3"
+  },
+  "executed_model": "claude-opus-5-5"
+}

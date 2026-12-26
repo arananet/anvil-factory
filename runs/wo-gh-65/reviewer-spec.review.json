@@ -1,0 +1,16 @@
+{
+  "station": "reviewer-spec",
+  "verdict": "pass",
+  "findings": [
+    "Loopback findings resolved: the attempt 2 pre-review gate ran on basis builder_delta, reported no protected path violations, and the check command exited 0. The builder delta now holds a real change in anvil/runner.py (envelope counts), so the 'run delta file list is empty' completeness gap no longer applies. No file under tests/ was touched by the builder this attempt.",
+    "R1 / S1: validate_builder_report (anvil/gates.py) now takes changed_files and project_dir and searches the delta's text files for each literal by exact substring. The runner (anvil/runner.py ~L2553) passes the gate's own gate_changed_files when builder_delta is set, so no second delta is computed. When there is no builder delta it passes [] and does not search the cumulative fallback; the code comment explains this. It is a conservative reading of 'on the same builder_delta basis'.",
+    "R2 / S2: the report keeps its existence, non-emptiness and station-source (transcript) checks. Literal matching never reads the report text, and test_lg_s2_* covers a literal that appears only in the report.",
+    "R3: found_in, a map from each literal to the repo relative delta paths that contain it, goes into the validation log and the envelope. missing_literals now lists literals found nowhere in the delta. Every existing envelope field (passed, report, observed, report_source, required_literals, missing_literals, findings) is kept. delta_files, delta_files_searched and delta_files_skipped are added on top, which the spec allows.",
+    "R4 / S3: a missing literal still fails the gate. The finding names the literal and reads 'searched N of M delta files, K skipped'.",
+    "R5 / S5: _scan_delta_for_literals skips and counts, without raising, files over 2 MB (LITERAL_SCAN_MAX_BYTES), files that are not UTF-8, paths missing on disk, paths outside the root and OS errors. Each skipped path and its reason is listed in the log.",
+    "R6 / S4: with no literals declared, the scan is skipped and only the report checks run. The gate log for this run shows 'required literals declared: 0 / result: pass'.",
+    "R7: the diff against base 3acc15f touches only anvil/gates.py and anvil/runner.py in production code. anvil/model.py, station prompts, checks-gate verdicts, protected paths and the completeness logic are unchanged.",
+    "R8: tests/test_station_artifact_contract.py has test_lg_s1..s5 and test_lg_r2, covering cases (a) to (e). test_station_budgets_completeness.py updates its spy to record the kwargs and asserts that changed_files and project_dir are passed. Focused run, re-executed by this reviewer: Ran 56 tests, OK (skipped=6). The gate's full suite exited 0.",
+    "Non-blocking note: the builder reports that .openspec/specs/station-artifact-contract S2/S4(c) still describe matching literals against the report. That spec is outside this order's write set and needs a separate order."
+  ]
+}

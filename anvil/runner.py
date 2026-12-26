@@ -2562,7 +2562,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     "required_literals": validation["required_literals"],
                     "missing_literals": validation["missing_literals"],
                     "findings": validation["findings"],
-                    "found_in": validation.get("found_in", {})}
+                    "found_in": validation.get("found_in", {}),
+                    # R5 counts, so the envelope shows how much of the delta
+                    # the literal search actually read.
+                    "delta_files": validation.get("delta_files", 0),
+                    "delta_files_searched": validation.get("delta_files_searched", 0),
+                    "delta_files_skipped": validation.get("delta_files_skipped", 0)}
                 gate_output_file.write_text(gate_result["output"].rstrip("\n") + "\n\n" + validation["log"],
                                             encoding="utf-8")
                 if not validation["passed"]:

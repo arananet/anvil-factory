@@ -1,0 +1,46 @@
+{
+  "schema": "anvil/envelope@1",
+  "from_station": "reviewer-architecture",
+  "to_station": "reviewer-design",
+  "work_order_id": "wo-gh-65",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-65/runs/wo-gh-65/reviewer-architecture.output.md",
+  "status": "executed",
+  "created_at": "2026-12-26T00:08:56.441314+00:00",
+  "usage": {
+    "input_tokens": 186955,
+    "output_tokens": 3135,
+    "cached_input_tokens": 164925,
+    "cache_creation_input_tokens": 22018,
+    "reasoning_tokens": 0,
+    "total_tokens": 190090,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 186955,
+    "output_tokens": 3135,
+    "cached_input_tokens": 164925,
+    "cache_creation_input_tokens": 22018,
+    "reasoning_tokens": 0,
+    "total_tokens": 190090,
+    "input_tokens_includes_cache": true
+  },
+  "review": {
+    "station": "reviewer-architecture",
+    "verdict": "pass",
+    "findings": [
+      "Loopback resolved: the builder's attempt 2 delta is anvil/runner.py only (three envelope counts). No file under tests/ is in the builder delta, and the attempt 2 pre-review gate on the builder_delta basis passed with no protected path violation. The tests/ diff against base belongs to the test-writer, as the owner amendment directs. The 'empty delta' and 'checks verdict fail' completeness gaps no longer apply.",
+      "Write set and boundaries: against base 3acc15f the production diff touches only anvil/gates.py (validate_builder_report plus the new private helper _scan_delta_for_literals and the LITERAL_SCAN_MAX_BYTES constant) and anvil/runner.py (the pre-review call site, ~L2547-2570). anvil/model.py, station prompts, checks_gate verdicts, protected paths and completeness logic are unchanged (spec R7). Dependencies still point one way: gates.py receives a plain file list and a root and knows nothing about runner state, so the validation stays a deterministic function that can be tested without a harness.",
+      "One source of truth (spec R1): the runner passes gate_changed_files, the list the checks gate just judged, into the validation. No second delta is computed, and the mtime snapshot in _snapshot_working_tree / _compute_delta is reused unchanged. The decision to pass [] rather than the cumulative fallback when builder_delta is empty is documented inline with its reason: the work order file declares the literals, so it would satisfy itself. This fails closed and fits the skill's 'fail closed and loudly' bar.",
+      "Interface shape: the new parameters (changed_files, project_dir) are keyword arguments with None defaults. Every existing result key is kept, and found_in plus the three delta counts are added on top. That keeps existing callers and envelope consumers working, and the no-literals path still runs only the report checks (spec R6). The size bound is a named module constant, not a magic number, and the 'over 2 MB' reason string matches it.",
+      "Fit with decisions: this follows the line's established principle that deterministic code verifies artifacts and exit codes rather than model prose, as in 0003 production-shape evidence, 0014 station budgets and completeness and 0016 stop futile loops. It does not break any accepted decision record. The validation stays inside the existing pre-review gate and does not add a new station or gate, so 0001 composable stations is respected.",
+      "Nit, non-blocking: the runner reads validation.get('found_in', {}) and .get('delta_files', 0) and similar, but validate_builder_report always returns those keys, so the defaults are dead defensive code that hides a contract break instead of failing loudly. Plain indexing would be stricter. This is not worth a loopback.",
+      "Non-blocking, outside this order's write set: .openspec/specs/station-artifact-contract S2 and S4(c) still describe matching literals against the builder report, and brain/decisions/0005-review-layer-practice-seeding.md line 18 still names 'deterministic validation of builder reports with declared literals' as a seeded practice. No decision record captures the move of the literal basis from report to delta. That is a choice a reasonable engineer could have made differently, and it changes what a declared literal means to work order authors. brain/decisions and that spec are off limits for this order. Recommend a follow-up order that amends the station-artifact-contract spec and records a short decision (context: arena and umbral evidence; decision: literals validate against the builder delta; consequence: any text file in the delta, a scratch file included, can carry the literal, bounded by protected paths and the review panel)."
+    ]
+  },
+  "configured_model": "claude-opus-5-5",
+  "executor": {
+    "kind": "command",
+    "detail": "python3"
+  },
+  "executed_model": "claude-opus-5-5"
+}

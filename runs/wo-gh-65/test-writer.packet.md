@@ -85,6 +85,48 @@ the builder report literal gate, filed from the evidence of two
 experiments the owner ran this week. Firing waits on the owner's
 word, as always.
 
+## Owner amendment, 2026-12-25 (refire; supersedes the write set below)
+
+Run 1 (anvil-line 51759584019) ended gate_failed / no_progress.
+The implementation the builder produced was correct: artifact
+validation passed on the new builder_delta basis in attempts 1
+and 2, and the builder's own manual exercise of the new scan
+returned the spec's expected found_in map and findings. The run
+died on this filing's write set, in two steps:
+
+- The builder modified tests/test_station_budgets_completeness.py,
+  which this order had wrongly listed in its write set. tests/ is
+  a protected path (runner default), so the pre-review gate failed
+  the attempt on a protected path violation.
+- The builder delta is computed from file mtimes
+  (_snapshot_working_tree in anvil/runner.py). In attempt 2 the
+  builder restored that test file with git checkout; the restore
+  bumped its mtime, so the revert itself entered the delta as a
+  modification and failed the gate again. In attempt 3 the builder
+  touched nothing, the attempt delta was empty, and the loopback
+  was recorded as unanswered.
+
+Corrected surfaces for this refire:
+
+- Builder write set: anvil/gates.py and anvil/runner.py ONLY.
+- The two test files move to the test-writer station, whose own
+  delta the gate tracks separately: tests/test_station_artifact_contract.py
+  and tests/test_station_budgets_completeness.py. The test-writer
+  updates them where they spy on the old validation call, per
+  spec R8.
+- The builder must not create, modify, restore or revert any
+  file under tests/, not even to undo a change: any touch enters
+  its mtime based delta and trips the protected path gate.
+- Known base failures, recorded so the panel does not trip on
+  them: at base 3acc15f the full suite shows the same 7
+  environment-dependent failures the builder reproduced on a
+  clean checkout (test_autonomous_line TestHumanGate x3,
+  test_governed_delivery TestApprovalPolicy x2,
+  test_token_efficiency WrapperEvidenceTests x2). They are owned
+  by issue #63, are outside this order, and the gate's own clean
+  run of the suite exits 0. Judge this order's checks against
+  that base.
+
 ## Canonical spec
 
 .openspec/specs/literal-gate-artifacts/spec.md on the run branch
@@ -135,13 +177,13 @@ judging a narrative.
 - anvil/model.py, station prompts, the checks gate's own verdicts
   and protected paths are out of scope and unchanged.
 
-## Write set (traced from the code on main 3acc15f, not guessed)
+## Write set (traced from the code on main 3acc15f, not guessed; corrected by the owner amendment above)
 
-- anvil/gates.py (validate_builder_report and its helpers)
-- anvil/runner.py (the pre-review validation call site, line 2548
-  at filing time)
-- tests/test_station_artifact_contract.py
-- tests/test_station_budgets_completeness.py
+- Builder: anvil/gates.py (validate_builder_report and its
+  helpers), anvil/runner.py (the pre-review validation call
+  site, line 2548 at filing time). Nothing under tests/.
+- Test-writer: tests/test_station_artifact_contract.py,
+  tests/test_station_budgets_completeness.py.
 
 Everything else is off limits for this order, the spec included.
 

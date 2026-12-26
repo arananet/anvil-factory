@@ -1,33 +1,28 @@
-I've added 12 tests for the five scenarios (S1–S5) in `tests/test_station_artifact_contract.py`, and all 12 fail now, as they should before the build. The full project check gives `Ran 898 tests … FAILED (failures=8, errors=14, skipped=17)`. That is 7 failures already present before my change, plus 15 from the new tests (12 test methods, one of which has 4 subtests). Nothing is committed.
+The tests for this order are in place. S1–S5 each have tests, and the new tests fail against the pre-build code for the right reasons. The full suite shows only the 7 known base failures. One thing to know first: they don't fail on the current tree, because run 1's implementation is already there.
 
-**Baseline:** 886 tests, `failures=6, errors=1, skipped=17`, all in `test_autonomous_line`, `test_governed_delivery` and `test_token_efficiency`, outside this order's files. They fail identically after my change.
+**Baseline:** run 1's commit 7ffe242 is on this branch. It already holds the builder's `anvil/gates.py` and `anvil/runner.py` changes and the run-1 test-writer's tests in `tests/test_station_artifact_contract.py`. So the new tests pass now. To check that they would fail before the build, I ran them in a separate throwaway worktree with `gates.py` and `runner.py` put back to base 3acc15f:
+- **Result:** 56 tests ran, with 3 failures and 13 errors.
+- **13 unit-level errors:** `validate_builder_report()` does not accept `changed_files` yet. That means the new interface is missing, not that the setup is broken.
+- **3 assertion failures:** the S1 and S2 pipeline tests fail on gate status, and the new R1 check in S9 fails because the runner does not pass `changed_files`.
+- **Older tests:** the pre-existing artifact-contract tests pass against base.
 
-**Added:** 12 tests in a new `TestLiteralGateArtifacts` class.
-- **Unit tests (10):** they call the real `anvil.gates.validate_builder_report`, using real files in a temporary directory.
-- **Pipeline tests (2):** they drive the real `run_pipeline`. To make that possible, the fake channel in the test file can now also write `project_files` (product files under the project root, which land in the builder delta).
+**Scenario → test** (`tests/test_station_artifact_contract.py`):
 
 | Scenario | Tests |
 |---|---|
-| S1 | `test_lg_s1_literal_in_delta_not_in_report_passes`, `test_lg_s1_literal_must_match_in_full`, `test_lg_s1_pipeline_product_literal_passes_and_records_found_in` (also checks that every existing envelope field is kept and `found_in` is added, R3) |
-| S2 | `test_lg_s2_literal_only_in_report_fails_missing`, `test_lg_s2_pipeline_report_only_literal_bounces` |
-| S3 | `test_lg_s3_literal_nowhere_fails_with_count_finding` (finding names the literal and "3" files searched), `test_lg_s3_empty_delta_fails_naming_zero_files` |
-| S4 | `test_lg_s4_no_literals_judges_report_only` (also calls without the delta argument, the old way), `test_lg_s4_no_literals_empty_or_missing_report_still_fails`, `test_lg_r2_transcript_report_rejected_when_literals_declared` |
-| S5 | `test_lg_s5_unreadable_members_skipped_and_counted` (a binary file, a 3 MB file and a missing path, with the log counting 3 skipped), `test_lg_s5_skipped_member_is_not_searched` |
+| S1 | `test_lg_s1_literal_in_delta_not_in_report_passes`, `test_lg_s1_literal_must_match_in_full`, `test_lg_s1_pipeline_product_literal_passes_and_records_found_in` |
+| S2 | `test_lg_s2_literal_only_in_report_fails_missing`, `test_lg_s2_pipeline_report_only_literal_bounces`, `test_full_literals_let_reviewers_run_s2` (changed in run 1 so the literal lands in a product file) |
+| S3 | `test_lg_s3_literal_nowhere_fails_with_count_finding`, `test_lg_s3_empty_delta_fails_naming_zero_files` |
+| S4 | `test_lg_s4_no_literals_judges_report_only`, `test_lg_s4_no_literals_empty_or_missing_report_still_fails`, plus the existing `test_no_declared_literals_behave_as_before_s2` |
+| S5 | `test_lg_s5_unreadable_members_skipped_and_counted`, `test_lg_s5_skipped_member_is_not_searched` |
+| R2 | `test_lg_r2_transcript_report_rejected_when_literals_declared` |
+| R1 (runner passes the delta) | `test_s9_completeness_never_reruns_the_suite_or_literal_check` in `tests/test_station_budgets_completeness.py` (my edit) |
 
-**Why they fail now:**
-- The 10 unit tests raise `TypeError: unexpected keyword argument 'changed_files'`, because the function doesn't take the delta yet.
-- The S1 pipeline test fails because the gate still fails a run whose product carries the literal.
-- The S2 pipeline test fails because the gate still passes a run where only the report carries the literal.
+**My changes this refire:** only `tests/test_station_budgets_completeness.py`. I added assertions but no new test methods, and weakened or removed nothing:
+- **S9 spy:** it now records keyword arguments too. For each call it checks that `changed_files` is passed, contains the builder's `src/feature.py`, and uses repo-relative paths, and that `project_dir` is the project. This covers R1's rule that the runner passes the list in and computes no second delta.
+- **S4 stub:** I added `found_in: {}` so the stub matches the new result shape. It is stubbed with any arguments, so nothing else needed changing.
 
-**Edited:** one existing test, `test_full_literals_let_reviewers_run_s2`. Its builder now also writes the literal into a product file. It was asserting the old rule (literal in the report is enough), which R1 and R8 replace; its assertions are unchanged and it still passes. `tests/test_station_budgets_completeness.py` needs no change, because its stub and spy accept any arguments.
+**Project check:** `python -m unittest discover -s tests -p 'test_*.py'` gave `Ran 898 tests … FAILED (failures=6, errors=1, skipped=17)`. The 898 is the same count as before my change. The 7 failures are exactly the environment-dependent base failures the owner amendment lists under issue #63: TestHumanGate ×3, TestApprovalPolicy ×2 and WrapperEvidenceTests ×2. No failures come from this order. The full log is at `/tmp/wo65-full.log`.
 
-**Decisions for the builder** (the spec doesn't name these):
-- **How the delta is passed:** I chose `validate_builder_report(report, literals, source=..., changed_files=[repo-relative paths], project_dir=root)`. If the builder picks different names, only the `LiteralGateFixture.validate` helper changes.
-- **Shape of `found_in`:** the tests expect a mapping from each literal to a list of paths, for example `{"window.__umbral": ["src/page.js"]}`.
-- **Size limit:** the oversize file is 3 MB, so the tests hold whether "2 MB" means 2,000,000 bytes or 2 × 1024 × 1024.
-- **What "searched" counts:** I didn't test whether R4's count of files searched includes the skipped ones; the spec writer raised the same question. The S3 test uses only readable files, so it holds either way.
-
-**Not covered:** R7 (out-of-scope files stay unchanged) has no scenario and isn't tested here; it can only be checked against the diff. None of the new tests assert facts about this order's own run, so none needs the `ANVIL_WORK_ORDER_ID` skip, and none compare timings.
-
-The full log is at `/tmp/full.log`.
+**Not covered:** R7 (scope fence) has no scenario and can only be checked from the diff. As the spec-writer noted, `.openspec/specs/station-artifact-contract` S2 and S4(c) still describe matching literals against the report text. The spec is frozen and outside the write set, so I left it alone.
 {"model": "claude-opus-5-5"}

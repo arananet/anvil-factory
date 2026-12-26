@@ -1,52 +1,47 @@
-# Builder report: wo-gh-65, the literal gate validates artifacts, not the builder report
+# Builder report: wo-gh-65 (refire), literal gate validates artifacts
 
-Spec: `.openspec/specs/literal-gate-artifacts/spec.md` (frozen; not edited).
+## Summary
 
-## What changed
+No code edits this attempt. The run-1 implementation in `anvil/gates.py` and
+`anvil/runner.py` is already on this branch (commit 7ffe242, diff against base
+3acc15f: 2 files, +102/-30). I re-checked it against every requirement in
+`.openspec/specs/literal-gate-artifacts/spec.md` and found nothing to change,
+so changing it would only add risk. This attempt touched nothing under `tests/`:
+no edits, restores or checkouts. `git status --short anvil/` is empty. The only
+file I wrote is this report.
 
-### `anvil/gates.py`
-- New `_scan_delta_for_literals(literals, changed_files, project_dir)` and the constant `LITERAL_SCAN_MAX_BYTES = 2 * 1024 * 1024`. The function resolves each repo-relative delta path under `project_dir`, in sorted order. It skips and records, with a reason:
-  - paths that resolve outside the root (`..` and symlinks that point out of the tree),
-  - paths missing on disk,
-  - files over 2 MiB,
-  - files that are not UTF-8,
-  - other `OSError`s.
+## What the change does, mapped to the spec (diff vs 3acc15f)
 
-  It never raises for these. Every readable file is searched for each literal by exact substring match. It returns `found_in`, the searched count and the skipped list. Serves **R1, R5 and S5**.
-- `validate_builder_report(..., changed_files=None, project_dir=None)`:
-  - The report checks are unchanged: it must exist, be readable and non-empty, and the transcript rule still applies when literals are declared (**R2**).
-  - Literals no longer read the report. Each one is searched only in the delta (**R1, S1, S2**).
-  - A literal found nowhere produces this finding: `Required literal not found in full in the builder delta: <lit> (searched N of M delta files, K skipped)` (**R4, S3**).
-  - The result adds `found_in` (a map from each literal to its paths), `delta_files`, `delta_files_searched` and `delta_files_skipped`. Every existing key is kept (**R3**).
-  - The log adds a `literal basis` line with the counts, one `skipped: <path> (<reason>)` line per skipped member, and `present: <lit> (found in: …)` or `MISSING: <lit>` for each literal (**R3, R5**).
-  - With no literals declared, the delta is not touched and the output is the same as before, apart from the extra `found_in: {}` and the zero counts in the returned dict (**R6, S4**).
+| Req / Scenario | Where | What |
+|---|---|---|
+| R1, S1 | `anvil/gates.py` `_scan_delta_for_literals`, `validate_builder_report(…, changed_files, project_dir)` | Literals are matched as exact substrings (no case folding) against the text files of `changed_files`, with repo-relative paths resolved under `project_dir`. |
+| R1 | `anvil/runner.py` pre-review call site (~L2553) | Passes the `gate_changed_files` list the checks gate already computed when it is on the `builder_delta` basis. No second delta is computed. If there is no builder delta, it passes `[]`, so a cumulative list holding the work-order file that declares the literals cannot satisfy itself. |
+| R2, S2 | `validate_builder_report` | The report still must exist, be non-empty and be station-written when literals are declared. A literal that appears only in the report counts as missing. |
+| R3 | gates result plus runner envelope | `found_in` maps each literal to a list of paths. The envelope keeps every existing `artifact_validation` field and adds `found_in`. `missing_literals` now means "found nowhere in the delta". The log shows `found in:` for each literal. |
+| R4, S3 | `validate_builder_report` | Finding: `Required literal not found in full in the builder delta: <lit> (searched N of M delta files, K skipped)`. The gate verdict becomes fail. |
+| R5, S5 | `_scan_delta_for_literals` | Skips and counts files over 2 MB (`LITERAL_SCAN_MAX_BYTES`), non-UTF-8 files, paths missing on disk, paths outside the project root and OSErrors, each with its reason in the log. None of these raise. |
+| R6, S4 | `validate_builder_report` | With no literals there is no scan, only the report checks. `found_in` is `{}`. |
+| R7 | — | No changes to `anvil/model.py`, station prompts, checks-gate verdicts, protected paths or completeness logic. |
 
-### `anvil/runner.py` (the pre-review call site)
-- Passes `changed_files=gate_changed_files` and `project_dir=project`. No second delta is computed (**R1**).
-- Adds `found_in` to `artifact_validation` in the envelope. Every existing field is kept (**R3**).
-- **Interpretation, please check it.** When `builder_delta` is empty, the gate's `gate_changed_files` falls back to the cumulative change list, but still carries the `builder_delta` basis label. That list contains `work_orders/<id>.json`, and that file declares the literals, so an attempt that produced nothing would pass its own declaration. I saw this happen: `test_abbreviated_literal_bounces_builder_before_reviewers_s2` passed the gate with `found_in = {SHA: ['work_orders/wo-x.json']}`.
+## Verification (final tree)
 
-  So the call passes `gate_changed_files if builder_delta else []`. When the gate judged the builder delta, this is the same list. When there is no builder delta, the list is empty, so declared literals fail with "searched 0 of 0". I read R1's "the current attempt's builder delta … on the same builder_delta basis" as allowing this. A comment at the call site explains it.
+- Focused suites: `python -m unittest tests.test_station_artifact_contract tests.test_station_budgets_completeness` → `Ran 56 tests … OK (skipped=6)`.
+- Project check: `python -m unittest discover -s tests -p 'test_*.py'` → `Ran 898 tests in 121.806s` / `FAILED (failures=6, errors=1, skipped=17)`. All 7 are the known environment-dependent base failures that the owner amendment assigns to issue #63:
+  - TestHumanGate ×3 (approval_rules_s4, approve_and_resume_deploys_s4, publisher_held_until_approved_s5)
+  - TestApprovalPolicy ×2 (identity_and_policy_s5, policy_comes_from_the_operator_checkout_s5)
+  - WrapperEvidenceTests ×2 (claude_correction_includes_both_attempts_s2, project_handoff_executes_in_target_tree_s2)
 
-### Tests
-- `tests/test_station_budgets_completeness.py`: the stub validation result in `test_s4_missing_report_alone_blocks_review_when_checks_pass` gains `"found_in": {}`, because the runner now reads that key. R8 permits this update ("updating … station budgets tests where they spy on the old call"). No assertion changed.
-- `tests/test_station_artifact_contract.py`: the test-writer's changes are unchanged by me.
+  None of them come from this order. Full log: `/tmp/wo65-builder-full.log`.
+- Manual run in a temp project: `src/app.js` contains `window.__umbral`, and the report contains both that literal and `ONLY_IN_REPORT`. The delta also held a binary file, a 2.2 MB file, a missing path and `../etc/passwd`. Result:
+  - `found_in = {"window.__umbral": ["src/app.js"], "ONLY_IN_REPORT": []}`
+  - `missing_literals = ["ONLY_IN_REPORT"]`
+  - finding `… ONLY_IN_REPORT (searched 1 of 5 delta files, 4 skipped)`
+  - each of the 4 skips logged with its reason, nothing raised
+  - with no literals: `passed=True`, `found_in={}`
 
-## Verification (on the final tree)
-- `python -m unittest tests.test_station_artifact_contract tests.test_station_budgets_completeness` gives `Ran 56 tests … OK (skipped=6)`. That includes the 12 new `TestLiteralGateArtifacts` tests, covering S1 to S5 and R2.
-- `python -m unittest discover -s tests -p 'test_*.py'` gives `Ran 898 tests in 138.398s / FAILED (failures=6, errors=1, skipped=17)`. All 7 are in `test_autonomous_line` (3), `test_governed_delivery` (2) and `test_token_efficiency` (2). I ran those three modules on a clean detached worktree of HEAD 3acc15f and got the same 6 failures and 1 error, so they predate this change and sit outside the write set. No test was skipped, deleted or weakened.
-- Manual exercise: I called `validate_builder_report` directly. The report contained the literal; the delta held `src/a.js` (with the literal), a non-UTF-8 file, a missing path, `../x` and a symlink to `/etc/passwd`. The result:
-  - the literal was found in `src/a.js` only,
-  - the 4 other members were skipped with reasons,
-  - a second literal that appeared nowhere failed with `searched 1 of 5 delta files, 4 skipped`,
-  - nothing raised.
+## Open / unverified
 
-## Scope (R7)
-I did not touch `anvil/model.py`, any station prompt, the checks gate's own verdict logic, protected paths, the completeness precondition or the spec. The diff covers `anvil/gates.py`, `anvil/runner.py`, `tests/test_station_budgets_completeness.py` and this report.
-
-## Open points
-- In the R4 finding, "searched" counts only files actually read; skipped members are reported separately (`searched N of M …, K skipped`). The spec leaves this open.
-- "2 MB" is implemented as 2 × 1024 × 1024 bytes.
-- `builder_delta` is the variable the gate already uses. After a builder attempt that failed before its post-snapshot, it still holds the previous attempt's delta, which is the gate's existing behaviour. I did not change it, to stay inside the spec's "same list" rule.
-- The scan does not exclude `work_orders/` when the builder itself edits it. A builder that writes the literal into the work order file during its attempt would satisfy the gate. This is outside this spec; it's a possible follow-up.
+- The skip counts are in the validation log and the return value (`delta_files`, `delta_files_searched`, `delta_files_skipped`), but not in the run envelope. R5 only asks for the log. Adding them to the envelope is the owner's call, as the spec-writer noted.
+- `.openspec/specs/station-artifact-contract` S2/S4(c) still describe matching literals against the report text. That spec is outside the write set, so updating it needs a follow-up order.
+- I did not run the end-to-end GitHub Actions line. Pipeline-level behaviour is covered only by the suite's pipeline tests (S1/S2 pipeline cases and the S9 spy).
 {"model": "claude-opus-5-5"}
