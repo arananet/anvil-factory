@@ -1,0 +1,7 @@
+{
+  "blueprint": "static-site",
+  "pipeline": "sdlc-default",
+  "project": "Vértice · Black Rain",
+  "checks": ["node --test tests/game.test.mjs"],
+  "protected_paths": ["anvil.json"]
+}

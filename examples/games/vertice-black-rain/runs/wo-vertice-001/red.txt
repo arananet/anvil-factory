@@ -1,0 +1,16 @@
+✖ S1 | English interface and offline asset closure (1.733708ms)
+✖ S2 | keyboard, brief mouse click, reload, pause and resume (3.124789ms)
+✖ S3 | multi-touch at 390x844, dash and EMP (1.792987ms)
+✖ S3 | multi-touch at 844x390, dash and EMP (1.600266ms)
+✖ S4 | cover, close range collision and EMP (1.721319ms)
+✖ S5 | relay gate, reinforcements and checkpoint rollback (1.59582ms)
+✖ S6 | steer through all three sectors, defeat Sentinel and save the time (1.816803ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 0
+ℹ fail 7
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 170.942523
+  Error: ENOENT: no such file or directory, open 'public/index.html'
