@@ -21,6 +21,7 @@ import hashlib
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+from .outcomes import delivery_state
 from .telemetry import normalize_usage, summarize_steps, public_report
 
 # Lifecycle stage vocabulary in order
@@ -477,6 +478,45 @@ def render_lifecycle_board(runs, merge_records):
     return "\n".join(parts)
 
 
+def delivery_panel(runs, merges, now):
+    """Summarize current orders. Never infer a merge from an approved verdict."""
+    pending = []
+    delivered = 0
+    for report in runs:
+        if report.get("_archived"):
+            continue
+        wo = report["work_order_id"]
+        merge = merges.get(wo, {})
+        if (merge.get("merged") is True and report.get("run_id")
+                and merge.get("run_id") == report["run_id"]
+                and report.get("verdict") == "approved"
+                and delivery_state(report) == "verified_deployment"):
+            delivered += 1
+            continue
+        built = any(step.get("station") == "builder" and step.get("status") == "executed"
+                    for step in report.get("steps", []))
+        if not built and report.get("verdict") not in ("approved", "packet_ready"):
+            continue
+        try:
+            days = (now - datetime.fromisoformat(report["built_at"])).days
+            age = f"{days}d" if days >= 0 else "unknown"
+        except (KeyError, TypeError, ValueError):
+            days, age = -1, "unknown"
+        cost = report.get("cost") or {}
+        amount = "unknown"
+        if cost.get("measured_steps") and not cost.get("unmeasured_steps") and isinstance(cost.get("total"), (int, float)):
+            amount = f"${cost['total']:.2f}"
+        if report.get("outcome"):
+            cents = sum(step.get("fixed_fee_cents", 0) for step in report["steps"])
+            amount = f"${cents / 100:.2f} dispatch fees"
+        pending.append((days, f"<li>{_esc(wo)} · age {age} · run cost {amount}</li>"))
+    rows = "".join(row for _, row in sorted(pending, reverse=True))
+    return (f'<section class="snapshot"><h2>Delivery evidence</h2>'
+            f'{len(pending)} awaiting evidence · {sum(d >= 7 for d, _ in pending)} aged 7 days or more'
+            f" · {sum(d < 0 for d, _ in pending)} with unknown age"
+            f' · {delivered} merged and verified live<ul>{rows}</ul></section>')
+
+
 def render_status_page(project, generated_at=None, projects=None):
     project = Path(project)
     runs, skipped = collect_runs(project, include_history=True)
@@ -504,6 +544,8 @@ def render_status_page(project, generated_at=None, projects=None):
              f'<div class="snapshot">Snapshot generated from the run reports on disk at {_esc(generated)}. '
              "This page is a snapshot, not a live feed. Regenerate it with "
              '<span class="mono">anvil status-page &lt;project&gt;</span>.</div>']
+    if runs:
+        parts.append(delivery_panel(runs, merge_records, datetime.now(timezone.utc)))
     parts.append(_usage_panel(portfolio_steps, "Factory and project token consumption") if portfolio
                  else _usage_panel(all_steps, "Project token consumption"))
     exports = project / "report_exports.json"

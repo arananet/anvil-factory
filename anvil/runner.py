@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from .outcomes import OutcomePolicy, delivery_state
 from .model import WorkOrder, Review
 from .config import (default_model, resolve_model, load_anvil_config, health_config, CHARS_PER_TOKEN,
                      get_station_budget, validate_station_budgets, pipeline_partitions,
@@ -708,6 +709,8 @@ class RunReport:
     # stop-futile-loops R2.2, R5.3: set only on runs ended by one of its stops.
     owner_rulings: list = None
     next_human_action: str = None
+    outcome: dict = None
+    built_at: str = None
     def to_dict(self):
         # Build cost section from steps
         measured_steps = [s for s in self.steps if s.get("cost") is not None]
@@ -735,6 +738,11 @@ class RunReport:
                 "token_usage": summarize_steps(self.steps), "efficiency": self.efficiency,
                 "run_id": self.run_id}
 
+        if self.built_at:
+            result["built_at"] = self.built_at
+        result["delivery_state"] = delivery_state(result)
+        if self.outcome is not None:
+            result["outcome"] = self.outcome
         # Add health section if present
         if self.health:
             result["health"] = self.health
@@ -1703,6 +1711,26 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # Loopback item 4: Validate WorkOrder file paths before run
     validate_work_order_paths(work_order, project)
 
+    policy = OutcomePolicy.load(project, work_order.id) if executor is not None else None
+    if resume and (resume.get("report") or {}).get("outcome") and policy is None:
+        raise ValueError("Policy-controlled runs require ANVIL_POLICY_DIR on resume")
+    inspection_base = None
+    snapshot_files = _tree_fingerprint if policy else _snapshot_working_tree
+    built_at = (resume.get("report") or {}).get("built_at") if resume else None
+    if policy:
+        stages = pipeline.topological_order()
+        if "builder" not in stages or any(s.startswith("reviewer") or s in ("approver", "deployer")
+                                          for s in stages[:stages.index("builder")]):
+            raise ValueError("Outcome policy requires builder before review and deployment")
+        if resume:
+            prior = resume["report"].get("outcome", {})
+            if not prior.get("passed") or prior.get("anchor") != policy.anchor or prior.get("examples") != policy.public:
+                raise ValueError("Cannot resume without a matching passed outcome")
+            policy.history = list(prior["attempts"])
+            if not policy.verify():
+                raise ValueError("Current artifact failed re-verification")
+            policy.passed = True
+
     run_dir = project / "runs" / work_order.id
     envelopes_dir = run_dir / "envelopes"
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -1789,7 +1817,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 st.get("cost") is not None for st in measured)
             entry = {"partition": partition, "consumed": found["consumed"],
                      "amount": None, "priced": priced, "source": None}
-            if priced:
+            if policy and sid in policy.fees:
+                cents = sum(st.get("fixed_fee_cents", 0) for st in steps_now if st.get("station") == sid)
+                entry.update(amount=cents / 100, priced=True, source="operator fee schedule",
+                             label="fixed USD dispatch fees")
+            elif priced:
                 models = sorted({st.get("executed_model") or st.get("configured_model") for st in measured})
                 entry["amount"] = sum(st["cost"] for st in measured)
                 entry["source"] = "recorded price table (anvil.yaml prices): " + ", ".join(
@@ -1942,6 +1974,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         For non-budgeted stations, measured/budget/action are 0/0/'none'.
         """
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
+        if policy:
+            prompt += policy.prompt(station_id)
         if limits:
             prompt += EFFICIENCY_NOTE
         if station_id.startswith("reviewer"):
@@ -2057,6 +2091,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                          base_ref=base_ref, evidence=evidence_list, health=health_result,
                          practices=practices_resolution, skills=public_resolution(skills_resolution),
                          efficiency={"limits": limits, "stopped": current == "budget_exceeded"},
+                         outcome=policy.summary() if policy else None, built_at=built_at,
                          run_id=run_id, budgets=budgets_view(steps if steps_now is None else steps_now),
                          completeness=list(completeness_records) if completeness_records else None,
                          cost_stations=cost_stations_view(steps if steps_now is None else steps_now)).to_dict()
@@ -2110,9 +2145,18 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     stop = None  # {"exit_status", "reason", "budget_death"?} once the line stops early (R2.2)
 
     while pos < len(order):
+        fee = None
         idx = pos
         station_id = order[idx]
         pos += 1
+        if policy and station_id in ("deployer", "publisher"):
+            if not approval:
+                break
+            if not policy.passed or not policy.verify():
+                policy.passed = False
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": "Pre-publication outcome verification failed"}
+                break
         acct.in_flight = {"station": station_id, "started": time.perf_counter(),
                           "attempt": loopback_note["attempt"] if loopback_note else None}
         recorder.flush(steps, current_station=station_id, verdict=verdict, loopbacks=loopbacks)
@@ -2341,6 +2385,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 packet, measured_tokens, budget, budget_action = prebuilt_packet if prebuilt_packet is not None else packet_step(station, station_id)
                 packet_text = packet.read_text(encoding="utf-8")
                 output_file = run_dir / f"{station_id}.output.md"
+                if policy:
+                    fee = policy.charge(station_id)
+                    if fee is None:
+                        verdict = "budget_exceeded"
+                        stop = {"exit_status": verdict, "reason": f"No funded USD dispatch for {station_id}"}
+                        acct.checkpoint(station_id)
+                        break
                 acct.in_flight["calling"] = True
                 try:
                     result = _call_executor(executor, packet_text, station_id, packet_path=packet,
@@ -2600,6 +2651,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 detail += "; deployment blocked by gate failure"
         elif station_id == "triage-human":
             hr = needs_human(work_order, verdict) if verdict else (human_gate(work_order) == "required")
+            if policy and not approval:
+                hr = True
             human_blocked = hr
             detail = f"Human review: {'required' if hr else 'not_required'}"
         elif station_id == "deployer" and execute_mode and deploy_cfg and deploy_cfg.get("command"):
@@ -2789,8 +2842,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             else:
                 # Capture builder delta (Loopback round 2)
                 if station_id == "builder":
+                    if policy and builder_attempt >= policy.limit:
+                        verdict = "gate_failed"
+                        stop = {"exit_status": "checks_stopped", "reason": "Builder attempt limit reached"}
+                        acct.checkpoint(station_id)
+                        break
+                    if policy:
+                        policy.passed = False
                     builder_attempt += 1
-                    builder_snapshot_before = _snapshot_working_tree(project)
+                    builder_snapshot_before = inspection_base if inspection_base is not None else snapshot_files(project)
                     builder_attempt_delta = set()
                     # R3.1: only an attempt answering a loopback to the builder can
                     # end the run, and only once an earlier attempt of this run has
@@ -2800,7 +2860,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     attempt_answers_loopback = bool(builder_attempt > 1 and loopback_note
                                                     and loopback_note.get("return_to") == "builder")
                 # Completeness (R4) names the test-writer's files from its own delta.
-                test_writer_before = _snapshot_working_tree(project) if station_id == "test-writer" else None
+                test_writer_before = snapshot_files(project) if station_id == "test-writer" else None
 
                 packet, measured_tokens, budget, budget_action = prebuilt_packet if prebuilt_packet is not None else packet_step(station, station_id)
                 packet_text = packet.read_text(encoding="utf-8")
@@ -2822,6 +2882,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     except FileNotFoundError:
                         pass
 
+                if policy:
+                    fee = policy.charge(station_id)
+                    if fee is None:
+                        verdict = "budget_exceeded"
+                        stop = {"exit_status": verdict, "reason": f"No funded USD dispatch for {station_id}"}
+                        acct.checkpoint(station_id)
+                        break
                 acct.in_flight["calling"] = True
                 try:
                     result = _call_executor(executor, packet_text, station_id, packet_path=packet,
@@ -2936,7 +3003,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     # Track builder delta for protected path checking (Loopback round 2)
                     if station_id == "builder" and builder_snapshot_before is not None:
                         # Capture working tree state after builder execution
-                        builder_snapshot_after = _snapshot_working_tree(project)
+                        builder_snapshot_after = snapshot_files(project)
                         # Compute delta: files added, modified, or deleted by this builder attempt
                         builder_delta = _compute_delta(builder_snapshot_before, builder_snapshot_after)
                         builder_attempt_delta = builder_delta
@@ -2978,9 +3045,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         builder_report_source = "station" if output_file.is_file() else "none"
                         if builder_snapshot_before is not None:
                             builder_attempt_delta = _compute_delta(builder_snapshot_before,
-                                                                   _snapshot_working_tree(project))
+                                                                   snapshot_files(project))
                 if test_writer_before is not None:
-                    test_writer_delta = _compute_delta(test_writer_before, _snapshot_working_tree(project))
+                    test_writer_delta = _compute_delta(test_writer_before, snapshot_files(project))
         else:
             packet, measured_tokens, budget, budget_action = prebuilt_packet if prebuilt_packet is not None else packet_step(station, station_id)
             status = "packet_ready"
@@ -3006,6 +3073,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     "measured": cost_record["measured"],
                     "reason": cost_record["reason"]
                 }
+        if fee is not None:
+            step.pop("cost_record", None)
+            step.update(cost=fee / 100, fixed_fee_cents=fee)
         if step_telemetry:
             step["attempts"] = step_telemetry.get("attempts") or []
             step["usage_complete"] = bool(step_telemetry.get("complete"))
@@ -3077,6 +3147,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
         # Capture screenshots after builder completes successfully (S1)
         if station_id == "builder" and status == "executed" and execute_mode:
+            built_at = built_at or datetime.now(timezone.utc).isoformat()
             evidence_dir = run_dir / "evidence"
             capture_result = capture_breakpoints(project, evidence_dir)
 
@@ -3134,6 +3205,28 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             verdict = "budget_exceeded" if stop["exit_status"] == "budget_exceeded" else "failed"
             acct.checkpoint(station_id)
             break
+        if policy and station_id == "builder":
+            policy.passed = False
+            modified = sorted(builder_attempt_delta & test_writer_delta)
+            if modified:
+                step["test_writer_files_changed"] = modified
+            if status != "executed" or modified:
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": "Builder failed or changed test-writer files"}
+                acct.checkpoint(station_id)
+                break
+            report_text = output_file.read_text(encoding="utf-8", errors="replace")
+            if not policy.inspect(report_text):
+                if builder_attempt >= policy.limit or "error" in policy.history[-1]:
+                    verdict = "gate_failed"
+                    stop = {"exit_status": "checks_stopped", "reason": "Independent outcome checks did not pass"}
+                    acct.checkpoint(station_id)
+                    break
+                inspection_base = builder_snapshot_before
+                pos = idx
+                acct.checkpoint(station_id)
+                continue
+            inspection_base = None
         # Stop futile loops (stop-futile-loops R2 to R4): deterministic reads
         # of signals already on the record, checked before any loopback.
         if execute_mode and station_id == "builder" and tree_before_attempt is not None:
@@ -3320,6 +3413,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             human_rule = (f"No approver verdict was produced by this pipeline and no risk hints matched "
                           f"(scanned: {scanned}), so no human is required.")
 
+    if policy and not approval and verdict == "approved":
+        human_required = True
+        human_rule = "Outcome policy requires explicit human approval before deployment."
+
     # Override human gate if health is unhealthy (post-deploy-health S2)
     if health_result.get("outcome") == "unhealthy" and health_result.get("requires_human_gate"):
         human_required = True
@@ -3386,6 +3483,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                        budgets=budgets_view(steps),
                        completeness=list(completeness_records) if completeness_records else None,
                        cost_stations=cost_stations_view(steps),
+                       outcome=policy.summary() if policy else None, built_at=built_at,
                        owner_rulings=stop_rulings, next_human_action=next_human_action)
     # The completed record is the last checkpoint plus the verdict, decision
     # and exit fields (R1.3); a failed write keeps that checkpoint (R2.5).
@@ -3400,6 +3498,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     report_lines = ["# Run Report", "", f"Work Order: {work_order.id}", f"Title: {work_order.title}",
                     f"Kind: {work_order.kind}", f"Status: {work_order.status}", ""]
 
+    report_lines.insert(2, f"Delivery evidence: {delivery_state(report.to_dict())}")
+    if policy:
+        report_lines.insert(2, f"USD dispatch charges this run: ${sum(s.get('fixed_fee_cents', 0) for s in steps)/100:.2f}")
+        report_lines.insert(2, f"Independent outcome checks: {'passed' if policy.passed else 'not passed'} "
+                            f"({len(policy.history)}/{policy.limit} builder attempts)")
     # Include intake outcome if present
     if work_order.intake_outcome:
         outcome = work_order.intake_outcome.get("outcome", "unknown")
