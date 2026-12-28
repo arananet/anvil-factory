@@ -69,7 +69,28 @@ def main(argv=None):
     p.add_argument("operator", type=Path)
     p.add_argument("order")
     p.add_argument("intent")
+    p = sub.add_parser("board")
+    p.add_argument("project", type=Path)
+    p.add_argument("--watch", action="store_true")
+    p = sub.add_parser("release")
+    p.add_argument("project", type=Path)
+    p.add_argument("order")
+    p.add_argument("--minutes", type=int)
+    p.add_argument("--monitor", action="store_true")
     args = parser.parse_args(argv)
+    if args.cmd == "board":
+        from .operations import board
+        import time
+        while True:
+            print(json.dumps(list(board(args.project)), indent=2), flush=True)
+            if not args.watch:
+                return 0
+            time.sleep(5)
+    if args.cmd == "release":
+        from .operations import release
+        result = release(args.project, args.order, args.minutes, args.monitor)
+        print(json.dumps(result, indent=2))
+        return 0 if result["delivered"] else 1
     if args.cmd == "prepare":
         from .excellence import prepare
         try:

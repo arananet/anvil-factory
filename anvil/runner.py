@@ -1731,6 +1731,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if recovering:
             saved = recover(policy, original_order, stages, _tree_fingerprint(project))
         elif resume:
+            if policy.release:
+                raise ValueError("Use anvil release for this order")
             prior = resume["report"].get("outcome", {})
             if prior.get("policy_digest", policy.digest) != policy.digest:
                 raise ValueError("Cannot resume after policy changes")
@@ -3496,6 +3498,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     decision = {"approver": decision_approver,
                 "human_gate": {"required": human_required, "rule": human_rule, "hints_matched": hints_matched}}
+    if policy and policy.passed and verdict == "approved" and not approval:
+        from .operations import decision_packet
+        decision["packet"] = decision_packet(project, run_id, policy, steps, preview_url, decision_approver)
     if approval_record:
         decision["human_gate"]["approval"] = approval_record
         if approval_record["override"] and verdict == "approved":

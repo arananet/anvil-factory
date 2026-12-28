@@ -186,3 +186,34 @@ class OutcomeTests(unittest.TestCase):
         cmd, env = sandbox_command("test", cfg, self.project, {"ANVIL_POLICY_DIR": str(self.root)})
         self.assertNotIn("ANVIL_POLICY_DIR", env)
         self.assertIn("none", cmd)
+
+    def test_release_rolls_back_on_post_release_failure(self):
+        from tests.test_autonomous_line import Line, DEPLOY
+        from anvil.operations import release
+        line = Line(self.root.parent, DEPLOY)
+        (self.root / "probe").write_text('#!/bin/sh\ncat "$1/app.txt"\n')
+        for case in self.cfg["examples"] + self.cfg["holdouts"]:
+            case["expected"] = "build 2\n"
+        self.cfg["fixed_fee_cents"]["reviewer-tests"] = 5
+        self.cfg["station_cents"]["reviewer-tests"] = 5
+        self.cfg.update(cap_cents=30, release_adapter="ship", owner_minutes=5)
+        self.save()
+        ship = self.root / "ship"
+        ship.write_text('''#!/usr/bin/env python3
+import json, sys
+r=json.load(sys.stdin)
+with open("actions", "a") as f:
+    print(r["action"],file=f)
+print(json.dumps(dict(ok=not r["action"].startswith("health/"),run_id=r["run_id"],revision="abc")))
+''')
+        ship.chmod(0o700)
+        self.assertEqual(line.cli("run", line.proj, "--pipeline", line.pipeline,
+                                  "--work-order", line.work_order(WO), "--execute")[0], 3)
+        with self.assertRaises(ValueError):
+            release(line.proj, WO, 6)
+        self.assertEqual(line.cli("approve", line.proj, WO, "--by", "edu")[0], 0)
+        self.assertTrue(release(line.proj, WO, 6)["owner_overrun"])
+        self.assertTrue(release(line.proj, WO, 6)["delivered"])
+        self.assertFalse(release(line.proj, WO, None, monitor=True)["delivered"])
+        self.assertEqual(line.report(WO)["deployment_status"], "rolled_back")
+        self.assertEqual((self.root / "actions").read_text().splitlines().count("deploy"), 1)

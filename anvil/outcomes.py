@@ -39,6 +39,10 @@ class OutcomePolicy:
         self.isolated = cfg.get("isolated_runtime")
         self.metered = cfg.get("metered_gateway")
         self.root = root
+        self.release = cfg.get("release_adapter")
+        self.owner_budget = cfg.get("owner_minutes")
+        if self.owner_budget is not None and (type(self.owner_budget) is not int or self.owner_budget <= 0):
+            raise ValueError("Invalid owner minutes")
         self.visual = cfg.get("visual")
         self.domain = cfg.get("domain", "general")
         self.public = cfg["examples"]
@@ -153,7 +157,7 @@ class OutcomePolicy:
         return all(self.observe(case)[0] for case in self.public + self.private)
 
     def summary(self):
-        return {"policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
+        return {"release_controlled": bool(self.release), "policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
                 "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
                 "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
 
