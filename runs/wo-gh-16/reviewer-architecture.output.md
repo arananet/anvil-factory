@@ -1,19 +1,13 @@
-Review complete. The loopback round 2 implementation **passes** architecture review.
+My verdict is **pass**, and I've raised one question for the owner. The review is in `runs/wo-gh-16/reviewer-architecture.review.json`, and it parses as a valid review object.
 
-**Architecture alignment verified:**
+- **Loopback finding is resolved:** this attempt changed two files outside `runs/`, `docs/EXECUTION.md` and `CHANGELOG.md`. Both are in the builder's allowed write set.
+- **Parser untouched:** the diff against base `41c8a7819c` is empty for `anvil/`, `tools/`, `stations/`, `pipelines/`, `anvil.json` and `tests/test_review_parsing_integrity.py`. Review counting still reads only from `runs/<id>/<station>.review.json`.
+- **Docs match the code:** the new `docs/EXECUTION.md` text says the completeness check ignores files under `runs/`. That is what the code does: the snapshot at `anvil/runner.py:1330` skips `runs/`, and the "delta is empty" gap comes from `anvil/runner.py:1273`. The gate's behaviour is unchanged.
+- **Decision 0014 respected:** decision 0014 requires every builder attempt to change at least one file outside `runs/`. The builder kept that rule and flagged the clash rather than loosening `completeness_gaps`. The change is documentation only, with no new code or settings.
+- **Still open:** I can't check that every reviewer was counted, or that the run ends approved and completed. Both can only be read from `report.json` after the approver runs.
 
-✓ **Composable stations (Decision 0001):** The changes are in the runner/executor layer (tools/claude_station.py), not in station definitions. Station reusability preserved.
-
-✓ **Clear contracts:** The canonical wording remains in anvil/runner.py (lines 150-153). The wrapper repeats it verbatim with proper parameterization (work_order_id, station_id).
-
-✓ **Layering:** Changes are at the Runner layer where they belong per docs/ARCHITECTURE.md.
-
-✓ **Authoritative channel:** The .review.json file contract is maintained exactly as specified in docs/EXECUTION.md.
-
-The intentional duplication (canonical in packet + verbatim repetition at wrapper end) is architecturally sound given:
-- Empirical evidence: 4/5 reviewers failed compliance when contract stated once
-- Single source of truth: anvil/runner.py is canonical, wrapper repeats word-for-word
-- Test enforcement: L2 test verifies synchronization
-- Documented rationale: recency bias solution with explicit reasoning
-
-No architecture violations detected.
+**Question for the owner:** this order's spec accepts a builder attempt that only verifies and changes no files. Decision 0014 rejects exactly that kind of attempt. This run got through only because the builder found a real docs gap to fix, and the next verification-only order will be sent back the same way. The options I see:
+- **(a)** Amend decision 0014 so a work order can declare verification-only output acceptable.
+- **(b)** Keep 0014 as it is and stop writing specs that accept verification-only output.
+- **(c)** Exempt one named verification artifact path, outside `runs/`, from the "must change a file" rule.
+{"model": "claude-opus-5-5"}

@@ -347,7 +347,12 @@ all of the following:
 - the builder report `runs/<id>/builder.output.md` exists and is non-empty;
 - the test-writer's test files (the files its dispatch changed) exist and are
   non-empty;
-- the attempt's delta file list is not empty;
+- the attempt's delta file list is not empty. The delta counts only files
+  outside `runs/`, so the builder report and other run artifacts do not
+  count. A verification-only builder attempt, which writes its report and
+  changes no other file, fails this item. That holds even when the work
+  order's spec accepts verification-only output (wo-gh-16 refire, attempt 1,
+  `runs/wo-gh-16/attempts/1/checks-gate.pre-review.output.md`);
 - the checks gate verdict for the attempt is `pass` (the verdict as the gate
   decided it, artifact validation included);
 - no station the pipeline runs before the gate is recorded failed, timed out
