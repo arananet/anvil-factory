@@ -73,3 +73,21 @@ print(json.dumps({"scores":dict.fromkeys(data["rubric"], 4),"feedback":"palette 
         self.project.mkdir()
         (self.project / "app.py").write_text("import math\ndef public(): pass\n")
         self.assertEqual(architecture(self.project)["app.py"], dict(imports=["math"], api=["public"]))
+
+    def test_comparison_penalizes_overspend(self):
+        from anvil.benchmark import benchmark
+        for key, text in {
+            "cheap": 'print(json.dumps(dict(artifact="fixture", cents=5)))',
+            "costly": 'print(json.dumps(dict(artifact="fixture", cents=15)))',
+            "judge": '''assert "candidate" not in data
+print(json.dumps(dict(checks=dict.fromkeys(data["criteria"], True),evidence="fixture receipt")))'''
+        }.items():
+            path = self.control / key
+            path.write_text("#!/usr/bin/env python3\nimport json,sys\ndata=json.load(sys.stdin)\n" + text)
+            path.chmod(0o700)
+        cfg = dict(cap_cents=10, repeats=1, candidates={"a":"cheap","b":"costly"}, judge="judge")
+        report = benchmark(self.control, cfg)
+        self.assertEqual(len(report["trials"]), 20)
+        self.assertEqual(report["summary"]["a"]["usd_per_pass"], .05)
+        self.assertEqual(report["summary"]["b"]["rate"], 0)
+        self.assertEqual(report["summary"]["b"]["cents"], 150)

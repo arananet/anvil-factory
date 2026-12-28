@@ -79,7 +79,14 @@ def main(argv=None):
     p.add_argument("--monitor", action="store_true")
     p = sub.add_parser("metrics")
     p.add_argument("operator", type=Path)
+    p = sub.add_parser("benchmark")
+    p.add_argument("config", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "benchmark":
+        from .benchmark import benchmark
+        report = benchmark(args.config.parent, json.loads(args.config.read_text()))
+        print(json.dumps(report, indent=2))
+        return 0 if all(t["passed"] for t in report["trials"]) else 1
     if args.cmd == "metrics":
         from .performance import metrics
         print(json.dumps(metrics(args.operator), indent=2))
