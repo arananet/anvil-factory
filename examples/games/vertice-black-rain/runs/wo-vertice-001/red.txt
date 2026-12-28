@@ -13,4 +13,4 @@
 ℹ skipped 0
 ℹ todo 0
 ℹ duration_ms 170.942523
-✖ S1 | English interface and offline asset closure (1.733708ms)
+  Error: ENOENT: no such file or directory, open 'public/index.html'

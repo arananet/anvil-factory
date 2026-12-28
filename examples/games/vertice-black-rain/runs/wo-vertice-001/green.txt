@@ -1,0 +1,15 @@
+✔ S1 | English interface and offline asset closure (54.413834ms)
+✔ S2 | keyboard, brief mouse click, reload, pause and resume (79.562715ms)
+✔ S3 | multi-touch at 390x844, dash and EMP (39.975086ms)
+✔ S3 | multi-touch at 844x390, dash and EMP (45.81391ms)
+✔ S4 | cover, close range collision and EMP (27.417706ms)
+✔ S5 | relay gate, reinforcements and checkpoint rollback (68.093619ms)
+✔ S6 | steer through all three sectors, defeat Sentinel and save the time (1190.920883ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1650.79867
