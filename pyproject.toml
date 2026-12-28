@@ -21,3 +21,6 @@ anvil = "anvil.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["anvil*"]
+
+[project.optional-dependencies]
+visual = ["Pillow>=10"]

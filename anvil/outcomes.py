@@ -6,6 +6,10 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
+from .excellence import visual_review
+from .controls import policy_digest
+from .performance import history, architecture, interval, review_practices
+
 
 class OutcomePolicy:
     @classmethod
@@ -30,6 +34,37 @@ class OutcomePolicy:
         self.probe = (root / cfg["probe"]).resolve(strict=True)
         if not self.probe.is_relative_to(root) or self.probe.is_relative_to(project):
             raise ValueError("Probe must be in the operator directory outside the project")
+        self.boundary = root / (order + ".checkpoint")
+        self.digest = policy_digest(path)
+        self.isolated = cfg.get("isolated_runtime")
+        self.metered = cfg.get("metered_gateway")
+        self.root = root
+        self.release = cfg.get("release_adapter")
+        for key in ("visual", "isolated_runtime", "metered_gateway"):
+            if key in cfg and (not isinstance(cfg[key], dict) or not cfg[key]):
+                raise ValueError(f"Invalid {key} configuration")
+        self.owner_budget = cfg.get("owner_minutes")
+        if self.release and not self.owner_budget:
+            raise ValueError("Release requires a time budget")
+        if self.owner_budget is not None and (type(self.owner_budget) is not int or self.owner_budget <= 0):
+            raise ValueError("Invalid owner minutes")
+        self.visual = cfg.get("visual")
+        self.domain = cfg.get("domain", "general")
+        self.repeats = cfg.get("repeats", 1)
+        self.threshold = cfg.get("satisfaction", 1)
+        if (type(self.repeats) is not int or not 1 <= self.repeats <= 100
+                or type(self.threshold) not in (int, float) or not 0 < self.threshold <= 1):
+            raise ValueError("Invalid repeat count or satisfaction rate")
+        self.models = cfg.get("model_candidates", {})
+        self.rows = [r for r in history(root) if r["domain"] == self.domain and r["settled"]]
+        self.context = ""
+        if cfg.get("architecture"):
+            from .operations import atomic
+            modules = architecture(project)
+            atomic(root / "architecture.json", modules)
+            self.context = "\nProject module map: " + json.dumps(modules)[:4000]
+        self.practice_review = review_practices(self.rows, cfg.get("review_prompts", []),
+                                                cfg.get("practice_window", 10))
         self.public = cfg["examples"]
         self.private = cfg["holdouts"]
         self.anchor = cfg["anchor"]
@@ -43,7 +78,7 @@ class OutcomePolicy:
                     raise ValueError("Expected text inputs and outputs")
         self.limit = cfg["builder_attempts"]
         self.cap = cfg["cap_cents"]
-        self.fees = cfg["fixed_fee_cents"]
+        self.fees = cfg["max_call_cents"] if self.metered else cfg["fixed_fee_cents"]
         self.partitions = cfg["station_cents"]
         values = [self.limit, self.cap, *self.fees.values(), *self.partitions.values()]
         if any(type(n) is not int or n <= 0 for n in values) or self.limit < 2:
@@ -79,6 +114,15 @@ class OutcomePolicy:
         self.order_spent[station] = spent + fee
         return fee
 
+    def settle(self, station, reserved, actual):
+        if type(actual) is not int or not 0 <= actual <= reserved:
+            raise ValueError("Invalid gateway charge. Retaining full reservation")
+        if actual < reserved:
+            with closing(sqlite3.connect(self.ledger)) as db, db:
+                db.execute("INSERT INTO charges VALUES (?,?,?)", (self.order, station, actual - reserved))
+                self.order_spent = self._spent(db)
+        return actual
+
     def prompt(self, station):
         if station not in ("intake", "spec-writer", "builder") and not station.startswith("reviewer"):
             return ""
@@ -90,7 +134,7 @@ class OutcomePolicy:
             text += ("\nInspect the previous execution against the reference. Correct gaps and record "
                      "what you observed and changed in your builder report.\n" +
                      json.dumps(self.history[-1]["observations"]))
-        return text
+        return text + self.context
 
     def observe(self, case):
         # Only the input crosses the probe boundary. Never expose the answer key.
@@ -100,7 +144,7 @@ class OutcomePolicy:
                                 env={"PATH": os.defpath, "LANG": "C.UTF-8"})
         return result.returncode == 0 and result.stdout == case["expected"], result.stdout[:2000]
 
-    def inspect(self, builder_report):
+    def inspect(self, builder_report, captures=()):
         self.passed = False
         record = {"attempt": len(self.history) + 1, "observations": [],
                   "builder_report": builder_report[:4000], "excellence": "pending", "holdouts": "pending"}
@@ -109,21 +153,36 @@ class OutcomePolicy:
             for case in self.public:
                 ok, output = self.observe(case)
                 record["observations"].append({"actual": output, "match": ok})
+            if self.visual:
+                comparison = visual_review(self.root, self.visual, captures, self.project,
+                                           len(self.history), review=len(self.history) > 1)
+                record["observations"].append({"visual": comparison, "match": comparison.get("passed", False)})
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
                 # Evaluate every scenario without publishing individual results.
-                matches = [self.observe(case)[0] for case in self.private]
-                record["holdouts"] = "pass" if all(matches) else "fail"
+                stats = self.suite()
+                record["satisfaction"] = stats
+                record["holdouts"] = "pass" if stats["rate"] >= self.threshold else "fail"
                 self.passed = record["excellence"] == record["holdouts"] == "pass"
-        except (OSError, subprocess.TimeoutExpired, UnicodeError):
-            record["error"] = "Probe unavailable, timed out or returned invalid text"
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, ImportError):
+            record["error"] = "Missing or invalid execution or visual evidence"
         return self.passed
 
+    def suite(self):
+        results = [self.observe(case)[0] for _ in range(self.repeats) for case in self.private]
+        return dict(interval(sum(results), len(results)), wins=sum(results))
+
     def verify(self):
-        return all(self.observe(case)[0] for case in self.public + self.private)
+        if self.visual:
+            from .capture import capture_breakpoints
+            capture = capture_breakpoints(self.project, self.project / "runs" / self.order / "evidence")
+            if not capture["success"] or not visual_review(
+                    self.root, self.visual, capture["captures"], self.project, "verify")["passed"]:
+                return False
+        return all(self.observe(case)[0] for case in self.public) and self.suite()["rate"] >= self.threshold
 
     def summary(self):
-        return {"anchor": self.anchor, "examples": self.public, "attempts": self.history,
+        return {"practice_review": self.practice_review, "release_controlled": bool(self.release), "policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
                 "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
                 "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
 

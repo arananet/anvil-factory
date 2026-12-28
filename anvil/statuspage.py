@@ -507,7 +507,7 @@ def delivery_panel(runs, merges, now):
         if cost.get("measured_steps") and not cost.get("unmeasured_steps") and isinstance(cost.get("total"), (int, float)):
             amount = f"${cost['total']:.2f}"
         if report.get("outcome"):
-            cents = sum(step.get("fixed_fee_cents", 0) for step in report["steps"])
+            cents = sum(step.get("fixed_fee_cents", step.get("gateway_cents", 0)) for step in report["steps"])
             amount = f"${cents / 100:.2f} dispatch fees"
         pending.append((days, f"<li>{_esc(wo)} · age {age} · run cost {amount}</li>"))
     rows = "".join(row for _, row in sorted(pending, reverse=True))

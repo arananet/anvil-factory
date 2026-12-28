@@ -1,0 +1,168 @@
+"""Compile intent and curated or researched exemplars into an executable order."""
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+
+from .model import WorkOrder, validate_path_component
+
+
+RUBRICS = {
+    "visual": ["composition and hierarchy", "palette and contrast", "texture and detail", "responsive layout"],
+    "service": ["observable behaviour", "error handling", "latency", "data integrity"],
+    "migration": ["row parity", "rollback", "idempotence", "downtime"],
+    "product": ["task completion", "accessibility", "state transitions", "failure recovery"],
+}
+
+
+def adapter(root, name, payload):
+    """Only operator-owned programs can supply research or assessments."""
+    program = (root / name).resolve(strict=True)
+    if not program.is_relative_to(root) or not program.is_file():
+        raise ValueError("Adapter must belong to the operator directory")
+    response = subprocess.run([str(program)], input=json.dumps(payload), text=True,
+                              capture_output=True, cwd=root, timeout=90, check=True)
+    return json.loads(response.stdout)
+
+
+def words(text):
+    return set(re.findall(r"\w+", text.casefold()))
+
+
+def prepare(project, root, order, intent):
+    project, root = project.resolve(), root.resolve()
+    validate_path_component(order, "order")
+    if root.is_relative_to(project) or not intent.strip():
+        raise ValueError("Provide an external operator directory and a nonempty intent")
+    settings = json.loads((root / "factory.json").read_text())
+    refs = list(settings.get("references", []))
+    if settings.get("research"):
+        refs.extend(adapter(root, settings["research"], {"intent": intent, "domains": list(RUBRICS)}))
+    def score(ref):
+        return len(words(intent) & words(" ".join(ref["tags"])))
+    ranked = sorted((r for r in refs if score(r)), key=score, reverse=True)
+    if not ranked:
+        raise ValueError("No matching reference. Add an exemplar or research adapter before filing")
+    best = ranked[0]
+    domains = {r["domain"] for r in ranked if score(r) == score(best)}
+    if len(domains) > 1:
+        raise ValueError("Clarify the intended domain with a distinguishing term: " + ", ".join(sorted(domains)))
+    domain = best["domain"]
+    chosen = [r for r in ranked if r["domain"] == domain][:3]
+    anchors = [{"source": r["source"], "standard": r["standard"]} for r in chosen]
+    brief = {"intent": intent, "domain": domain, "rubric": RUBRICS[domain], "references": anchors,
+             "architecture": best["architecture"], "criteria": best["criteria"]}
+    policy = dict(settings["policy"])
+    if settings.get("specify"):
+        # Untrusted generated text cannot choose executables or change budgets.
+        scenarios = adapter(root, settings["specify"], brief)
+    else:
+        scenarios = best
+    for key in ("examples", "holdouts"):
+        cases = scenarios[key]
+        if not cases or not all(isinstance(c[k], str) for c in cases for k in ("input", "expected")):
+            raise ValueError("Need executable text scenarios")
+        policy[key] = [{"input": c["input"], "expected": c["expected"]} for c in cases]
+    if {c["input"] for c in policy["examples"]} & {c["input"] for c in policy["holdouts"]}:
+        raise ValueError("Private scenarios must use different inputs")
+    if domain == "visual" and not policy.get("visual"):
+        raise ValueError("Visual work requires a configured reference image and judge")
+    policy.update(anchor=json.dumps(brief, ensure_ascii=False), domain=domain)
+    data = dict(id=order, title=intent, kind="feature", description=policy["anchor"],
+                surfaces=["ui"] if domain == "visual" else [])
+    image = None
+    if policy.get("visual"):
+        from PIL import Image
+        from io import BytesIO
+        reference = (root / policy["visual"]["reference"]).resolve(strict=True)
+        if not reference.is_relative_to(root):
+            raise ValueError("Invalid operator reference")
+        image = reference.read_bytes()
+        with Image.open(BytesIO(image)) as img:
+            if img.format != "PNG" or img.size != (policy["visual"]["width"], policy["visual"]["height"]):
+                raise ValueError("Provide a PNG at the target viewport")
+            img.verify()
+        policy["visual"]["sha256"] = hashlib.sha256(image).hexdigest()
+        data["anchors"] = data["evidence_images"] = [f"work-orders/{order}.png"]
+    WorkOrder.from_dict(data)
+    target = project / "work-orders" / (order + ".json")
+    if not target.parent.resolve().is_relative_to(project):
+        raise ValueError("Work orders must stay within project")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if target.exists():
+        raise FileExistsError(target)
+    private = root / (order + ".json")
+    with private.open("x") as f:
+        json.dump(policy, f, indent=2)
+    created_image = False
+    try:
+        if image:
+            with target.with_suffix(".png").open("xb") as f:
+                created_image = True
+                f.write(image)
+        with target.open("x") as f:
+            json.dump(data, f, indent=2)
+    except Exception:
+        if created_image:
+            target.with_suffix(".png").unlink()
+        private.unlink()
+        raise
+    return {"work_order": str(target), "spec": brief, "examples": policy["examples"]}
+
+
+def visual_review(root, config, captures, project, attempt, review=True):
+    """Compare a fresh capture locally before handing both images to a judge."""
+    import base64
+    from io import BytesIO
+    from PIL import Image, ImageChops, ImageStat
+
+    reference = (root / config["reference"]).resolve(strict=True)
+    if not reference.is_relative_to(root):
+        raise ValueError("Reference outside operator storage")
+    images = [Path(c["path"]).resolve(strict=True) for c in captures
+              if c["width"] == config["width"] and c["height"] == config["height"]]
+    if len(images) != 1 or not images[0].is_relative_to(project):
+        raise ValueError("Required viewport missing")
+    frames = []
+    payload = {}
+    for key, path in (("reference", reference), ("render", images[0])):
+        raw = path.read_bytes()
+        if key == "reference" and config.get("sha256") and hashlib.sha256(raw).hexdigest() != config["sha256"]:
+            raise ValueError("Reference changed after filing")
+        with Image.open(BytesIO(raw)) as img:
+            if img.size != (config["width"], config["height"]):
+                raise ValueError("Viewport mismatch")
+            frames.append(img.convert("RGB"))
+        payload[key] = base64.b64encode(raw).decode("ascii")
+    evidence = images[0].with_name(f"attempt-{attempt}-{images[0].name}")
+    if evidence.is_symlink():
+        raise ValueError("Invalid evidence path")
+    evidence.write_bytes(raw)
+    difference = ImageChops.difference(*frames)
+    result = {"frame": str(evidence.relative_to(project)),
+              "mean_channel_error": [round(x, 2) for x in ImageStat.Stat(difference).mean]}
+    if review:
+        rubric = RUBRICS["visual"]
+        verdict = adapter(root, config["judge"], dict(payload, rubric=rubric))
+        scores = verdict["scores"]
+        minimum = config.get("minimum", 8)
+        if (type(minimum) is not int or not 1 <= minimum <= 10 or
+                any(type(scores[k]) is not int or not 0 <= scores[k] <= 10 for k in rubric)
+                or not isinstance(verdict["feedback"], str) or not verdict["feedback"].strip()):
+            raise ValueError("Invalid visual judgement")
+        result.update(scores={k: scores[k] for k in rubric}, feedback=verdict["feedback"][:1500],
+                      passed=all(scores[k] >= minimum for k in rubric))
+    return result
+
+
+def calibration(labels):
+    counts = {"true_positive": 0, "true_negative": 0, "false_positive": 0, "false_negative": 0}
+    for item in labels:
+        actual, predicted = item["owner"], item["judge"]
+        if type(actual) is not bool or type(predicted) is not bool:
+            raise ValueError("Calibration labels must be boolean")
+        key = ("true" if actual == predicted else "false") + ("_positive" if predicted else "_negative")
+        counts[key] += 1
+    return dict(counts, samples=len(labels),
+                agreement=(counts["true_positive"] + counts["true_negative"]) / len(labels) if labels else None)

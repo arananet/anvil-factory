@@ -151,3 +151,79 @@ class OutcomeTests(unittest.TestCase):
         code, _, err = line.cli("resume", line.proj, WO, "--pipeline", line.pipeline, "--execute")
         self.assertEqual(code, 0, err)
         self.assertEqual(line.report(WO)["delivery_state"], "verified_deployment")
+
+    def test_recover_before_builder_does_not_pay_for_intake_again(self):
+        from tests.test_continuous_run_accounting import registry, sdlc_pipeline, injected_error
+        from anvil.runner import run_pipeline
+        from anvil.model import WorkOrder
+        self.cfg.update(cap_cents=30)
+        self.cfg["station_cents"]["builder"] = 15
+        self.save()
+        run(self.project, Scripted(script={"builder": injected_error}))
+        reg = registry()
+        runtime = Scripted()
+        result = run_pipeline(self.project, sdlc_pipeline(reg), WorkOrder(id=WO, kind="feature", title="Accounting"),
+                              registry=reg, executor=runtime, resume={"recover": True})
+        self.assertEqual(runtime.calls, ["builder", "builder"])
+        self.assertEqual(result.outcome["order_spent_cents"]["intake"], 5)
+
+    def test_reserve_and_reconcile(self):
+        self.cfg["metered_gateway"] = {"endpoint": "https://gateway.invalid"}
+        self.cfg["max_call_cents"] = self.cfg.pop("fixed_fee_cents")
+        self.save()
+        policy = OutcomePolicy.load(self.project, WO)
+        fee = policy.charge("intake")
+        with self.assertRaises(ValueError):
+            policy.settle("intake", fee, 6)
+        self.assertEqual(policy.settle("intake", fee, 2), 2)
+        self.assertEqual(OutcomePolicy.load(self.project, WO).order_spent["intake"], 2)
+
+    def test_strict_mounts(self):
+        from anvil.executor import sandbox_command, ExecutorError
+        cfg = dict(kind="docker", image="pinned", strict=True, network="none")
+        with self.assertRaises(ExecutorError):
+            sandbox_command("test", cfg, self.project, {}, ["/extra:/extra"])
+        cmd, env = sandbox_command("test", cfg, self.project, {"ANVIL_POLICY_DIR": str(self.root)})
+        self.assertNotIn("ANVIL_POLICY_DIR", env)
+        self.assertIn("none", cmd)
+
+    def test_release_rolls_back_on_post_release_failure(self):
+        from tests.test_autonomous_line import Line, DEPLOY
+        from anvil.operations import release
+        line = Line(self.root.parent, DEPLOY)
+        (self.root / "probe").write_text('#!/bin/sh\ncat "$1/app.txt"\n')
+        for case in self.cfg["examples"] + self.cfg["holdouts"]:
+            case["expected"] = "build 2\n"
+        self.cfg["fixed_fee_cents"]["reviewer-tests"] = 5
+        self.cfg["station_cents"]["reviewer-tests"] = 5
+        self.cfg.update(cap_cents=30, release_adapter="ship", owner_minutes=5)
+        self.save()
+        ship = self.root / "ship"
+        ship.write_text('''#!/usr/bin/env python3
+import json, sys
+r=json.load(sys.stdin)
+with open("actions", "a") as f:
+    print(r["action"],file=f)
+print(json.dumps(dict(ok=not r["action"].startswith("health/"),run_id=r["run_id"],revision="abc")))
+''')
+        ship.chmod(0o700)
+        self.assertEqual(line.cli("run", line.proj, "--pipeline", line.pipeline,
+                                  "--work-order", line.work_order(WO), "--execute")[0], 3)
+        with self.assertRaises(ValueError):
+            release(line.proj, WO, 6)
+        self.assertEqual(line.cli("approve", line.proj, WO, "--by", "edu")[0], 0)
+        self.assertTrue(release(line.proj, WO, 6)["owner_overrun"])
+        self.assertTrue(release(line.proj, WO, 6)["delivered"])
+        self.assertFalse(release(line.proj, WO, None, monitor=True)["delivered"])
+        self.assertEqual(line.report(WO)["deployment_status"], "rolled_back")
+        self.assertEqual((self.root / "actions").read_text().splitlines().count("deploy"), 1)
+
+    def test_repeated_checks_and_dollar_metrics(self):
+        from anvil.performance import metrics
+        self.cfg.update(repeats=4, satisfaction=.75)
+        self.save()
+        self.build()
+        summary = metrics(self.root)
+        self.assertEqual(summary["by_type"]["general"]["satisfaction"]["n"], 4)
+        self.assertEqual(summary["usd"], .25)
+        self.assertIsNone(summary["usd_per_delivery"])

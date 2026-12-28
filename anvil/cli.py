@@ -49,6 +49,7 @@ def main(argv=None):
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("--slug", required=True)
     p = sub.add_parser("check-content"); p.add_argument("project"); p.add_argument("--slug", required=True)
     p = sub.add_parser("run"); p.add_argument("project"); p.add_argument("--pipeline", required=True); p.add_argument("--work-order", required=True); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None, help="Base ref for checks gate (overrides automatic derivation)"); p.add_argument("--isolate", action="store_true", help="Run on branch anvil/<work-order-id> in its own git worktree and commit the result there")
+    p.add_argument("--recover-builder", action="store_true", help="Resume an interrupted builder from an external checkpoint")
     p = sub.add_parser("resume"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--pipeline", default=None); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("approve"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--by", required=True); p.add_argument("--note", default=""); p.add_argument("--override", action="store_true", help="Approve a run the line did not approve; recorded as an override"); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("runs"); p.add_argument("project"); p.add_argument("--json", action="store_true")
@@ -63,7 +64,54 @@ def main(argv=None):
     p = sub.add_parser("promote-practice"); p.add_argument("project"); p.add_argument("inbox_file")
     p = sub.add_parser("check-skills"); p.add_argument("project"); p.add_argument("--work-order", default=None); p.add_argument("--pipeline", default=None)
     p = sub.add_parser("supervise"); p.add_argument("project"); p.add_argument("--execute", action="store_true")
+    p = sub.add_parser("prepare", help="Compile intent against operator reference material")
+    p.add_argument("project", type=Path)
+    p.add_argument("operator", type=Path)
+    p.add_argument("order")
+    p.add_argument("intent")
+    p = sub.add_parser("board")
+    p.add_argument("project", type=Path)
+    p.add_argument("--watch", action="store_true")
+    p = sub.add_parser("release")
+    p.add_argument("project", type=Path)
+    p.add_argument("order")
+    p.add_argument("--minutes", type=int)
+    p.add_argument("--monitor", action="store_true")
+    p = sub.add_parser("metrics")
+    p.add_argument("operator", type=Path)
+    p = sub.add_parser("benchmark")
+    p.add_argument("config", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "benchmark":
+        from .benchmark import benchmark
+        report = benchmark(args.config.parent, json.loads(args.config.read_text()))
+        print(json.dumps(report, indent=2))
+        return 0 if all(t["passed"] for t in report["trials"]) else 1
+    if args.cmd == "metrics":
+        from .performance import metrics
+        print(json.dumps(metrics(args.operator), indent=2))
+        return 0
+    if args.cmd == "board":
+        from .operations import board
+        import time
+        while True:
+            print(json.dumps(list(board(args.project)), indent=2), flush=True)
+            if not args.watch:
+                return 0
+            time.sleep(5)
+    if args.cmd == "release":
+        from .operations import release
+        result = release(args.project, args.order, args.minutes, args.monitor)
+        print(json.dumps(result, indent=2))
+        return 0 if result["delivered"] else 1
+    if args.cmd == "prepare":
+        from .excellence import prepare
+        try:
+            print(json.dumps(prepare(args.project, args.operator, args.order, args.intent), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
     # Deploy and preview commands may call the factory's own tools.
     import os
     os.environ.setdefault("ANVIL_FACTORY_ROOT", str(_factory_root()))
@@ -191,6 +239,8 @@ def main(argv=None):
         resume_state = None
         try:
             if args.cmd == "run":
+                if args.recover_builder:
+                    resume_state = {"recover": True}
                 data = json.loads(Path(args.work_order).read_text(encoding="utf-8"))
                 wo = WorkOrder.from_dict(data)
                 pipeline_path = args.pipeline
@@ -199,6 +249,8 @@ def main(argv=None):
             if args.cmd == "resume":
                 resume_state = line.load_resume(project, args.work_order_id)
                 wo_file = Path(project) / "work_orders" / f"{args.work_order_id}.json"
+                if not wo_file.is_file():
+                    wo_file = Path(project) / "work-orders" / f"{args.work_order_id}.json"
                 if wo_file.is_file():
                     wo = WorkOrder.from_dict(json.loads(wo_file.read_text(encoding="utf-8")))
                 else:

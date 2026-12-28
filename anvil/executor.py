@@ -53,6 +53,7 @@ def station_env(base, config):
     runtime.env_keep names what a project deliberately hands through)."""
     keep = {str(n) for n in (config.get("env_keep") or [])}
     deny = (set(STATION_ENV_DENY) | {str(n) for n in (config.get("env_deny") or [])}) - keep
+    deny.update({"ANVIL_POLICY_DIR", "CATALOG_SEARCH_TOKEN", "ASSESSMENT_TOKEN"})
     return {key: value for key, value in base.items() if key not in deny}
 
 
@@ -70,6 +71,11 @@ def sandbox_command(command, sandbox, project_root, env, extra_mounts=()):
     root = str(Path(project_root).resolve())
     passed = [n for n in (sandbox.get("env_pass") or SANDBOX_ENV_PASS)]
     names = sorted({k for k in env if k.startswith("ANVIL_")} | {n for n in passed if n in env})
+    if sandbox.get("strict"):
+        if extra_mounts or ":" in root:
+            raise ExecutorError("Strict execution allows only the project mount")
+        names = [k for k in names if k.startswith(("ANVIL_MAX_", "ANVIL_STATION_")) or
+                 k in {"ANVIL_PROJECT_ROOT", "ANVIL_USAGE_PATH", "ANVIL_CONFIGURED_MODEL"}]
     argv = ["docker", "run", "--rm", "--init", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
             "--pids-limit", str(int(sandbox.get("pids_limit", 512))),
             "--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp",
@@ -236,6 +242,8 @@ class HttpExecutor:
             raise ExecutorError("http executor has no endpoint configured")
         payload = {"model": self.model, "station": station_id,
                    "messages": [{"role": "user", "content": packet_text}]}
+        if getattr(self, "metered", False):
+            payload.update(max_cost_cents=self.call_limit, request_id=self.request_id)
         data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(self.endpoint, data=data, method="POST")
         req.add_header("Content-Type", "application/json")
@@ -260,7 +268,10 @@ class HttpExecutor:
         if not output and isinstance(parsed, dict):
             output = parsed.get("output") or parsed.get("text") or ""
         usage = parsed.get("usage") if isinstance(parsed, dict) else None
-        return {"output": output, "usage": usage if isinstance(usage, dict) else None}
+        result = {"output": output, "usage": usage if isinstance(usage, dict) else None}
+        if getattr(self, "metered", False):
+            result["cost_cents"] = parsed.get("cost_cents")
+        return result
 
 
 class FailingExecutor:

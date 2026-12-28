@@ -233,6 +233,16 @@ def record_approval(project, work_order_id, approved_by, note="", override=False
         "identity": identity,
         "policy_checked": policy_checked,
     }
+    if (report.get("outcome") or {}).get("release_controlled"):
+        from .operations import atomic
+        from .outcomes import OutcomePolicy
+        control = OutcomePolicy.load(Path(project), work_order_id)
+        if not control or control.digest != report["outcome"]["policy_digest"]:
+            raise ValueError("Approval requires the original operator policy")
+        run = report["run_id"]
+        if not isinstance(run, str) or len(run) != 32 or not all(c in "0123456789abcdef" for c in run):
+            raise ValueError("Invalid run id")
+        atomic(control.root / (run + ".approval"), record)
     path = _run_dir(project, work_order_id) / APPROVAL_FILE
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     return record
