@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efefeb"><title>Umbral · Hana’s Cranes · Ink 2.5D</title>
+<link rel="preload" href="assets/letras.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+@font-face{font-family:Umbral;src:url(assets/letras.ttf);font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none}
+:root{color:#171f20;background:#f3f2ee;font-family:Umbral,Georgia,serif;--cx:25%;--big:min(7.2vw,12.8vh);--top:max(18px,env(safe-area-inset-top));--edge:max(24px,env(safe-area-inset-right))}
+body{margin:0;position:fixed;inset:0;overflow:hidden}
+canvas,#paper,#veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#paper{mix-blend-mode:multiply;opacity:.55;z-index:9}
+#veil{background:radial-gradient(ellipse at center,transparent 52%,#2326200c);z-index:8}
+button{border:0;cursor:pointer;font:inherit;color:inherit;background:none;padding:0;display:flex;justify-content:center;align-items:center}
+button:focus-visible{outline:2px dashed currentColor;outline-offset:3px}
+button:hover{opacity:.76}
+button:active{transform:scale(.96)}
+svg{display:block;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
+[hidden]{display:none!important}
+#tools{position:absolute;right:var(--edge);top:var(--top);display:flex;gap:6px;color:#fff;z-index:6;filter:drop-shadow(0 1px 3px #16202187)}
+#tools button{width:44px;height:44px}
+#sound:not(.off) .no,#sound.off .yes,#full:not(.on) .shrink,#full.on .expand{display:none}
+#home{position:absolute;left:var(--cx);top:42%;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;text-align:center}
+h1,h2,p{font-weight:400;margin:0}
+h1{font-size:var(--big);letter-spacing:.098em;margin-right:-.098em;line-height:1.09}
+.sprig{width:calc(var(--big)*2.42);height:calc(var(--big)*.48);margin:1.4vh auto 5.3vh;stroke-width:1;overflow:visible}
+.brush{position:relative;width:clamp(162px,14.6vw,238px);height:clamp(54px,7.5vh,76px);font-size:clamp(23px,2.05vw,34px);letter-spacing:.055em;color:#fffcf6;isolation:isolate}
+.brush::before{content:"";position:absolute;inset:-10% -5%;background:var(--swash) center/100% 100% no-repeat;z-index:-1}
+.plain{font-size:clamp(19px,1.53vw,25px);margin-top:1.7vh;min-height:44px;letter-spacing:.025em}
+.plain:hover{text-decoration:underline;text-underline-offset:5px}
+#modal{position:absolute;inset:0;background:#f6f5f1f4;display:flex;text-align:center;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3.3vh,40px);z-index:7;padding:24px}
+#modal h2{font-size:clamp(42px,6.7vw,84px);letter-spacing:.03em;line-height:1}
+#modal p{font-size:clamp(21px,2vw,30px);max-width:31em;line-height:1.28;text-wrap:balance}
+#modal .plain{margin:0}#modal{max-height:100%;overflow-y:auto;touch-action:pan-y}
+#modal .brush{width:210px}
+#list{display:grid;grid-template-columns:auto 1fr;align-items:center;text-align:left;gap:12px 24px;font:16px/1.4 system-ui,sans-serif}
+#list b{font:600 15px system-ui,sans-serif;text-align:center;letter-spacing:.06em;border:1px solid #20292a70;border-radius:5px;padding:6px 8px}
+#meter{position:absolute;left:var(--edge);top:var(--top);height:44px;display:flex;gap:9px;align-items:center;font-size:25px;color:#fff;text-shadow:0 1px 4px #171f20}
+#meter svg{width:24px;height:24px}
+#caption{position:absolute;bottom:max(6.5%,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:clamp(18px,1.65vw,25px);text-align:center;width:90%;transition:opacity .4s;pointer-events:none;text-wrap:balance;text-shadow:0 0 8px #f8f8f5,0 0 5px #f8f8f5}
+#pad{position:absolute;inset:auto max(5vw,env(safe-area-inset-right)) max(3.6vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));display:flex;gap:3.6vw;pointer-events:none}
+#pad button{width:clamp(56px,15vw,84px);height:clamp(56px,15vw,84px);background:#f6f5f1bd;border:1.3px solid #19212083;border-radius:50%;pointer-events:auto}
+#pad button.down{background:#202828;color:#faf9f6}
+#attack{margin-left:auto}
+#pad svg{width:49%;height:49%}
+@media(max-aspect-ratio:1/1){:root{--cx:27%;--big:8.5vw;--edge:12px}#home{top:41%}.sprig{height:32px;margin:1vh auto 4vh}.brush{width:min(145px,45vw);font-size:23px;height:52px}.plain{font-size:20px}#tools{gap:0}#modal p{max-width:18em}#caption{bottom:auto;top:12%;color:#fff;text-shadow:0 1px 4px #101a1b,0 1px 8px #101a1b}}
+@media(max-height:540px){:root{--top:6px;--edge:12px}.plain{font-size:18px;margin:0}.brush{height:45px;width:145px;font-size:21px}.sprig{margin:1vh auto 3vh}#modal{gap:9px;padding:8px}#modal h2{font-size:36px}#modal p{font-size:19px}#list{gap:5px 15px;font-size:14px}#list b{padding:4px}#pad button{width:55px;height:55px}#caption{width:46%;font-size:16px}}
+#story{position:absolute;inset:0;text-align:center}
+#words{position:absolute;top:8%;width:min(88%,44rem);left:0;right:0;margin:auto}
+#storyTitle{font-size:clamp(40px,min(5.2vw,8vh),80px);line-height:1.1;letter-spacing:.03em}
+#storyText{margin:2vh auto 0;font-size:clamp(21px,min(2.2vw,3.4vh),32px);line-height:1.28;text-wrap:balance}
+#next{position:absolute;left:0;right:0;margin:auto;width:clamp(210px,19vw,290px);bottom:10%}
+#skip{position:absolute;left:0;right:0;margin:auto;bottom:2%;height:7%;min-height:32px}
+#chapters{display:flex;justify-content:center;gap:15px;margin-bottom:2.5vh}
+#chapters i{width:8px;height:8px;border:1px solid;transform:rotate(45deg)}
+#chapters i[aria-current]{background:currentColor}
+body[data-mode=story] #tools{color:#172122;filter:none}
+body[data-mode=play] #pad,body[data-mode=play] #meter,body[data-mode=play] #tools{animation:appear .55s .27s ease-out both}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+#shadowLabel{font-size:20px}
+#story{animation:appear .42s .19s ease both}
+#home{animation:appear .4s ease both}
+@media(max-width:380px){#shadowLabel{font-size:17px}#meter{gap:5px;font-size:22px}}
+@media(max-width:700px){#storyTitle{font-size:clamp(35px,9.7vw,54px)}#words{top:10%}#storyText{font-size:clamp(19px,2.9vh,25px)}}
+@media(max-height:540px){#words{top:4%;width:76%}#chapters{display:none}#storyTitle{font-size:clamp(26px,8vh,43px)}#storyText{font-size:clamp(16px,4.9vh,22px);margin-top:1.35vh}#next{bottom:5%;height:41px}#skip{left:auto;right:5%;bottom:6%}}
+@media(max-width:450px) and (max-height:620px){#storyText{font-size:17px}#storyTitle{font-size:29px}#chapters{margin-bottom:1vh}#storyText{margin-top:1vh}}
+#duel{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:18px;color:ivory;animation:appear .45s;text-shadow:0 1px 4px #11201f}
+.fighter{display:grid;gap:7px;text-align:center;font-size:19px;letter-spacing:.12em}
+.fighter div{display:flex;gap:4px;transform:skew(-22deg)}
+.fighter i{width:clamp(22px,3.7vw,67px);height:5px;background:#fffef2;border:1px solid #f3f3ed96;transition:background .2s}
+.fighter i.lost{background:#13222175}
+#duel svg{margin-top:12px}
+#pad{gap:min(3vw,22px)}
+#attack svg{width:58%;height:58%}
+@media(max-width:740px){#duel{left:14px;transform:none;gap:8px}.fighter{font-size:16px}.fighter i{width:clamp(13px,4.3vw,25px)}#duel svg{width:18px}}
+@media(max-width:355px){#duel{gap:4px;left:8px}#tools button{width:39px}.fighter i{width:13px}}
+@media(max-height:460px){#pad{gap:9px;left:3%;right:3%}#pad button{width:min(13vh,54px);height:min(13vh,54px)}#modal{gap:5px}#modal p{font-size:17px}#list{gap:3px 10px}#list b{padding:2px 6px}#modal h2{font-size:30px}#caption{width:51%;line-height:1.1;bottom:4%}#modal .plain{min-height:31px}#modal .brush{height:38px}}
+@media(prefers-reduced-motion:reduce){.fighter i{transition:none}}
+#tools #switch{gap:7px;width:117px;font-size:18px;color:inherit}#switch svg{width:20px}
+body[data-mode=story] #switch{display:none}
+body[data-mode=play] #caption{padding:6px 12px;text-shadow:0 0 6px white,0 0 4px white,0 0 4px white;font-weight:600}
+@media(max-width:820px),(max-height:530px){#tools{gap:0}#tools #switch{width:40px;font-size:16px}#tools #variant{display:none}#switch[aria-pressed=false] svg{transform:rotate(180deg)}#tools button{width:38px}#tools svg{width:21px;height:21px}}
+@media(max-width:360px){#tools button,#tools #switch{width:32px}}
+@media(max-aspect-ratio:1/1){body[data-mode=play] #caption{color:white;text-shadow:0 1px 5px #172326,0 0 4px #172326;background:linear-gradient(90deg,transparent,#12202669,transparent)}}
+#switch[data-style=sumi] svg{transform:rotate(45deg)}
+#switch[data-style=sumi] circle{stroke-dasharray:44 2 5 2 2 1}
+body.economy #paper{mix-blend-mode:normal;opacity:.037}
+body.economy #veil{display:none}
+</style></head><body>
+<canvas id="scene" aria-label="Ren, a cloaked samurai holding a katana at the forest edge"></canvas>
+<section id="home">
+<h1>UMBRAL</h1>
+<svg viewBox="0 0 232 48" class="sprig" aria-hidden="true"><path d="M0 25 Q40 24 91 24.7 M141 24.5 Q192 24.5 232 25" stroke-width=".8"/>
+<g transform="translate(116 26) scale(1.02)" stroke-width=".7" fill="currentColor" stroke="#f7f6f2"><path d="M-2 5L-16 -6L-7 -2L-12 -13L1 -4L8 -13L13 -10L9 -10L6 4Z"/><path d="M-12 -13L-2 6L3 -2L6 4M1 -4L3 -2L9 -10" fill="none"/></g></svg>
+<button class="brush" id="start">Play</button>
+<button class="plain" id="help">How to play</button>
+</section>
+<section id="story" hidden aria-label="Prologue">
+<div id="words" aria-live="polite"><div id="chapters"><i></i><i></i><i></i></div>
+<h2 id="storyTitle"></h2><p id="storyText"></p></div>
+<button class="brush" id="next">Continue</button><button id="skip" class="plain">Skip story</button>
+</section>
+<div id="meter" hidden><span id="shadowLabel" hidden>Shadows</span><svg id="craneIcon" viewBox="0 0 32 32" fill="currentColor" stroke-width=".6"><path d="M1 10L12 16L7 3L18 14L25 4L30 6L26 7L22 21L13 24Z" fill="currentColor"/><path d="M13 24L18 14L21 21 M7 3L13 24" stroke="#172122"/></svg><span id="score">0 / 5</span></div>
+<div id="tools">
+<button id="switch" data-style="sumi" title="Cycle art styles (V)" aria-pressed="true" aria-label="Change art style"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="variant">Ink 2.5D</span></button>
+<button id="pause" hidden title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" stroke-width="2.9"><path d="M8 5V19M16 5V19"/></svg></button>
+<button id="sound" title="Mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9V15H7L12 19.5V4.5L7 9Z"/><path class="yes" d="M15.5 8.6q3 3.4 0 6.8M18.5 5.6q5.6 6.4 0 12.8"/><path class="no" d="M16 9l6 6m0-6l-6 6"/></svg></button>
+<button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path class="expand" d="M4 9V4H9 M15 4H20V9M20 15V20H15M9 20H4V15"/><path class="shrink" d="M9 4V9H4M15 4V9H20M4 15H9V20M15 20V15H20"/></svg></button>
+</div>
+<section id="duel" hidden aria-label="Shrine duel">
+<div class="fighter"><span>Ren</span><div id="renHP" role="meter" aria-label="Ren’s health" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div></div>
+<svg viewBox="0 0 28 28"><path d="M4 3L20 19L19 20Q9 12 4 3M16 22L22 16M20 20L25 25M24 3L8 19L9 20Q19 12 24 3M12 22L6 16M8 20L3 25"/></svg>
+<div class="fighter"><span>Kuro</span><div id="kuroHP" role="meter" aria-label="Kuro’s health" aria-valuemin="0" aria-valuemax="3"><i></i><i></i><i></i></div></div>
+</section>
+<div id="caption" role="status"></div>
+<div id="pad" hidden>
+<button id="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 5L8 12L15 19"/></svg></button>
+<button id="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 5L16 12L9 19"/></svg></button>
+<button id="attack" aria-label="Katana" title="Katana (X)"><svg viewBox="0 0 28 28"><path d="M9 17Q18 10 25 2Q22 10 11 19ZM6 14L14 22M9 19L3 25M7 20L9 22M4 23L6 25"/></svg></button>
+<button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 14L12 7L19 14M5 20L12 13L19 20"/></svg></button>
+</div>
+<section id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="heading">
+<h2 id="heading"></h2><p id="description"></p>
+<div id="list"><b>← &nbsp; →</b><span id="moveText">Walk</span><b id="key">Space</b><span>Jump</span><b id="twice">Space × 2</b><span>Double jump</span><b id="swordKey">X / J</b><span>Katana</span></div>
+<button class="brush" id="ok">Continue</button><button id="retry" hidden class="plain">Retry duel</button><button class="plain" id="back">Main menu</button>
+</section>
+<div id="veil"></div><div id="paper"></div>
+<audio id="wind" src="assets/bosque.mp3" loop preload="auto"></audio>
+<script src="arte.js"></script><audio id="music" src="assets/hana.mp3" loop preload="auto"></audio>
+<script src="relato.js"></script><script src="sonidos.js"></script><script src="combate.js"></script><script src="tinta.js"></script><script src="seda.js"></script><script src="sumi.js"></script><script src="juego.js"></script>
+</body></html>

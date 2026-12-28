@@ -1,0 +1,8 @@
+{
+  "blueprint": "static-site",
+  "pipeline": "sdlc-default",
+  "project": "Umbral · Hana’s Cranes",
+  "checks": ["node --test tests/game.test.mjs"],
+  "protected_paths": ["anvil.json"]
+}
+
