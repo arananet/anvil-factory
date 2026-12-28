@@ -183,7 +183,7 @@ jobs:
             copilot) npm install -g @github/copilot; copilot --version ;;
             *) echo "Unknown ANVIL_RUNTIME '${ANVIL_RUNTIME}': use claude-gateway or copilot"; exit 2 ;;
           esac
-          pip install "playwright==${PLAYWRIGHT_VERSION}"
+          pip install "playwright==${PLAYWRIGHT_VERSION}" "Pillow>=10"
           playwright install --with-deps chromium
 
       - name: Runtime smoke test
