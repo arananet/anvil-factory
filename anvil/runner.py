@@ -1878,6 +1878,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # before any packet is built, from the work order surfaces, the pipeline
     # station list and the config language signal. Absent base: empty record.
     practice_entries = practices_by_id(project)
+    if policy:
+        for key, result in policy.practice_review.items():
+            if result["recommendation"] == "inbox" and practice_entries.get(key, {}).get("enforcement") == "prompt":
+                del practice_entries[key]
     practices_resolution = resolve_practices(project, work_order, order, config)
     # Curated craft skills: resolved the same way, from the catalog, by
     # station, surfaces, product type and work order kind.
@@ -2282,6 +2286,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # R10: the model handed to the runtime is always concrete. The report
         # keeps the configured value (agent-execution S8 records the label for
         # unrouted stations); the hand-off never carries an unresolved label.
+        if policy and station_id in policy.models and _consumes_model_handoff(executor):
+            from .performance import choose
+            configured_model = choose(policy.rows, station_id, policy.models[station_id]) or configured_model
         handoff_model = resolve_model(configured_model)
         # R10 (round 4): resolution happens here, once, after every override
         # (registry, project config, routing, guided) has produced the final
@@ -3531,6 +3538,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # The completed record is the last checkpoint plus the verdict, decision
     # and exit fields (R1.3); a failed write keeps that checkpoint (R2.5).
     acct.completed = write_report_atomic(run_dir, report.to_dict())
+    if policy and acct.completed:
+        from .performance import record
+        record(policy, report.to_dict())
     recorder.finish(steps, report.to_dict())
     # Swimlane, rendered from the report alone (R3.1)
     (run_dir / "swimlane.md").write_text(

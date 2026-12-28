@@ -77,7 +77,13 @@ def main(argv=None):
     p.add_argument("order")
     p.add_argument("--minutes", type=int)
     p.add_argument("--monitor", action="store_true")
+    p = sub.add_parser("metrics")
+    p.add_argument("operator", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "metrics":
+        from .performance import metrics
+        print(json.dumps(metrics(args.operator), indent=2))
+        return 0
     if args.cmd == "board":
         from .operations import board
         import time

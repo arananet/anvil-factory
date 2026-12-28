@@ -9,6 +9,7 @@ import subprocess
 
 from .excellence import visual_review
 from .controls import policy_digest
+from .performance import history, architecture, interval, review_practices
 
 
 class OutcomePolicy:
@@ -45,6 +46,21 @@ class OutcomePolicy:
             raise ValueError("Invalid owner minutes")
         self.visual = cfg.get("visual")
         self.domain = cfg.get("domain", "general")
+        self.repeats = cfg.get("repeats", 1)
+        self.threshold = cfg.get("satisfaction", 1)
+        if (type(self.repeats) is not int or not 1 <= self.repeats <= 100
+                or type(self.threshold) not in (int, float) or not 0 < self.threshold <= 1):
+            raise ValueError("Invalid repeat count or satisfaction rate")
+        self.models = cfg.get("model_candidates", {})
+        self.rows = [r for r in history(root) if r["domain"] == self.domain]
+        self.context = ""
+        if cfg.get("architecture"):
+            from .operations import atomic
+            modules = architecture(project)
+            atomic(root / "architecture.json", modules)
+            self.context = "\nProject module map: " + json.dumps(modules)[:4000]
+        self.practice_review = review_practices(self.rows, cfg.get("review_prompts", []),
+                                                cfg.get("practice_window", 10))
         self.public = cfg["examples"]
         self.private = cfg["holdouts"]
         self.anchor = cfg["anchor"]
@@ -114,7 +130,7 @@ class OutcomePolicy:
             text += ("\nInspect the previous execution against the reference. Correct gaps and record "
                      "what you observed and changed in your builder report.\n" +
                      json.dumps(self.history[-1]["observations"]))
-        return text
+        return text + self.context
 
     def observe(self, case):
         # Only the input crosses the probe boundary. Never expose the answer key.
@@ -140,12 +156,17 @@ class OutcomePolicy:
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
                 # Evaluate every scenario without publishing individual results.
-                matches = [self.observe(case)[0] for case in self.private]
-                record["holdouts"] = "pass" if all(matches) else "fail"
+                stats = self.suite()
+                record["satisfaction"] = stats
+                record["holdouts"] = "pass" if stats["rate"] >= self.threshold else "fail"
                 self.passed = record["excellence"] == record["holdouts"] == "pass"
         except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, ImportError):
             record["error"] = "Missing or invalid execution or visual evidence"
         return self.passed
+
+    def suite(self):
+        results = [self.observe(case)[0] for _ in range(self.repeats) for case in self.private]
+        return dict(interval(sum(results), len(results)), wins=sum(results))
 
     def verify(self):
         if self.visual:
@@ -154,10 +175,10 @@ class OutcomePolicy:
             if not capture["success"] or not visual_review(
                     self.root, self.visual, capture["captures"], self.project, "verify")["passed"]:
                 return False
-        return all(self.observe(case)[0] for case in self.public + self.private)
+        return all(self.observe(case)[0] for case in self.public) and self.suite()["rate"] >= self.threshold
 
     def summary(self):
-        return {"release_controlled": bool(self.release), "policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
+        return {"practice_review": self.practice_review, "release_controlled": bool(self.release), "policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
                 "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
                 "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
 

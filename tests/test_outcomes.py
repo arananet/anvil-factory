@@ -217,3 +217,13 @@ print(json.dumps(dict(ok=not r["action"].startswith("health/"),run_id=r["run_id"
         self.assertFalse(release(line.proj, WO, None, monitor=True)["delivered"])
         self.assertEqual(line.report(WO)["deployment_status"], "rolled_back")
         self.assertEqual((self.root / "actions").read_text().splitlines().count("deploy"), 1)
+
+    def test_repeated_checks_and_dollar_metrics(self):
+        from anvil.performance import metrics
+        self.cfg.update(repeats=4, satisfaction=.75)
+        self.save()
+        self.build()
+        summary = metrics(self.root)
+        self.assertEqual(summary["by_type"]["general"]["satisfaction"]["n"], 4)
+        self.assertEqual(summary["usd"], .25)
+        self.assertIsNone(summary["usd_per_delivery"])

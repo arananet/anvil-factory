@@ -61,3 +61,15 @@ print(json.dumps({"scores":dict.fromkeys(data["rubric"], 4),"feedback":"palette 
         self.assertFalse(result["passed"])
         self.assertEqual(result["mean_channel_error"], [255]*3)
         self.assertEqual(calibration([dict(owner=False, judge=True)])["false_positive"], 1)
+
+    def test_select_by_delivery_and_spend(self):
+        from anvil.performance import choose, review_practices, architecture
+        samples = [dict(delivered=i < 5, practices=[] if i < 5 else ["P1"],
+                        stations={"builder": dict(model="a" if i < 5 else "b", usd=1)})
+                   for i in range(10)]
+        self.assertEqual(choose(samples, "builder", ["a","b"]), "a")
+        self.assertIsNone(choose(samples[:-1], "builder", ["a","b"]))
+        self.assertEqual(review_practices(samples, ["P1"], 5)["P1"]["recommendation"], "inbox")
+        self.project.mkdir()
+        (self.project / "app.py").write_text("import math\ndef public(): pass\n")
+        self.assertEqual(architecture(self.project)["app.py"], dict(imports=["math"], api=["public"]))
