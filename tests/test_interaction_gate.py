@@ -30,7 +30,7 @@ document.onclick = e => {
 
 
 class InteractionGate(unittest.TestCase):
-    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False, cite=False):
+    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False, cite=False, inspect='clean', limit=2):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         plan = healthy_plan()
@@ -42,8 +42,36 @@ class InteractionGate(unittest.TestCase):
             files[name] = "{}"
         plan["builder"]["project_files"] = files
         h = Harness(tmp.name, plan)
+        fake = h.plan_dir / "fake.py"
+        if inspect == "fix":
+            from PIL import Image
+            Image.new("RGB", (200, 100), "green").save(h.proj / "anchor.png")
+        if inspect:
+            fake.write_text(fake.read_text() + f"\nmode = {inspect!r}\n" + """
+if station == 'builder':
+    if mode == 'repair':
+        flag = run_dir / 'repaired'
+        if 'Correct the previous failed replay' in packet.read_text():
+            flag.touch()
+        if flag.exists():
+            site = project_root / 'site/index.html'
+            site.write_text(site.read_text().replace("retry:'lost'", "retry:'playing'"))
+    for line in packet.read_text().splitlines():
+        if not line.startswith('Inspection inputs: '):
+            continue
+        data = json.loads(line.split(': ', 1)[1])
+        for key in ('frames', 'references'):
+            data[key] = {p: 'White controls should match the green reference' for p in data[key]}
+        data.update(gaps=[], changes=[], remaining=[])
+        if mode == 'fix':
+            data.update(gaps=['White instead of green'], changes=['Changed background to green'])
+            with (project_root / 'site/index.html').open('a') as f:
+                f.write('<style>body{background:green}</style>')
+        if mode == 'pending':
+            data['remaining'] = ['Unreadable contrast']
+        (run_dir / 'builder.inspection.json').write_text(json.dumps(data))
+""")
         if cite:
-            fake = h.plan_dir / "fake.py"
             fake.write_text(fake.read_text() + """
 for line in packet.read_text().splitlines():
     if line.startswith('Required interaction artifacts: '):
@@ -59,10 +87,12 @@ for line in packet.read_text().splitlines():
         cfg = {"servable": {"static_root": "site", "breakpoints": [
             {"width": 390, "height": 844}, {"width": 900, "height": 640}]},
             "skill_overrides": ["interaction-continuity"]}
+        cfg["builder_attempts"] = {"wo-game": limit}
         if prefiled:
             cfg["journeys"] = {"wo-game": scenario()}
         (h.proj / "anvil.yaml").write_text(json.dumps(cfg))
-        _, report = h.run("wo-game", description="Product type: game", surfaces=["ui"])
+        _, report = h.run("wo-game", description="Product type: game", surfaces=["ui"],
+                          anchors=["anchor.png"] if inspect == "fix" else [])
         return h, report
 
     def test_no_scenario_stops_before_builder(self):
@@ -93,10 +123,21 @@ for line in packet.read_text().splitlines():
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_real_browser_replay_and_review_evidence(self):
-        h, report = self.execute(cite=True)
+        h, report = self.execute(cite=True, inspect="fix")
+        builders = steps_of(report, "builder")
+        self.assertEqual(len(builders), 2)
+        first, final = [b["builder_iteration"] for b in builders]
+        self.assertEqual(final["inspection"]["source"], first["render"]["trace"])
+        self.assertEqual(final["changed_files"], ["site/index.html"])
+        self.assertEqual(len(final["comparisons"]), 4)
+        self.assertIn("anchor.png", final["inspection"]["references"])
+        from PIL import Image
+        with Image.open(h.proj / final["comparisons"][1]) as pair:
+            self.assertEqual(pair.getpixel((400,300)), (255,255,255))
+            self.assertEqual(pair.getpixel((1200,300)), (0,128,0))
         for station in journey.REVIEWERS:
-            self.assertEqual(len(steps_of(report, station)[0]["review_evidence"]), 9)
-        gate = steps_of(report, "builder")[0]["interaction_gate"]
+            self.assertEqual(len(steps_of(report, station)[0]["review_evidence"]), 13)
+        gate = steps_of(report, "builder")[-1]["interaction_gate"]
         self.assertTrue(gate["passed"], gate)
         self.assertEqual(len(gate["comparisons"]), 8)
         for file in [gate["trace"], *gate["comparisons"]]:
@@ -137,3 +178,31 @@ for line in packet.read_text().splitlines():
             self.assertIn(station, reviewers_run(h))
             self.assertFalse(steps_of(report, station)[0]["review_valid"])
             self.assertNotIn(station, [r["station"] for r in panel["reviews_counted"]])
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_blind_resubmission_stops(self):
+        h, report = self.execute(inspect=None)
+        self.assertEqual(h.calls().count("builder"), 2)
+        self.assertEqual(report["verdict"], "gate_failed")
+        self.assertFalse(reviewers_run(h))
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_unresolved_gaps_stop_at_order_limit(self):
+        h, report = self.execute(inspect="pending")
+        self.assertEqual(h.calls().count("builder"), 2)
+        self.assertEqual(report["verdict"], "gate_failed")
+        self.assertFalse(reviewers_run(h))
+        self.assertIn("Unreadable contrast", (h.proj / "runs/wo-game/report.md").read_text())
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_repair_then_inspect_before_review(self):
+        broken = HTML.replace("retry:'playing'", "retry:'lost'")
+        h, report = self.execute(broken, inspect="repair", limit=3, cite=True)
+        attempts = steps_of(report, "builder")
+        self.assertEqual(len(attempts), 3)
+        self.assertIn("repair", attempts[0]["builder_iteration"])
+        self.assertTrue(attempts[1]["interaction_gate"]["passed"])
+        self.assertEqual(attempts[2]["builder_iteration"]["inspection"]["source"],
+                         attempts[1]["interaction_gate"]["trace"])
+        self.assertTrue(reviewers_run(h))
+        self.assertEqual(h.calls().count("builder"), 3)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Builder iteration
+
+- Interactive builds now return to the builder with rendered evidence before panel review. Configure the attempt limit and inspection artifact as described in [builder inspection](docs/INTERACTION-GATE.md#builder-inspection-before-review).
+
 ### Reviewer reliability
 
 - Interactive reviews now cite current replay evidence. The station wrapper and runner share validation, and reports show panel completion, corrections and recoveries. See [review requirements](docs/INTERACTION-GATE.md#countable-reviews).

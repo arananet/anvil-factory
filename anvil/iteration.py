@@ -1,0 +1,110 @@
+"""Builder inspection of runner-rendered work before independent review."""
+import hashlib
+import json
+from pathlib import Path
+
+from . import journey
+from .review_contract import unique_fields
+
+
+def references(project, order):
+    names = [*order.anchors, *order.evidence_images]
+    if order.identity_reference:
+        names.append(order.identity_reference)
+    if not all(isinstance(name, str) and name.strip() for name in names):
+        raise ValueError("expected reference paths")
+    names = list(dict.fromkeys(names))
+    if not names:
+        folder = project / "design" / "reference"
+        names = [str(p.relative_to(project)) for p in sorted(folder.glob("*"))
+                 if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+    result = {}
+    for name in names:
+        path = (project / name).resolve(strict=True)
+        if Path(name).is_absolute() or not path.is_relative_to(project.resolve()) or not path.is_file():
+            raise ValueError("invalid reference path")
+        result[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return result
+
+
+def attempt_limit(settings, order_id, policy):
+    limits = settings.get("builder_attempts", {})
+    if not isinstance(limits, dict):
+        raise ValueError("builder_attempts must map order IDs to limits")
+    limit = limits.get(order_id, policy.limit if policy else 3)
+    if type(limit) is not int or limit < 2:
+        raise ValueError("allow at least two builder attempts for inspection")
+    return min(limit, policy.limit) if policy else limit
+
+
+def prompt(previous, limit, order_id):
+    text = f"\n## Builder inspection (maximum {limit} total builder dispatches)\n"
+    if not previous:
+        return text + "Build the filed journey. The harness will return fresh frames before review.\n"
+    manifest = {"source": previous["trace"], "frames": previous["frames"],
+                "references": previous["references"]}
+    return text + (
+        "Open each prior frame and reference. Compare craft, controls and recovery. Inspect "
+        "the overview and trace for the whole journey. Correct observed defects in the product. "
+        "If references are empty, use the filed spec and quality charter. "
+        f"Write runs/{order_id}/builder.inspection.json as one JSON object. "
+        "Copy source, use frames and references as maps from EACH listed path to a nonblank "
+        "observation. Include gaps, changes and remaining as arrays of specific strings. "
+        "Empty arrays are allowed for a clean result. Report any unresolved gaps in remaining. "
+        "An unresolved gap needs another attempt. Do not edit evidence.\n"
+        "Inspection inputs: " + json.dumps(manifest) + "\n"
+        "Previous overview: " + previous["overview"] + "\n"
+        "Comparison sheets: " + json.dumps(previous["comparisons"]) + "\n"
+        "Previous unresolved gaps: " + json.dumps(previous.get("remaining", [])) + "\n")
+
+
+def read_inspection(path, previous, changed):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 65536:
+        raise ValueError("missing or invalid builder.inspection.json")
+    data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
+    if not isinstance(data, dict) or data.get("source") != previous["trace"]:
+        raise ValueError("inspection must cite the previous replay")
+    for key in ("frames", "references"):
+        values = data.get(key)
+        if (not isinstance(values, dict) or set(values) != set(previous[key])
+                or not all(isinstance(v, str) and v.strip() for v in values.values())):
+            raise ValueError(f"inspection must compare all {key}")
+    for key in ("gaps", "changes", "remaining"):
+        items = data.get(key)
+        if not isinstance(items, list) or not all(isinstance(v, str) and v.strip() for v in items):
+            raise ValueError(f"inspection needs a {key} list")
+    if data["gaps"] and not (data["changes"] or data["remaining"]):
+        raise ValueError("reported gaps need fixes or unresolved findings")
+    if bool(changed) != bool(data["changes"]):
+        raise ValueError("reported changes disagree with the product delta")
+    return data
+
+
+def comparisons(project, directory, traces, refs, previous):
+    """Produce public reference and before/after pairs for each viewport."""
+    from PIL import Image, ImageOps
+
+    frames, pairs = [], []
+    for trial in traces:
+        state = next(s for s in trial["states"] if s["phase"] == "changed")
+        path = directory / state["frame"]
+        frames.append(str(path.relative_to(project)))
+        sources = [(f"anchor-{i}", project / name) for i, name in enumerate(refs)
+                   if Path(name).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+        if previous and "trace" in previous:
+            sources.append(("before", (project / previous["trace"]).parent / path.name))
+        for tag, source in sources:
+            target = directory / f"{tag}-{path.name}"
+            with Image.open(source) as left, Image.open(path) as right:
+                sheet = Image.new("RGB", (1600, 600), "white")
+                for x, image in ((0, left), (800, right)):
+                    tile = ImageOps.contain(image.convert("RGB"), (800, 600))
+                    sheet.paste(tile, (x + (800-tile.width)//2, (600-tile.height)//2))
+                sheet.save(target)
+            pairs.append(str(target.relative_to(project)))
+    return frames, pairs
+
+
+def verify_prior(run_dir, previous):
+    if previous and not journey.verify_evidence(run_dir, previous):
+        raise ValueError("previous builder evidence changed")
