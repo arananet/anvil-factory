@@ -63,7 +63,20 @@ def main(argv=None):
     p = sub.add_parser("promote-practice"); p.add_argument("project"); p.add_argument("inbox_file")
     p = sub.add_parser("check-skills"); p.add_argument("project"); p.add_argument("--work-order", default=None); p.add_argument("--pipeline", default=None)
     p = sub.add_parser("supervise"); p.add_argument("project"); p.add_argument("--execute", action="store_true")
+    p = sub.add_parser("prepare", help="Compile intent against operator reference material")
+    p.add_argument("project", type=Path)
+    p.add_argument("operator", type=Path)
+    p.add_argument("order")
+    p.add_argument("intent")
     args = parser.parse_args(argv)
+    if args.cmd == "prepare":
+        from .excellence import prepare
+        try:
+            print(json.dumps(prepare(args.project, args.operator, args.order, args.intent), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
     # Deploy and preview commands may call the factory's own tools.
     import os
     os.environ.setdefault("ANVIL_FACTORY_ROOT", str(_factory_root()))
