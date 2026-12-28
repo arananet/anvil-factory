@@ -1,0 +1,138 @@
+"""Operator-owned acceptance examples, independent grading and dispatch accounting."""
+from contextlib import closing
+import json
+import os
+from pathlib import Path
+import sqlite3
+import subprocess
+
+
+class OutcomePolicy:
+    @classmethod
+    def load(cls, project, order):
+        root = os.environ.get("ANVIL_POLICY_DIR")
+        if root is None:
+            return None
+        root = Path(root)
+        if not root.is_absolute() or not root.is_dir():
+            raise ValueError("ANVIL_POLICY_DIR must be an absolute directory")
+        return cls(project.resolve(), root.resolve(), order)
+
+    def __init__(self, project, root, order):
+        self.project = project
+        self.order = order
+        self.ledger = root / "charges.sqlite"
+        path = root / (order + ".json")
+        if (root.is_relative_to(project) or path.is_symlink() or self.ledger.is_symlink()
+                or Path(order).name != order):
+            raise ValueError("Keep operator policy and ledger outside the project")
+        cfg = json.loads(path.read_text(encoding="utf-8"))
+        self.probe = (root / cfg["probe"]).resolve(strict=True)
+        if not self.probe.is_relative_to(root) or self.probe.is_relative_to(project):
+            raise ValueError("Probe must be in the operator directory outside the project")
+        self.public = cfg["examples"]
+        self.private = cfg["holdouts"]
+        self.anchor = cfg["anchor"]
+        if not isinstance(self.anchor, str) or not self.anchor.strip():
+            raise ValueError("Missing reference anchor")
+        for suite in (self.public, self.private):
+            if not isinstance(suite, list) or not suite:
+                raise ValueError("Both public examples and private holdouts are required")
+            for case in suite:
+                if not all(isinstance(case[k], str) for k in ("input", "expected")):
+                    raise ValueError("Expected text inputs and outputs")
+        self.limit = cfg["builder_attempts"]
+        self.cap = cfg["cap_cents"]
+        self.fees = cfg["fixed_fee_cents"]
+        self.partitions = cfg["station_cents"]
+        values = [self.limit, self.cap, *self.fees.values(), *self.partitions.values()]
+        if any(type(n) is not int or n <= 0 for n in values) or self.limit < 2:
+            raise ValueError("Use positive integers and at least two builder attempts")
+        if sum(self.partitions.values()) > self.cap or self.partitions.keys() != self.fees.keys():
+            raise ValueError("Invalid station partitions")
+        self.order_spent = {}
+        if self.ledger.exists():
+            with closing(sqlite3.connect(self.ledger)) as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='charges'").fetchone():
+                    self.order_spent = self._spent(db)
+        self.history = []
+        self.passed = False
+
+    def _spent(self, db):
+        return dict(db.execute("SELECT station, sum(cents) FROM charges WHERE wo=? GROUP BY station",
+                               (self.order,)))
+
+    def charge(self, station):
+        """Commit a contractual dispatch charge before handing control to an executor."""
+        fee = self.fees.get(station)
+        if fee is None:
+            return None
+        with closing(sqlite3.connect(self.ledger)) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("CREATE TABLE IF NOT EXISTS charges (wo TEXT, station TEXT, cents INTEGER)")
+            self.order_spent = self._spent(db)
+            total = sum(self.order_spent.values())
+            spent = self.order_spent.get(station, 0)
+            if total + fee > self.cap or spent + fee > self.partitions[station]:
+                return None
+            db.execute("INSERT INTO charges VALUES (?,?,?)", (self.order, station, fee))
+        self.order_spent[station] = spent + fee
+        return fee
+
+    def prompt(self, station):
+        if station not in ("intake", "spec-writer", "builder") and not station.startswith("reviewer"):
+            return ""
+        text = ("\n## Executable acceptance criteria\nReference: " + self.anchor +
+                "\nExamples (stdin and expected stdout): " + json.dumps(self.public))
+        if station in ("intake", "spec-writer"):
+            text += "\nTranslate intent into domain terms, constraints and measurable criteria tied to this reference."
+        if self.history and station == "builder":
+            text += ("\nInspect the previous execution against the reference. Correct gaps and record "
+                     "what you observed and changed in your builder report.\n" +
+                     json.dumps(self.history[-1]["observations"]))
+        return text
+
+    def observe(self, case):
+        # Only the input crosses the probe boundary. Never expose the answer key.
+        result = subprocess.run([str(self.probe), str(self.project)], cwd=self.probe.parent,
+                                input=case["input"], text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, timeout=30,
+                                env={"PATH": os.defpath, "LANG": "C.UTF-8"})
+        return result.returncode == 0 and result.stdout == case["expected"], result.stdout[:2000]
+
+    def inspect(self, builder_report):
+        self.passed = False
+        record = {"attempt": len(self.history) + 1, "observations": [],
+                  "builder_report": builder_report[:4000], "excellence": "pending", "holdouts": "pending"}
+        self.history.append(record)
+        try:
+            for case in self.public:
+                ok, output = self.observe(case)
+                record["observations"].append({"actual": output, "match": ok})
+            if len(self.history) > 1:
+                record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
+                # Evaluate every scenario without publishing individual results.
+                matches = [self.observe(case)[0] for case in self.private]
+                record["holdouts"] = "pass" if all(matches) else "fail"
+                self.passed = record["excellence"] == record["holdouts"] == "pass"
+        except (OSError, subprocess.TimeoutExpired, UnicodeError):
+            record["error"] = "Probe unavailable, timed out or returned invalid text"
+        return self.passed
+
+    def verify(self):
+        return all(self.observe(case)[0] for case in self.public + self.private)
+
+    def summary(self):
+        return {"anchor": self.anchor, "examples": self.public, "attempts": self.history,
+                "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
+                "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
+
+
+def delivery_state(report):
+    checks = report.get("verify_results") or []
+    if (report.get("deployment_status") in ("deployed_verified", "deployed_and_healthy")
+            and checks and all(c.get("status") == "pass" for c in checks)):
+        return "verified_deployment"
+    if report.get("verdict") in ("packet_ready", "approved", "human_required"):
+        return "awaiting_delivery_evidence"
+    return "unverified"
