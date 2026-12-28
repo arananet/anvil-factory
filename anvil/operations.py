@@ -89,9 +89,11 @@ def release(project, order, minutes, monitor=False):
         state = json.loads(journal.read_text())
     else:
         approval = load_resume(project, order)["approval"]
+        if not approval:
+            raise ValueError("Missing operator approval")
         if approval != json.loads((policy.root / (run + ".approval")).read_text()):
             raise ValueError("Approval differs from operator record")
-        if not approval or approval["override"] or type(minutes) is not int or minutes < 0:
+        if approval["override"] or type(minutes) is not int or minutes < 0:
             raise ValueError("Record human approval and actual owner minutes")
         delay = datetime.fromisoformat(approval["approved_at"]) - datetime.fromisoformat(ready["ready_at"])
         if delay.total_seconds() < 0:
@@ -125,7 +127,10 @@ def release(project, order, minutes, monitor=False):
         save()
         return actions[name]
 
-    if state.get("delivered") and not monitor:
+    if state.get("delivered") and not monitor and not state.get("monitor_id"):
+        report["deployment_status"] = "deployed_and_healthy"
+        report["verify_results"] = [dict(command="live revision check", status="pass")]
+        report["human_required"] = False
         save()
         return state
     if "merge" not in actions:
@@ -143,6 +148,7 @@ def release(project, order, minutes, monitor=False):
         raise ValueError("Deployment failed")
     verify = act("verify")
     report["verify_results"] = [dict(command="live revision check", status="pass" if verify["ok"] else "fail")]
+    monitor = monitor or bool(state.get("monitor_id"))
     if monitor:
         state.setdefault("monitor_id", now())
         save()

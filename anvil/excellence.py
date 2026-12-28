@@ -1,4 +1,5 @@
 """Compile intent and curated or researched exemplars into an executable order."""
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -18,7 +19,7 @@ RUBRICS = {
 def adapter(root, name, payload):
     """Only operator-owned programs can supply research or assessments."""
     program = (root / name).resolve(strict=True)
-    if not program.is_relative_to(root):
+    if not program.is_relative_to(root) or not program.is_file():
         raise ValueError("Adapter must belong to the operator directory")
     response = subprocess.run([str(program)], input=json.dumps(payload), text=True,
                               capture_output=True, cwd=root, timeout=90, check=True)
@@ -70,18 +71,41 @@ def prepare(project, root, order, intent):
     policy.update(anchor=json.dumps(brief, ensure_ascii=False), domain=domain)
     data = dict(id=order, title=intent, kind="feature", description=policy["anchor"],
                 surfaces=["ui"] if domain == "visual" else [])
+    image = None
+    if policy.get("visual"):
+        from PIL import Image
+        from io import BytesIO
+        reference = (root / policy["visual"]["reference"]).resolve(strict=True)
+        if not reference.is_relative_to(root):
+            raise ValueError("Invalid operator reference")
+        image = reference.read_bytes()
+        with Image.open(BytesIO(image)) as img:
+            if img.format != "PNG" or img.size != (policy["visual"]["width"], policy["visual"]["height"]):
+                raise ValueError("Provide a PNG at the target viewport")
+            img.verify()
+        policy["visual"]["sha256"] = hashlib.sha256(image).hexdigest()
+        data["anchors"] = data["evidence_images"] = [f"work-orders/{order}.png"]
     WorkOrder.from_dict(data)
     target = project / "work-orders" / (order + ".json")
+    if not target.parent.resolve().is_relative_to(project):
+        raise ValueError("Work orders must stay within project")
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         raise FileExistsError(target)
     private = root / (order + ".json")
     with private.open("x") as f:
         json.dump(policy, f, indent=2)
+    created_image = False
     try:
+        if image:
+            with target.with_suffix(".png").open("xb") as f:
+                created_image = True
+                f.write(image)
         with target.open("x") as f:
             json.dump(data, f, indent=2)
     except Exception:
+        if created_image:
+            target.with_suffix(".png").unlink()
         private.unlink()
         raise
     return {"work_order": str(target), "spec": brief, "examples": policy["examples"]}
@@ -104,6 +128,8 @@ def visual_review(root, config, captures, project, attempt, review=True):
     payload = {}
     for key, path in (("reference", reference), ("render", images[0])):
         raw = path.read_bytes()
+        if key == "reference" and config.get("sha256") and hashlib.sha256(raw).hexdigest() != config["sha256"]:
+            raise ValueError("Reference changed after filing")
         with Image.open(BytesIO(raw)) as img:
             if img.size != (config["width"], config["height"]):
                 raise ValueError("Viewport mismatch")
@@ -112,7 +138,7 @@ def visual_review(root, config, captures, project, attempt, review=True):
     evidence = images[0].with_name(f"attempt-{attempt}-{images[0].name}")
     if evidence.is_symlink():
         raise ValueError("Invalid evidence path")
-    evidence.write_bytes(images[0].read_bytes())
+    evidence.write_bytes(raw)
     difference = ImageChops.difference(*frames)
     result = {"frame": str(evidence.relative_to(project)),
               "mean_channel_error": [round(x, 2) for x in ImageStat.Stat(difference).mean]}

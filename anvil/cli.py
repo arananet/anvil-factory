@@ -249,6 +249,8 @@ def main(argv=None):
             if args.cmd == "resume":
                 resume_state = line.load_resume(project, args.work_order_id)
                 wo_file = Path(project) / "work_orders" / f"{args.work_order_id}.json"
+                if not wo_file.is_file():
+                    wo_file = Path(project) / "work-orders" / f"{args.work_order_id}.json"
                 if wo_file.is_file():
                     wo = WorkOrder.from_dict(json.loads(wo_file.read_text(encoding="utf-8")))
                 else:

@@ -3,7 +3,6 @@ import ast
 from contextlib import closing
 import json
 import math
-from pathlib import Path
 import sqlite3
 from statistics import median
 
@@ -64,7 +63,9 @@ def history(root):
         row = json.loads(path.read_text())
         receipt = path.with_suffix(".release")
         state = json.loads(receipt.read_text()) if receipt.exists() else {}
-        row.update(delivered=state.get("delivered") is True and row["passed"],
+        row.update(settled="delivered" in state or row["verdict"] in
+                   {"failed", "gate_failed", "budget_exceeded", "rejected", "changes_requested"},
+                   delivered=state.get("delivered") is True and row["passed"],
                    gate=state.get("gate_seconds"), owner=state.get("owner_minutes"))
         rows.append(row)
     return sorted(rows, key=lambda r: r["at"])
@@ -105,7 +106,9 @@ def metrics(root):
     for domain in sorted({r["domain"] for r in rows}):
         cohort = [r for r in rows if r["domain"] == domain]
         samples = [s for r in cohort for s in r["samples"]]
-        by_type[domain] = dict(delivery=interval(sum(r["delivered"] for r in cohort), len(cohort)),
+        resolved = [r for r in cohort if r["settled"]]
+        by_type[domain] = dict(pending=len(cohort)-len(resolved),
+                               delivery=interval(sum(r["delivered"] for r in resolved), len(resolved)),
                                satisfaction=interval(sum(s["wins"] for s in samples), sum(s["n"] for s in samples)))
     n = len({r["order"] for r in rows if r["delivered"]})
     usd = None

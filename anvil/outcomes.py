@@ -6,7 +6,6 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
-
 from .excellence import visual_review
 from .controls import policy_digest
 from .performance import history, architecture, interval, review_practices
@@ -41,7 +40,12 @@ class OutcomePolicy:
         self.metered = cfg.get("metered_gateway")
         self.root = root
         self.release = cfg.get("release_adapter")
+        for key in ("visual", "isolated_runtime", "metered_gateway"):
+            if key in cfg and (not isinstance(cfg[key], dict) or not cfg[key]):
+                raise ValueError(f"Invalid {key} configuration")
         self.owner_budget = cfg.get("owner_minutes")
+        if self.release and not self.owner_budget:
+            raise ValueError("Release requires a time budget")
         if self.owner_budget is not None and (type(self.owner_budget) is not int or self.owner_budget <= 0):
             raise ValueError("Invalid owner minutes")
         self.visual = cfg.get("visual")
@@ -52,7 +56,7 @@ class OutcomePolicy:
                 or type(self.threshold) not in (int, float) or not 0 < self.threshold <= 1):
             raise ValueError("Invalid repeat count or satisfaction rate")
         self.models = cfg.get("model_candidates", {})
-        self.rows = [r for r in history(root) if r["domain"] == self.domain]
+        self.rows = [r for r in history(root) if r["domain"] == self.domain and r["settled"]]
         self.context = ""
         if cfg.get("architecture"):
             from .operations import atomic

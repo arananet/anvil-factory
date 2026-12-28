@@ -91,3 +91,31 @@ print(json.dumps(dict(checks=dict.fromkeys(data["criteria"], True),evidence="fix
         self.assertEqual(report["summary"]["a"]["usd_per_pass"], .05)
         self.assertEqual(report["summary"]["b"]["rate"], 0)
         self.assertEqual(report["summary"]["b"]["cents"], 150)
+
+    def test_visual_intake_binds_the_reference(self):
+        from anvil.excellence import visual_review
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("visual extra unavailable")
+        self.ref["domain"] = "visual"
+        self.cfg["policy"]["visual"] = dict(reference="anchor.png", width=20, height=20, judge="judge")
+        ref = self.control / "anchor.png"
+        Image.new("RGB", (20, 20), "black").save(ref)
+        result = self.file()
+        work = json.loads(Path(result["work_order"]).read_text())
+        copy = self.project / work["anchors"][0]
+        self.assertEqual(ref.read_bytes(), copy.read_bytes())
+        Image.new("RGB", (20, 20), "white").save(ref)
+        cfg = json.loads((self.control / "wo-test.json").read_text())["visual"]
+        with self.assertRaisesRegex(ValueError, "changed"):
+            visual_review(self.control, cfg, [dict(cfg, path=copy)], self.project, 1, review=False)
+
+    def test_adapter_sends_two_images(self):
+        from unittest.mock import patch
+        from tools import excellence_adapter as bridge
+        with patch.dict("os.environ", ASSESSMENT_MODEL="demo", ASSESSMENT_URL="https://example.invalid"), \
+                patch.object(bridge, "post", return_value={"choices":[{"message":{"content":"{}"}}]}) as post:
+            bridge.evaluate(dict(reference="first", render="second", rubric=["detail"]))
+            items = post.call_args.args[1]["messages"][0]["content"]
+            self.assertEqual([x["image_url"]["url"].split(",")[1] for x in items[1:]], ["first", "second"])

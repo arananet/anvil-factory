@@ -1721,7 +1721,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     recovering = bool(resume and resume.get("recover"))
     if recovering and not policy:
         raise ValueError("Checkpoint recovery requires an active operator policy")
-    original_order = work_order.to_dict()
+    original_order = work_order.to_dict() if policy else None
     if policy:
         bind_runtime(policy, executor)
         stages = pipeline.topological_order()
@@ -2382,6 +2382,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 f"- status: {_sanitize_control_chars(work_order.status)}\n"
             )
             for extra_section in (
+                policy.prompt(station_id) if policy else "",
                 OWNER_RULING_NOTE.strip(),
                 packet_loopback_section(loopback_note, station_id),
                 packet_practices_section(project, practices_resolution, station_id, practice_entries),
@@ -3270,6 +3271,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 pos = idx
                 acct.checkpoint(station_id)
                 continue
+            if policy.release:
+                from .operations import artifact
+                policy.graded_tree = artifact(project)
             policy.boundary.unlink(missing_ok=True)
             inspection_base = None
         # Stop futile loops (stop-futile-loops R2 to R4): deterministic reads
@@ -3505,8 +3509,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     decision = {"approver": decision_approver,
                 "human_gate": {"required": human_required, "rule": human_rule, "hints_matched": hints_matched}}
-    if policy and policy.passed and verdict == "approved" and not approval:
+    if policy and policy.passed and verdict == "approved" and not approval and stop["exit_status"] == "completed":
         from .operations import decision_packet
+        if policy.release:
+            from .operations import artifact
+            if policy.graded_tree != artifact(project):
+                raise ValueError("Project changed after grading. Rebuild before approval")
         decision["packet"] = decision_packet(project, run_id, policy, steps, preview_url, decision_approver)
     if approval_record:
         decision["human_gate"]["approval"] = approval_record

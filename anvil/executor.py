@@ -53,6 +53,7 @@ def station_env(base, config):
     runtime.env_keep names what a project deliberately hands through)."""
     keep = {str(n) for n in (config.get("env_keep") or [])}
     deny = (set(STATION_ENV_DENY) | {str(n) for n in (config.get("env_deny") or [])}) - keep
+    deny.update({"ANVIL_POLICY_DIR", "CATALOG_SEARCH_TOKEN", "ASSESSMENT_TOKEN"})
     return {key: value for key, value in base.items() if key not in deny}
 
 
