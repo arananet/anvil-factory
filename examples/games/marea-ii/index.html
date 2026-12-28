@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>MAREA II · Rescue Protocol</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#030411;color:#cff;font-family:monospace;display:grid;place-items:center;height:100dvh;overflow:hidden}
+main{position:relative;width:min(100vw,177.778dvh);aspect-ratio:16/9}
+canvas{display:block;image-rendering:pixelated;width:100%;height:100%}
+main:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#0000 0 2px,#02051717 2px 3px);box-shadow:inset 0 0 3vw #04001961}
+button{color:inherit;cursor:pointer;border:0;background:none;padding:0;font:inherit}nav{position:absolute;top:2%;right:1.5%;display:flex;gap:.5em;font-size:min(2.1vw,3.7vh)}
+nav button{width:1.6em;height:1.6em;background:#051024b3;color:#b6f8ff;display:grid;place-items:center}
+svg{width:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linejoin:bevel}
+#keys{display:none}#keys button{border:1px solid #85dbefaa;background:#091124ad;color:white;width:1.95em;height:1.95em;border-radius:50%;font:bold min(3.45vw,6vh) monospace;box-shadow:inset 0 0 0 3px #0003}
+#keys button.active,nav button:hover{color:#001428;background:#6fffff}
+#keys button:nth-child(4){margin-left:auto;color:#ffb469}#keys button:last-child{color:#58ffff}
+[hidden]{display:none!important}
+@media(pointer:coarse),(max-width:950px){
+body.play #keys{position:fixed;display:flex;inset:auto max(2vw,env(safe-area-inset-right)) max(1vh,env(safe-area-inset-bottom)) max(2vw,env(safe-area-inset-left));gap:1vw}
+nav{font-size:min(3.1vw,5.4vh)}}
+@media(orientation:portrait){
+body.play main{transform:translateY(-7vh)}body.play #keys{bottom:14vh;gap:1vw}
+#keys button{font-size:6.5vw}nav{font-size:4vw}}
+</style></head>
+<body><main>
+<canvas id="view" width="480" height="270" aria-label="Marea II. Press Enter to play or H for controls."></canvas>
+<nav>
+<button id="pause" hidden aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
+<button id="sound" aria-label="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path id="waves" d="M16 9Q19 12 16 15M19 6Q25 12 19 18"/></svg></button>
+<button id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+</nav></main>
+<div id="keys">
+<button data-k="l" aria-label="Left">◀</button><button data-k="r" aria-label="Right">▶</button><button data-k="d" aria-label="Roll or crouch">▼</button>
+<button data-k="e" aria-label="Interact">E</button><button data-k="c" aria-label="Pulse">C</button><button data-k="x" aria-label="Fire">✛</button><button data-k="j" aria-label="Jump or climb">▲</button></div>
+<audio id="track" loop preload="auto" src="bay.mp3"></audio>
+<script src="city.js"></script><script src="actors.js"></script><script src="marea.js"></script><script src="network.js"></script><script src="screen.js"></script></body></html>
