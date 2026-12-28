@@ -30,7 +30,7 @@ document.onclick = e => {
 
 
 class InteractionGate(unittest.TestCase):
-    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False):
+    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False, cite=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         plan = healthy_plan()
@@ -42,6 +42,20 @@ class InteractionGate(unittest.TestCase):
             files[name] = "{}"
         plan["builder"]["project_files"] = files
         h = Harness(tmp.name, plan)
+        if cite:
+            fake = h.plan_dir / "fake.py"
+            fake.write_text(fake.read_text() + """
+for line in packet.read_text().splitlines():
+    if line.startswith('Required interaction artifacts: '):
+        review = run_dir / (station + '.review.json')
+        obj = json.loads(review.read_text())
+        if station in ('reviewer-design', 'reviewer-ux'):
+            obj['compliance'] = {'verdict':'pass','findings':['Retry reached the trail']}
+            obj['quality'] = {'verdict':'pass','findings':['Trail controls remained visible']}
+        obj['evidence'] = [{'path': p, 'observation': 'Observed transition in ' + p}
+                           for p in json.loads(line.split(': ', 1)[1])]
+        review.write_text(json.dumps(obj))
+""")
         cfg = {"servable": {"static_root": "site", "breakpoints": [
             {"width": 390, "height": 844}, {"width": 900, "height": 640}]},
             "skill_overrides": ["interaction-continuity"]}
@@ -79,7 +93,9 @@ class InteractionGate(unittest.TestCase):
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_real_browser_replay_and_review_evidence(self):
-        h, report = self.execute()
+        h, report = self.execute(cite=True)
+        for station in journey.REVIEWERS:
+            self.assertEqual(len(steps_of(report, station)[0]["review_evidence"]), 9)
         gate = steps_of(report, "builder")[0]["interaction_gate"]
         self.assertTrue(gate["passed"], gate)
         self.assertEqual(len(gate["comparisons"]), 8)
@@ -110,3 +126,14 @@ class InteractionGate(unittest.TestCase):
         self.assertEqual(report["verdict"], "gate_failed")
         self.assertFalse(reviewers_run(h))
         self.assertIn("unchanged render", steps_of(report, "builder")[0]["interaction_gate"]["reason"])
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_successful_replay_cannot_approve_uncited_verdicts(self):
+        h, report = self.execute()
+        self.assertTrue(steps_of(report, "builder")[0]["interaction_gate"]["passed"])
+        self.assertNotEqual(report["verdict"], "approved")
+        panel = report["decision"]["approver"]
+        for station in journey.REVIEWERS:
+            self.assertIn(station, reviewers_run(h))
+            self.assertFalse(steps_of(report, station)[0]["review_valid"])
+            self.assertNotIn(station, [r["station"] for r in panel["reviews_counted"]])

@@ -24,20 +24,13 @@ Station permissions follow the ANVIL separation of duties:
   plus the tool denylist below.
 - Reviewer stations (and any other station) get Edit, Write and
   NotebookEdit disallowed, so they can read and run commands (Bash stays
-  available, for example so a tests reviewer can run the suite) but cannot
-  change the code they are judging.
+  available for tests and the review artifact). This is not a filesystem
+  sandbox.
 
-Reviewer output contract: the factory docs/EXECUTION.md states that
-reviewer stations answer with a review JSON and that their prompts ask for
-it. The shipped station prompts do not actually include that instruction,
-so for reviewer stations this wrapper appends a short suffix restating the
-documented contract (one JSON object with station, verdict and findings).
-Without it the runner cannot parse a review and the station contributes
-nothing to the approver.
-
-Failure behavior: a non-zero Claude exit, a timeout, or empty output makes
-this script exit non-zero, so the runner marks the step failed. It never
-writes a partial or placeholder output and calls it success.
+Reviewers get one bounded opportunity to correct a missing, empty or invalid
+review file. The runner independently validates that file. Reviewer replies
+can be empty and never supply a verdict. Other stations require an output
+file or a nonempty reply. Runtime errors and timeouts fail the invocation.
 """
 
 import json
@@ -50,6 +43,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from anvil import review_contract
 from anvil.telemetry import UsageRecorder, normalize_usage, sum_usage, budget_tokens, weight_note
 from anvil.config import resolve_station_timeout, STATION_TIMEOUT_CEILING
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -204,61 +198,14 @@ def review_suffix(work_order_id, station_id):
     )
 
 
-def validate_review_file(review_path, station_id):
-    """Validate review file using same acceptance rules as parse_review (S4).
-
-    Returns (is_valid, error_message).
-    - File must exist
-    - Content must parse as exactly one JSON object (surrounding whitespace and
-      one markdown code fence allowed)
-    - station field must equal station_id
-    - verdict must be one of: pass, fail, changes_requested
-    - owner_ruling is optional and never rejects a review (stop-futile-loops
-      R1.3): parse_review keeps a non-blank string and drops any other value,
-      recording why on the reviewer's step
-    """
-    if not review_path.exists():
-        return False, f"Review file not found at {review_path}. You must write the review to this exact path."
-
+def validate_review_file(review_path, station_id, required=()):
+    """Use the same schema and artifact requirements as the runner."""
+    if not review_path.is_file() or review_path.is_symlink():
+        return False, f"Review file not found at {review_path}. Write a regular file at this exact path."
     try:
-        content = review_path.read_text(encoding="utf-8")
-    except Exception as e:
-        return False, f"Could not read review file: {e}"
-
-    if not content.strip():
-        return False, "Review file is empty. Write a valid review JSON object."
-
-    # Strip whitespace and optional markdown code fence (same logic as parse_review)
-    text = content.strip()
-    if text.startswith("```json") or text.startswith("```"):
-        lines = text.splitlines()
-        lines = lines[1:]  # Remove opening fence
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]  # Remove closing fence
-        text = "\n".join(lines).strip()
-
-    # Parse as exactly one JSON object
-    try:
-        obj = json.loads(text)
-    except json.JSONDecodeError as e:
-        return False, f"Review file does not contain valid JSON: {e}"
-
-    if not isinstance(obj, dict):
-        return False, "Review file must contain a JSON object, not a list or other type."
-
-    # Validate required fields
-    if "station" not in obj:
-        return False, "Review object is missing required field: station"
-    if "verdict" not in obj:
-        return False, "Review object is missing required field: verdict"
-
-    if obj["station"] != station_id:
-        return False, f"Review station field is '{obj['station']}' but must be '{station_id}'"
-
-    valid_verdicts = {"pass", "fail", "changes_requested"}
-    if obj["verdict"] not in valid_verdicts:
-        return False, f"Review verdict is '{obj['verdict']}' but must be one of: {', '.join(valid_verdicts)}"
-
+        review_contract.validate(review_path.read_text(encoding="utf-8"), station_id, required)
+    except (OSError, ValueError, RecursionError) as exc:
+        return False, str(exc)
     return True, ""
 
 
@@ -398,6 +345,7 @@ def main():
     try:
         packet_text = packet_path.read_text(encoding="utf-8")
         station = station_of(packet_text)
+        required = review_contract.packet_paths(packet_text) if station.startswith("reviewer") else []
         work_order_id = work_order_id_of(packet_text) if station.startswith("reviewer") else None
     except ValueError as e:
         print(f"claude_station: path validation failed: {e}", file=sys.stderr)
@@ -430,6 +378,7 @@ def main():
     except ValueError as e:
         print(f"claude_station: {e}", file=sys.stderr)
         return 10
+    station_limit = ceiling
     if runtime == "copilot" and ceiling is not None:
         # Copilot reports usage only when the session ends, so it cannot be
         # stopped mid flight; the runner's pre-call check still applies.
@@ -451,7 +400,7 @@ def main():
         print(f"claude_station: station {station} timed out after {timeout_seconds}s", file=sys.stderr)
         return 4
 
-    def budget_stopped(streamed, call_started):
+    def budget_stopped(streamed, call_started, remaining_tokens):
         """Record a session killed at the station's partition (R3).
 
         Same honest record fields as a timeout: station, reason naming the
@@ -460,10 +409,10 @@ def main():
         """
         measured = budget_tokens(streamed["usage"])
         reason = (f"station token partition reached: measured {measured} tokens{weight_note()} against the "
-                  f"{ceiling} left of partition {partition} (efficiency.station_budgets {station})")
+                  f"{remaining_tokens} left of partition {partition} (efficiency.station_budgets {station})")
         usage_recorder.record(
             streamed["stdout"], provider, "budget_exceeded", (time.perf_counter() - call_started) * 1000,
-            model, {"station": station, "partition": partition, "ceiling_tokens": ceiling, "reason": reason})
+            model, {"station": station, "partition": partition, "ceiling_tokens": remaining_tokens, "reason": reason})
         print(f"claude_station: station {station} stopped at its token partition: {reason}", file=sys.stderr)
         return BUDGET_EXIT
 
@@ -473,17 +422,25 @@ def main():
             print("claude_station: token threshold reached before correction", file=sys.stderr)
             return 8
         spent = budget_tokens(usage_recorder.summary()["usage"]) or 0
-        if attempt and ceiling is not None and spent >= ceiling:
+        if attempt and (station_limit or os.environ.get("ANVIL_MAX_STATION_TOKENS")) and not usage_recorder.summary()["complete"]:
+            print("claude_station: correction refused because prior token usage is unknown", file=sys.stderr)
+            return 8
+        if attempt and station_limit is not None and spent >= station_limit:
             # R2: the in-session correction re-dispatch passes the pre-call
             # check too; a refusal makes no model call.
             print(f"claude_station: station {station} {CORRECTION_REFUSED}: measured {spent} tokens "
-                  f"against the {ceiling} left of partition {partition}", file=sys.stderr)
+                  f"against the {station_limit} left of partition {partition}", file=sys.stderr)
             return CORRECTION_REFUSED_EXIT
         prompt = packet_text
         if station.startswith("reviewer") and work_order_id:
-            if attempt == 0:
-                prompt += review_suffix(work_order_id, station)
-            else:
+            prompt += review_suffix(work_order_id, station)
+            prompt += (
+                f'Use station "{station}", verdict pass, fail or changes_requested, '
+                'and findings as an array of strings. Follow any required interaction artifact list. '
+                'Use the shell to write only the specified review file if editor tools are unavailable. '
+                'Read it back and check the JSON before finishing.\n'
+            )
+            if attempt:
                 # Correction attempt: add specific error message
                 prompt += (
                     f"\n\n## Review file correction needed\n\n"
@@ -532,14 +489,14 @@ def main():
             return timed_out(None, call_started)
         if ceiling is not None:
             try:
-                streamed = run_with_ceiling(command, str(repo_root), remaining, ceiling)
+                streamed = run_with_ceiling(command, str(repo_root), remaining, ceiling - spent)
             except FileNotFoundError:
                 print(f"claude_station: the {cli} CLI is not on PATH", file=sys.stderr)
                 return 5
             if streamed["outcome"] == "timeout":
                 return timed_out(streamed["stdout"], call_started)
             if streamed["outcome"] == "budget":
-                return budget_stopped(streamed, call_started)
+                return budget_stopped(streamed, call_started, ceiling - spent)
             proc = subprocess.CompletedProcess(command, streamed["returncode"], streamed["stdout"],
                                                streamed["stderr"])
         else:
@@ -576,11 +533,7 @@ def main():
         # output is fatal only when no artifact exists to stand on.
         station_wrote_output = output_path.is_file() and bool(
             output_path.read_text(encoding="utf-8", errors="replace").strip())
-        review_written = False
-        if station.startswith("reviewer") and work_order_id:
-            review_written = validate_review_file(
-                repo_root / "runs" / work_order_id / f"{station}.review.json", station)[0]
-        if not output.strip() and not (station_wrote_output or review_written):
+        if not output.strip() and not station_wrote_output and not station.startswith("reviewer"):
             print(f"claude_station: {cli} produced empty output for station {station}",
                   file=sys.stderr)
             return 3
@@ -595,15 +548,14 @@ def main():
         # For reviewer stations, validate the review file (S4)
         if station.startswith("reviewer") and work_order_id:
             review_path = repo_root / "runs" / work_order_id / f"{station}.review.json"
-            is_valid, validation_error = validate_review_file(review_path, station)
+            is_valid, validation_error = validate_review_file(review_path, station, required)
 
+            if correction_used:
+                metadata_path = review_path.with_name(f"{station}.correction.json")
+                metadata = {"correction_used": True, "attempts": attempt + 1, "recovered": is_valid}
+                metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
             if is_valid:
-                # Success - write metadata about correction if used
-                if correction_used:
-                    metadata_path = repo_root / "runs" / work_order_id / f"{station}.correction.json"
-                    metadata = {"correction_used": True, "attempts": attempt + 1}
-                    metadata_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
-                break  # Exit loop on success
+                break
             elif attempt == 0:
                 # First failure - allow one correction attempt (S4)
                 correction_used = True

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Reviewer reliability
+
+- Interactive reviews now cite current replay evidence. The station wrapper and runner share validation, and reports show panel completion, corrections and recoveries. See [review requirements](docs/INTERACTION-GATE.md#countable-reviews).
+
 ### Interaction replay before review
 
 - Game and interface runs now require browser evidence of a transition, failure, recovery and completion. See [setup and migration](docs/INTERACTION-GATE.md).
