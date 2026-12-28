@@ -3216,7 +3216,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 acct.checkpoint(station_id)
                 break
             report_text = output_file.read_text(encoding="utf-8", errors="replace")
-            if not policy.inspect(report_text):
+            if not policy.inspect(report_text, capture_result.get("captures", []) if capture_result["success"] else []):
                 if builder_attempt >= policy.limit or "error" in policy.history[-1]:
                     verdict = "gate_failed"
                     stop = {"exit_status": "checks_stopped", "reason": "Independent outcome checks did not pass"}

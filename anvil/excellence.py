@@ -85,3 +85,58 @@ def prepare(project, root, order, intent):
         private.unlink()
         raise
     return {"work_order": str(target), "spec": brief, "examples": policy["examples"]}
+
+
+def visual_review(root, config, captures, project, attempt, review=True):
+    """Compare a fresh capture locally before handing both images to a judge."""
+    import base64
+    from io import BytesIO
+    from PIL import Image, ImageChops, ImageStat
+
+    reference = (root / config["reference"]).resolve(strict=True)
+    if not reference.is_relative_to(root):
+        raise ValueError("Reference outside operator storage")
+    images = [Path(c["path"]).resolve(strict=True) for c in captures
+              if c["width"] == config["width"] and c["height"] == config["height"]]
+    if len(images) != 1 or not images[0].is_relative_to(project):
+        raise ValueError("Required viewport missing")
+    frames = []
+    payload = {}
+    for key, path in (("reference", reference), ("render", images[0])):
+        raw = path.read_bytes()
+        with Image.open(BytesIO(raw)) as img:
+            if img.size != (config["width"], config["height"]):
+                raise ValueError("Viewport mismatch")
+            frames.append(img.convert("RGB"))
+        payload[key] = base64.b64encode(raw).decode("ascii")
+    evidence = images[0].with_name(f"attempt-{attempt}-{images[0].name}")
+    if evidence.is_symlink():
+        raise ValueError("Invalid evidence path")
+    evidence.write_bytes(images[0].read_bytes())
+    difference = ImageChops.difference(*frames)
+    result = {"frame": str(evidence.relative_to(project)),
+              "mean_channel_error": [round(x, 2) for x in ImageStat.Stat(difference).mean]}
+    if review:
+        rubric = RUBRICS["visual"]
+        verdict = adapter(root, config["judge"], dict(payload, rubric=rubric))
+        scores = verdict["scores"]
+        minimum = config.get("minimum", 8)
+        if (type(minimum) is not int or not 1 <= minimum <= 10 or
+                any(type(scores[k]) is not int or not 0 <= scores[k] <= 10 for k in rubric)
+                or not isinstance(verdict["feedback"], str) or not verdict["feedback"].strip()):
+            raise ValueError("Invalid visual judgement")
+        result.update(scores={k: scores[k] for k in rubric}, feedback=verdict["feedback"][:1500],
+                      passed=all(scores[k] >= minimum for k in rubric))
+    return result
+
+
+def calibration(labels):
+    counts = {"true_positive": 0, "true_negative": 0, "false_positive": 0, "false_negative": 0}
+    for item in labels:
+        actual, predicted = item["owner"], item["judge"]
+        if type(actual) is not bool or type(predicted) is not bool:
+            raise ValueError("Calibration labels must be boolean")
+        key = ("true" if actual == predicted else "false") + ("_positive" if predicted else "_negative")
+        counts[key] += 1
+    return dict(counts, samples=len(labels),
+                agreement=(counts["true_positive"] + counts["true_negative"]) / len(labels) if labels else None)

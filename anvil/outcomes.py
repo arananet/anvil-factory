@@ -7,6 +7,9 @@ import sqlite3
 import subprocess
 
 
+from .excellence import visual_review
+
+
 class OutcomePolicy:
     @classmethod
     def load(cls, project, order):
@@ -30,6 +33,9 @@ class OutcomePolicy:
         self.probe = (root / cfg["probe"]).resolve(strict=True)
         if not self.probe.is_relative_to(root) or self.probe.is_relative_to(project):
             raise ValueError("Probe must be in the operator directory outside the project")
+        self.root = root
+        self.visual = cfg.get("visual")
+        self.domain = cfg.get("domain", "general")
         self.public = cfg["examples"]
         self.private = cfg["holdouts"]
         self.anchor = cfg["anchor"]
@@ -100,7 +106,7 @@ class OutcomePolicy:
                                 env={"PATH": os.defpath, "LANG": "C.UTF-8"})
         return result.returncode == 0 and result.stdout == case["expected"], result.stdout[:2000]
 
-    def inspect(self, builder_report):
+    def inspect(self, builder_report, captures=()):
         self.passed = False
         record = {"attempt": len(self.history) + 1, "observations": [],
                   "builder_report": builder_report[:4000], "excellence": "pending", "holdouts": "pending"}
@@ -109,21 +115,31 @@ class OutcomePolicy:
             for case in self.public:
                 ok, output = self.observe(case)
                 record["observations"].append({"actual": output, "match": ok})
+            if self.visual:
+                comparison = visual_review(self.root, self.visual, captures, self.project,
+                                           len(self.history), review=len(self.history) > 1)
+                record["observations"].append({"visual": comparison, "match": comparison.get("passed", False)})
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
                 # Evaluate every scenario without publishing individual results.
                 matches = [self.observe(case)[0] for case in self.private]
                 record["holdouts"] = "pass" if all(matches) else "fail"
                 self.passed = record["excellence"] == record["holdouts"] == "pass"
-        except (OSError, subprocess.TimeoutExpired, UnicodeError):
-            record["error"] = "Probe unavailable, timed out or returned invalid text"
+        except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, ImportError):
+            record["error"] = "Missing or invalid execution or visual evidence"
         return self.passed
 
     def verify(self):
+        if self.visual:
+            from .capture import capture_breakpoints
+            capture = capture_breakpoints(self.project, self.project / "runs" / self.order / "evidence")
+            if not capture["success"] or not visual_review(
+                    self.root, self.visual, capture["captures"], self.project, "verify")["passed"]:
+                return False
         return all(self.observe(case)[0] for case in self.public + self.private)
 
     def summary(self):
-        return {"anchor": self.anchor, "examples": self.public, "attempts": self.history,
+        return {"domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
                 "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
                 "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
 

@@ -35,3 +35,29 @@ class Factory(unittest.TestCase):
         self.cfg["references"].append(dict(self.ref, domain="migration"))
         with self.assertRaisesRegex(ValueError, "Clarify"):
             self.file()
+
+    def test_visual_and_calibration(self):
+        from anvil.excellence import visual_review, calibration
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("visual extra unavailable")
+        self.project.mkdir()
+        Image.new("RGB", (10, 10), "black").save(self.control / "anchor.png")
+        frame = self.project / "frame.png"
+        Image.new("RGB", (10, 10), "white").save(frame)
+        judge = self.control / "judge"
+        judge.write_text('''#!/usr/bin/env python3
+import json,sys
+data=json.load(sys.stdin)
+assert data["reference"] != data["render"]
+print(json.dumps({"scores":dict.fromkeys(data["rubric"], 4),"feedback":"palette mismatch"}))
+''')
+        judge.chmod(0o700)
+        cfg = dict(reference="anchor.png", width=10, height=10, judge="judge")
+        with self.assertRaises(ValueError):
+            visual_review(self.control, cfg, [], self.project, 1)
+        result = visual_review(self.control, cfg, [dict(cfg, path=frame)], self.project, 2)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["mean_channel_error"], [255]*3)
+        self.assertEqual(calibration([dict(owner=False, judge=True)])["false_positive"], 1)
