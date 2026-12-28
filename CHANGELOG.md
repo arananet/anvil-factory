@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Review parsing integrity refire (wo-gh-16, verification run)
+
+- Verification run of the order through sdlc-default on main 41c8a7819c. The parser, the review file format and the contract wording are unchanged.
+- docs/EXECUTION.md: the completeness precondition now states that its delta leaves out `runs/`, so a verification-only builder attempt fails it. Attempt 1 of this run was verification only and went back to the builder with "run delta file list for attempt 1 is empty". The overlap between station-budgets-completeness R4 and verification-only orders is open for an owner ruling.
+
 ### Operator change: selective re-review (decision 0019)
 
 - `efficiency.carry_passed_reviews` (boolean, default false): after the approver returns the work to the builder, a review that passed is counted again without a dispatch; only the reviewers that did not pass run on the next attempt. Kept steps have status `carried`, the decision record lists `reviews_carried`. A loopback to the spec-writer drops every kept review; the checks gate always runs.

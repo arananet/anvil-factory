@@ -3,14 +3,44 @@
   "from_station": "reviewer-spec",
   "to_station": "reviewer-security",
   "work_order_id": "wo-gh-16",
-  "artifact_path": "runs/wo-gh-16/reviewer-spec.output.md",
+  "artifact_path": "/home/runner/work/anvil-factory/.anvil-worktrees/anvil-factory/wo-gh-16/runs/wo-gh-16/reviewer-spec.output.md",
   "status": "executed",
-  "created_at": "2026-11-03T04:45:16.654696+00:00",
-  "review_parse_failed": true,
-  "configured_model": "claude-sonnet-4-5",
+  "created_at": "2026-12-28T15:35:51.598528+00:00",
+  "usage": {
+    "input_tokens": 163965,
+    "output_tokens": 3286,
+    "cached_input_tokens": 132860,
+    "cache_creation_input_tokens": 31093,
+    "reasoning_tokens": 0,
+    "total_tokens": 167251,
+    "input_tokens_includes_cache": true
+  },
+  "tokens": {
+    "input_tokens": 163965,
+    "output_tokens": 3286,
+    "cached_input_tokens": 132860,
+    "cache_creation_input_tokens": 31093,
+    "reasoning_tokens": 0,
+    "total_tokens": 167251,
+    "input_tokens_includes_cache": true
+  },
+  "review": {
+    "station": "reviewer-spec",
+    "verdict": "pass",
+    "findings": [
+      "Loopback finding resolved: the attempt 2 delta outside runs/ is no longer empty. It holds docs/EXECUTION.md and CHANGELOG.md, both inside the refire builder write set (spec Write set; S7 residual-defect branch).",
+      "V1/S7: each changed file maps to a named defect with an evidence path. docs/EXECUTION.md now says the completeness delta leaves out runs/. I checked that claim against anvil/runner.py: _snapshot_working_tree skips any path with 'runs' in its parts (line 1330), and completeness_gaps flags an empty builder_delta (line 1272). The defect is evidenced by runs/wo-gh-16/attempts/1/checks-gate.pre-review.output.md. The change only documents behaviour; gate behaviour is unchanged.",
+      "V2/S8: git diff shows no change under anvil/, tools/, stations/, pipelines/ or anvil.json. parse_review, the review file format, the canonical contract sentence and REVIEW_SUFFIX match base. tests/test_review_parsing_integrity.py is unmodified and passes (Ran 21 tests, OK).",
+      "Refire tests: ANVIL_WORK_ORDER_ID=wo-gh-16 python -m unittest tests.test_review_parsing_integrity_refire gives Ran 11, OK (skipped=5). S9 and S10 (full review-file count, approved/completed) can only be checked from report.json after the panel and approver run. They are not verified at this station.",
+      "The spec diff only appends the Refire section. Every earlier requirement, scenario and loopback section is unchanged, as the spec's append-only rule requires.",
+      "P-14 cross-order conflict, surfaced and not blocking this order: station-budgets-completeness R4/S8 (an empty delta fails) cannot be met by the verification-only output that Refire V1/S7 accepts as complete. This attempt passes R4 only because of a real documentation fix. See owner_ruling."
+    ],
+    "owner_ruling": "Two standing requirements conflict: station-budgets-completeness R4/S8 rejects any builder attempt that changes no file outside runs/, while review-parsing-integrity Refire V1/S7 (and future verification-only orders) accept a builder output with no changed files as complete. The builder cannot resolve this, because it would mean changing another spec's requirement and protected tests. Options: (a) keep R4 as is and require verification-only orders to state that they cannot be verification-only; (b) amend R4 so the precondition accepts an empty delta when the order's spec explicitly allows verification-only output (for example via a work-order flag), with a test-writer change to the protected tests; (c) count the builder report under runs/ as delta only for orders flagged verification-only."
+  },
+  "configured_model": "claude-opus-5-5",
   "executor": {
     "kind": "command",
     "detail": "python3"
   },
-  "executed_model": null
+  "executed_model": "claude-opus-5-5"
 }

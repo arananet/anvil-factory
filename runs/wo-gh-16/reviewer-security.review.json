@@ -1,7 +1,12 @@
-```json
 {
   "station": "reviewer-security",
   "verdict": "pass",
-  "findings": []
+  "findings": [
+    "Loopback finding resolved: the attempt 2 delta outside runs/ is not empty. It holds docs/EXECUTION.md and CHANGELOG.md, both in the builder write set. Neither is executable, and gate behaviour is unchanged.",
+    "Parser frozen, so the attack surface is unchanged: git diff --name-only 41c8a7819c -- anvil tools stations pipelines anvil.json is empty. parse_review still reads only runs/<id>/<station>.review.json as one whole JSON document and fails closed. No path lets prose or a prompt example become a counted verdict, so model output is still treated as untrusted.",
+    "Docs change: the docs now say the completeness delta leaves out runs/, and that matches anvil/runner.py _snapshot_working_tree. This is accurate. It does not weaken the gate and does not give an agent a way to pass completeness by writing only run artifacts.",
+    "No secrets in the changed tree: a grep of the docs, CHANGELOG, work_orders/wo-gh-16.json and the run artifact diffs for token, key and private-key patterns found nothing.",
+    "New test tests/test_review_parsing_integrity_refire.py (test-writer surface) calls git through subprocess.run with an argument list. It uses no shell, so there is no shell injection. Non-blocking hardening note: base_ref() passes report.json's base_ref straight to git show and git diff as an argument. report.json is a runner-written artifact, so this is low risk. Still, a value beginning with '-' would be read as a git option. A later test-writer pass could reject a base_ref that starts with '-' or does not match a ref or SHA pattern. This is not a defect in this order's write set.",
+    "No new dependencies, endpoints, outbound calls, permissions or file writes outside runs/ come from the builder change."
+  ]
 }
-```

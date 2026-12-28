@@ -1,7 +1,13 @@
-```json
 {
   "station": "reviewer-design",
   "verdict": "pass",
-  "findings": []
+  "compliance": {
+    "verdict": "pass",
+    "findings": []
+  },
+  "quality": {
+    "verdict": "pass",
+    "findings": [],
+    "anchor": "charter floor only"
+  }
 }
-```
