@@ -16,7 +16,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
-from . import journey
+from . import journey, review_contract
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -1085,24 +1085,11 @@ def parse_review(text, station_id):
     and findings a list of strings. Anything else returns None; the caller
     records that as review_parse_failed and the station contributes no review.
     """
-    obj = _review_object(text)
-    if obj is None:
-        return None
-    if "verdict" not in obj or "station" not in obj:
-        return None
-    if obj["station"] != station_id:
-        return None
-    if obj["verdict"] not in {"pass", "fail", "changes_requested"}:
-        return None
-
-    ruling, _ignored = owner_ruling_value(obj)
     try:
-        return Review(station=str(obj["station"]),
-                      verdict=str(obj["verdict"]),
-                      findings=[str(f) for f in obj.get("findings", [])],
-                      owner_ruling=ruling)
-    except ValueError:
+        obj = review_contract.validate(text, station_id)
+    except (ValueError, RecursionError):
         return None
+    return Review.from_dict(obj)
 
 
 def owner_ruling_value(obj):
@@ -1127,27 +1114,11 @@ def _review_object(text):
 
     Surrounding whitespace and one surrounding markdown code fence are allowed.
     """
-    if not text:
-        return None
-
-    # Strip whitespace and optional markdown code fence
-    content = text.strip()
-    if content.startswith("```json") or content.startswith("```"):
-        lines = content.splitlines()
-        # Remove first line (opening fence)
-        lines = lines[1:]
-        # Remove last line if it's a closing fence
-        if lines and lines[-1].strip() == "```":
-            lines = lines[:-1]
-        content = "\n".join(lines).strip()
-
-    # Parse as exactly one JSON object
     try:
-        obj = json.loads(content)
-    except json.JSONDecodeError:
+        return review_contract.decode(text)
+    except (ValueError, RecursionError):
         return None
 
-    return obj if isinstance(obj, dict) else None
 
 def _reported_model(text):
     """A model name counts only when the runtime output itself reports one.
@@ -1915,6 +1886,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         {"game", "interface"}.intersection(skills_resolution["signals"]["product_types"])))
     overview = None
     journey_prompt = ""
+    required_artifacts = []
     journey_plan = None
     if interactive:
         carry_passed = False
@@ -2008,6 +1980,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
         if policy:
             prompt += policy.prompt(station_id)
+        if station_id in journey.REVIEWERS and required_artifacts:
+            prompt += review_contract.instruction(required_artifacts)
         if interactive and station_id == "test-writer" and journey_plan is None:
             prompt += journey.instructions(work_order.id)
         if interactive and station_id == "builder":
@@ -2221,7 +2195,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                         steps=steps, tree=_tree_fingerprint(project), test_files=sorted(test_writer_delta),
                                         initial_files=sorted(initial_files), intake=work_order.intake_outcome,
                                         inspection_base=inspection_base, attempts=policy.history, built_at=built_at))
-        if execute_mode and interactive and station_id in ("approver", "deployer", "publisher"):
+        if execute_mode and interactive and (
+                station_id in journey.REVIEWERS or station_id in ("approver", "deployer", "publisher")):
             latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
             if not journey.verify_evidence(run_dir, latest.get("interaction_gate", {})):
                 verdict = "gate_failed"
@@ -2438,7 +2413,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 packet_loopback_section(loopback_note, station_id),
                 packet_practices_section(project, practices_resolution, station_id, practice_entries),
                 packet_skills_section(skills_resolution, station_id, skill_entries),
-                journey_prompt if interactive else packet_rendered_evidence_section(project, work_order.id, station_id),
+                review_contract.instruction(required_artifacts) if required_artifacts else packet_rendered_evidence_section(project, work_order.id, station_id),
                 packet_knowledge_section(project, station_id, knowledge_pack),
                 packet_quality_charter_section(project, station_id, work_order),
                 packet_anchor_section(project, station_id, work_order),
@@ -2966,6 +2941,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
                 # For reviewer stations, remove any pre-existing review file before execution (S3)
                 if station_id.startswith("reviewer"):
+                    (run_dir / f"{station_id}.correction.json").unlink(missing_ok=True)
                     review_file = run_dir / f"{station_id}.review.json"
                     try:
                         review_file.unlink()
@@ -3034,14 +3010,23 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                             extra_envelope["correction_used"] = True
 
                         artifact_state, review_file_text = review_artifact_state(review_file)
+                        required = required_artifacts if station_id in journey.REVIEWERS else []
+                        invalid_reason = None
                         if artifact_state == "present":
                             try:
-                                review = parse_review(review_file_text, station_id)
-                            except Exception:
-                                review = None
+                                if review_file.is_symlink():
+                                    raise ValueError("expected a regular review file")
+                                obj = review_contract.validate(review_file_text, station_id, required)
+                                if required and "quality" in obj:
+                                    extra_envelope["review_sections"] = {k: obj[k] for k in ("quality", "compliance")}
+                                if required:
+                                    extra_envelope["review_evidence"] = obj["evidence"]
+                                review = Review.from_dict(obj)
+                            except (ValueError, RecursionError) as exc:
+                                invalid_reason = str(exc)
 
                         # Special handling for reviewer-design when no design system exists
-                        if station_id == "reviewer-design" and not has_design_system:
+                        if station_id == "reviewer-design" and not has_design_system and review is not None:
                             review = Review(
                                 station="reviewer-design",
                                 verdict="changes_requested",
@@ -3070,6 +3055,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                           "missing": "missing"}.get(artifact_state, artifact_state)
                             if artifact_state == "present":
                                 artifact_state = "unparseable"
+                                if invalid_reason:
+                                    state_word += f" ({invalid_reason})"
                             reason = f"review artifact {review_file.name} {state_word}"
                             if getattr(executor, "writes_artifacts", True):
                                 status = "failed"
@@ -3091,7 +3078,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                             run_reviews.append(review)
                             run_findings.extend(review.findings)
                             extra_envelope["review"] = review.to_dict()
-                            _kept, ignored = owner_ruling_value(_review_object(review_file_text))
+                            _kept, ignored = owner_ruling_value(obj)
                             if ignored:
                                 extra_envelope["owner_ruling_ignored"] = ignored
 
@@ -3215,6 +3202,14 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 step["feedback"] = {"from_station": loopback_note["from_station"],
                                     "reason": loopback_note["reason"],
                                     "findings": list(loopback_note["findings"])[:20]}
+        if station_id.startswith("reviewer") and acct.in_flight.get("calling"):
+            step["review_dispatch"] = True
+            step["review_valid"] = "review" in extra_envelope
+            step["correction_used"] = len(step.get("attempts", [])) > 1 or bool(extra_envelope.get("correction_used"))
+            if "review_sections" in extra_envelope:
+                step["review_sections"] = extra_envelope["review_sections"]
+            if "review_evidence" in extra_envelope:
+                step["review_evidence"] = extra_envelope["review_evidence"]
         if extra_envelope.get("owner_ruling_ignored"):
             step["owner_ruling_ignored"] = extra_envelope["owner_ruling_ignored"]  # R1.3
         if station_id in artifact_failures:
@@ -3279,6 +3274,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 step["interaction_gate"] = {"passed": True, "trace": trace, "comparisons": pairs,
                                             "digest": evidence_digest}
                 step["artifacts"].extend([trace, str(folder / "overview.png"), *pairs])
+                required_artifacts = [trace, *pairs]
                 journey_prompt = ("## Interaction evidence\nInspect the input trace and paired frames. "
                                   "Report discontinuities and recovery failures.\n" +
                                   "\n".join([trace, *pairs]))
@@ -3534,6 +3530,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         decision_approver = {"reviews_counted": [{"station": r.station, "verdict": r.verdict} for r in run_reviews],
                              "reviews_expected": list(reviews_expected),
                              "rule": rule}
+    if execute_mode:
+        decision_approver["reliability"] = review_contract.metrics(
+            decision_approver["reviews_expected"], decision_approver["reviews_counted"], steps)
     if verdict in {"approved", "rejected", "changes_requested", "no_reviews", "human_required"}:
         human_required, human_rule, hints_matched = needs_human_explained(work_order, verdict)
     else:
@@ -3653,6 +3652,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         report_lines.insert(2, f"USD dispatch charges this run: ${sum(s.get('fixed_fee_cents', s.get('gateway_cents', 0)) for s in steps)/100:.2f}")
         report_lines.insert(2, f"Independent outcome checks: {'passed' if policy.passed else 'not passed'} "
                             f"({len(policy.history)}/{policy.limit} builder attempts)")
+    if execute_mode:
+        stats = decision_approver["reliability"]
+        report_lines.append(f"Reviews completed {stats['completed']}/{stats['required']}. "
+                            f"Corrections {stats['corrections']}/{stats['dispatches']} dispatches. "
+                            f"Recovered {stats['recovered']}/{stats['corrections']}.")
     # Include intake outcome if present
     if work_order.intake_outcome:
         outcome = work_order.intake_outcome.get("outcome", "unknown")

@@ -90,3 +90,44 @@ reaching the owner. For the next ten interactive orders, compare owner
 rejections, owner minutes and run cost with the preceding ten comparable
 orders. Count confirmed defects caught before review separately from setup
 errors and false positives. Record missing data as unknown.
+
+## Countable reviews
+
+On an interactive build, ANVIL passes the trace and all paired frames for
+the current attempt to design, UX and test reviewers. It checks the replay
+digest before dispatching these reviewers and again at approval. Each review
+must include a nonempty finding and an `evidence` array with exactly one
+object per listed path. Each object has a `path` copied from the manifest
+and a nonblank `observation` describing what the reviewer saw. Explain the
+action, result and any discrepancy. Missing, extra, stale or repeated paths
+invalidate the review. These checks verify coverage of the supplied files.
+They cannot establish that the reviewer looked at the pixels or understood
+the interaction.
+
+Design and UX reviews must include both `quality` and `compliance`, each
+with a verdict and findings. The overall verdict cannot be more favorable
+than either section. The runner carries the section findings into feedback.
+The tests reviewer may use top-level findings. All reviewers write one JSON
+object to their assigned review file. Transcripts never count.
+
+The Claude and Copilot station wrapper allows one correction for missing,
+empty, invalid or unsupported artifacts, subject to the remaining call,
+timeout and token budgets. If usage is unknown under a token cap, the
+wrapper refuses the correction. Copilot exposes usage after a call finishes,
+so it cannot enforce an in-flight token ceiling. A custom executor must
+implement its own bounded correction. The runner never dispatches an extra
+review to compensate for a missing file.
+
+In report.json, `decision.approver.reliability` records these fractions.
+
+- `completion_rate` counts final required reviewers with a valid verdict
+  divided by required reviewers after routing. Rejections count as completed.
+- `correction_rate` counts reviewer dispatches with a second attempt divided
+  by all reviewer dispatches, across rounds. Carried verdicts add no calls.
+- `recovery_rate` counts corrected dispatches with a valid artifact divided
+  by corrected dispatches. A zero denominator yields null.
+
+Compare the next ten comparable runs against the prior ten. Track incomplete
+panels, correction cost and owner time spent resolving missing reviews.
+An increase in completion without fewer owner interventions warrants checking
+the observations against the actual frames.
