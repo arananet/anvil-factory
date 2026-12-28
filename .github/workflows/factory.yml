@@ -20,6 +20,11 @@ jobs:
         run: >-
           env -u GITHUB_ACTIONS -u GITHUB_ACTOR -u GITHUB_ACTOR_ID -u GITHUB_TRIGGERING_ACTOR
           python -m unittest discover -s tests -v
+      - name: Exercise the interaction gate in Chromium
+        run: |
+          python -m pip install "playwright>=1.48" "Pillow>=10"
+          python -m playwright install --with-deps chromium
+          ANVIL_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_interaction_gate.py
       - name: Validate all pipelines
         run: |
           for f in pipelines/*.json; do python -m anvil.cli validate-pipeline "$f"; done

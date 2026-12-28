@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Interaction replay before review
+
+- Game and interface runs now require browser evidence of a transition, failure, recovery and completion. See [setup and migration](docs/INTERACTION-GATE.md).
+
 ### Interaction continuity
 
 - Game and interface packets now ask six stations to check transitions, recovery, and visual consistency before owner review.

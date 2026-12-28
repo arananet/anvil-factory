@@ -215,6 +215,18 @@ class TestEffectiveModelReachesRuntime(unittest.TestCase):
 
             reg = load_registry(ROOT / "stations")
             pipe = load_pipeline(pipe_path, known_stations=set(reg.ids()))
+            # This builder-only pipeline needs a prefiled journey to reach dispatch.
+            # No product is served by the fake runtime, so replay must still fail.
+            config_path = proj / "anvil.yaml"
+            cfg = json.loads(config_path.read_text()) if config_path.exists() else {}
+            cfg["servable"] = {"static_root": "missing-site"}
+            cfg["journeys"] = {"wo-model-003": {
+                "entry": "#home", **{
+                    phase: {"actions": [{"click": "#next"}], "visible": "#" + phase}
+                    for phase in ("changed", "failure", "recovery", "complete")
+                }
+            }}
+            config_path.write_text(json.dumps(cfg))
             # UI surface should trigger design model for builder
             wo = WorkOrder(id="wo-model-003", kind="feature", title="UI builder",
                           surfaces=["ui"])
@@ -222,6 +234,7 @@ class TestEffectiveModelReachesRuntime(unittest.TestCase):
             fake_runtime = FakeRuntimeRecorder()
             report = run_pipeline(proj, pipe, wo, registry=reg, executor=fake_runtime)
 
+            self.assertEqual(report.verdict, "gate_failed")
             # Builder should execute with the UI surface context
             self.assertEqual(len(fake_runtime.executions), 1)
             self.assertEqual(fake_runtime.executions[0]["station"], "builder")

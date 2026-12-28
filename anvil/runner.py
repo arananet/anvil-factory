@@ -16,6 +16,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
+from . import journey
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -532,7 +533,7 @@ def build_reviewer_design_packet(project, work_order, files_changed, contact_she
     # Loopback gate round 3, finding 1: Return allowlist so caller can verify
     return packet, allowlist
 
-def prepare_reviewer_design_step(project, work_order, files_changed, captures, registry=None):
+def prepare_reviewer_design_step(project, work_order, files_changed, captures, registry=None, *, overview=None):
     """Loopback item 1: Prepare reviewer-design step by assembling contact sheet and scoped packet.
 
     This integrates S2 (contact sheet assembly) and S3 (scoped packet builder) into the run path.
@@ -552,7 +553,7 @@ def prepare_reviewer_design_step(project, work_order, files_changed, captures, r
     run_dir = project / "runs" / work_order.id
 
     # S2: Assemble contact sheet if captures exist
-    contact_sheet_path = None
+    contact_sheet_path = overview
     if captures:
         max_width = get_contact_sheet_max_width(load_anvil_config(project / "anvil.yaml"))
         contact_sheet_path = run_dir / "contact-sheet.png"
@@ -1910,6 +1911,21 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # the builder). The working tree fallback is only for projects with no git repo.
     base_ref_config = resolve_base_ref_config(project, base_ref)
 
+    interactive = ("builder" in order and bool(
+        {"game", "interface"}.intersection(skills_resolution["signals"]["product_types"])))
+    overview = None
+    journey_prompt = ""
+    journey_plan = None
+    if interactive:
+        carry_passed = False
+        # Freeze the serving command and any prefiled plan before producers run.
+        settings = resolve_base_ref_config(project, base_ref, "anvil.yaml") or {}
+        serving = settings.get("servable")
+        plans = settings.get("journeys")
+        if isinstance(plans, dict):
+            journey_plan = plans.get(work_order.id)
+        journey_file = f"tests/{work_order.id}.journey.json"
+
     # Snapshot initial files at run start for non-git changed file tracking
     # Directories where new files are always considered "changed" (spec S3)
     # These are work output directories that start empty in a fresh project
@@ -1992,6 +2008,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
         if policy:
             prompt += policy.prompt(station_id)
+        if interactive and station_id == "test-writer" and journey_plan is None:
+            prompt += journey.instructions(work_order.id)
+        if interactive and station_id == "builder":
+            prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
         if limits:
             prompt += EFFICIENCY_NOTE
         if station_id.startswith("reviewer"):
@@ -2001,7 +2021,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
         # Sections every station packet can carry (each builder self-gates
         # to an empty string when the section does not apply)
-        rendered_evidence_section = packet_rendered_evidence_section(project, work_order.id, station_id)
+        rendered_evidence_section = (journey_prompt if interactive and station_id in journey.REVIEWERS
+                                     else packet_rendered_evidence_section(project, work_order.id, station_id))
         # S3: Design knowledge section for design stations (computed once per run)
         knowledge_section = packet_knowledge_section(project, station_id, knowledge_pack)
         # Quality charter and anchor sections for visual runs
@@ -2066,6 +2087,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if gate_station is None or cut < 0:
             raise ValueError("Cannot resume: the previous run never reached its approval gate")
         steps = prev_steps[:cut + 1]
+        if interactive and execute_mode:
+            latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
+            if not journey.verify_evidence(run_dir, latest.get("interaction_gate", {})):
+                raise ValueError("Cannot resume without a passed interaction replay")
         pos = order.index(gate_station) + 1
         run_id = prev.get("run_id") or run_id
         verdict = prev.get("verdict") or ""
@@ -2174,11 +2199,35 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         idx = pos
         station_id = order[idx]
         pos += 1
+        if execute_mode and interactive and station_id == "builder":
+            try:
+                if not isinstance(serving, dict) or not (serving.get("static_root") or serving.get("serve_command")):
+                    raise ValueError("configure servable in anvil.yaml before execution")
+                if journey_plan is None:
+                    path = project / journey_file
+                    if journey_file not in test_writer_delta or not path.resolve().is_relative_to(project.resolve()):
+                        raise ValueError(f"missing fresh test-writer scenario {journey_file}")
+                    journey_plan = json.loads(path.read_text(encoding="utf-8"))
+                journey.validate(journey_plan)
+            except (ValueError, OSError) as exc:
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": f"Interaction preflight: {exc}"}
+                steps.append({"station": "interaction-gate", "status": "failed", "detail": stop["reason"],
+                              "duration_ms": 0, "cost": None, "artifacts": [], "executor": None})
+                acct.checkpoint("interaction-gate")
+                break
         if policy and station_id == "builder" and not loopbacks:
             store_boundary(policy, dict(order=original_order, stages=list(order), pos=idx, run_id=run_id,
                                         steps=steps, tree=_tree_fingerprint(project), test_files=sorted(test_writer_delta),
                                         initial_files=sorted(initial_files), intake=work_order.intake_outcome,
                                         inspection_base=inspection_base, attempts=policy.history, built_at=built_at))
+        if execute_mode and interactive and station_id in ("approver", "deployer", "publisher"):
+            latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
+            if not journey.verify_evidence(run_dir, latest.get("interaction_gate", {})):
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": "Missing or changed interaction evidence"}
+                acct.checkpoint(station_id)
+                break
         if policy and station_id in ("deployer", "publisher"):
             if not approval:
                 break
@@ -2344,6 +2393,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             rd_captures = []
             if run_dir.exists():
                 rd_captures = list(run_dir.glob("capture-*.png"))
+            if interactive:
+                rd_captures = []
             rd_files_changed = []
             try:
                 import subprocess
@@ -2366,7 +2417,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             except Exception:
                 pass  # Use empty files_changed if git fails
             scoped_text, contact_sheet_path = prepare_reviewer_design_step(
-                project, work_order, rd_files_changed, rd_captures, registry=registry
+                project, work_order, rd_files_changed, rd_captures, registry=registry, overview=overview
             )
             wo_description = work_order.description
             if work_order.intake_outcome and work_order.intake_outcome.get("outcome") == "rescoped":
@@ -2387,7 +2438,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 packet_loopback_section(loopback_note, station_id),
                 packet_practices_section(project, practices_resolution, station_id, practice_entries),
                 packet_skills_section(skills_resolution, station_id, skill_entries),
-                packet_rendered_evidence_section(project, work_order.id, station_id),
+                journey_prompt if interactive else packet_rendered_evidence_section(project, work_order.id, station_id),
                 packet_knowledge_section(project, station_id, knowledge_pack),
                 packet_quality_charter_section(project, station_id, work_order),
                 packet_anchor_section(project, station_id, work_order),
@@ -3190,11 +3241,49 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             env_extra["executed_model"] = step_executed_model
         write_envelope(station_id, next_station, artifact or str(run_dir / "report.json"), status, env_extra)
 
+        # Never turn a failed builder into a source-only interactive review.
+        if interactive and execute_mode and station_id == "builder":
+            stop = _station_stop(step, steps, limits)
+            if stop:
+                verdict = "budget_exceeded" if stop["exit_status"] == "budget_exceeded" else "failed"
+                acct.checkpoint(station_id)
+                break
+            if status != "executed":
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": "No successful build to replay"}
+                acct.checkpoint(station_id)
+                break
+
         # Capture screenshots after builder completes successfully (S1)
         if station_id == "builder" and status == "executed" and execute_mode:
             built_at = built_at or datetime.now(timezone.utc).isoformat()
             evidence_dir = run_dir / "evidence"
-            capture_result = capture_breakpoints(project, evidence_dir)
+            if interactive:
+                directory = run_dir / f"journey-{uuid.uuid4().hex}"
+                try:
+                    if journey_file in builder_attempt_delta:
+                        raise ValueError("builder modified the journey scenario")
+                    capture_result, traces = journey.capture(project, directory, serving, journey_plan)
+                    evidence_digest = journey.evidence_digest(directory)
+                except (ValueError, OSError, TypeError, KeyError) as exc:
+                    step["interaction_gate"] = {"passed": False, "reason": str(exc)}
+                    verdict = "gate_failed"
+                    stop = {"exit_status": "checks_stopped", "reason": f"Interaction replay failed: {exc}"}
+                    acct.checkpoint(station_id)
+                    break
+                overview = directory / "overview.png"
+                folder = directory.relative_to(project)
+                trace = str(folder / "trace.json")
+                pairs = [str(folder / state["comparison"]) for trial in traces
+                         for state in trial["states"] if "comparison" in state]
+                step["interaction_gate"] = {"passed": True, "trace": trace, "comparisons": pairs,
+                                            "digest": evidence_digest}
+                step["artifacts"].extend([trace, str(folder / "overview.png"), *pairs])
+                journey_prompt = ("## Interaction evidence\nInspect the input trace and paired frames. "
+                                  "Report discontinuities and recovery failures.\n" +
+                                  "\n".join([trace, *pairs]))
+            else:
+                capture_result = capture_breakpoints(project, evidence_dir)
 
             # Record capture result in the report
             if capture_result["success"]:

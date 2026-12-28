@@ -209,3 +209,5 @@ against the pass rate. Missing cost prevents computing dollars per pass.
 Optional owner and judge labels produce agreement and confusion counts.
 Use a separate adjudicated dataset to calibrate. Fixture results alone
 cannot establish market leadership.
+
+See the [interaction replay gate](INTERACTION-GATE.md) for required browser evidence on game and interface runs.
