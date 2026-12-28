@@ -1,0 +1,9 @@
+{
+  "id": "wo-vertice-001",
+  "title": "Package Vértice · Black Rain as an English static game example",
+  "kind": "feature",
+  "source": "manual",
+  "status": "new",
+  "description": "Adapt the existing English browser game to the ANVIL static-site layout. Preserve the three sectors, local assets, keyboard and touch controls, sound and scoring. Provide a reproducible scenario suite, rendered game evidence and a manual play checklist. See .openspec/specs/vertice-black-rain/spec.md. No changes to the factory runtime or production hosting.",
+  "risk_hints": ["public-claims"]
+}
