@@ -83,6 +83,24 @@
       "license": "Apache-2.0"
     },
     {
+      "id": "interaction-continuity",
+      "domain": "design",
+      "stations": [
+        "spec-writer",
+        "test-writer",
+        "builder",
+        "reviewer-design",
+        "reviewer-ux",
+        "reviewer-tests"
+      ],
+      "product_types": [
+        "game",
+        "interface"
+      ],
+      "source": "ANVIL curated from owner feedback on Umbral, The Return, and arananet/anvil-arcade revision e138886.",
+      "license": "Apache-2.0"
+    },
+    {
       "id": "game-design-feel",
       "domain": "gaming",
       "stations": [

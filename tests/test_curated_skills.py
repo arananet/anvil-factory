@@ -148,6 +148,28 @@ class ResolutionTests(unittest.TestCase):
 
 
 class PacketTests(unittest.TestCase):
+    def test_interaction_continuity_reaches_author_and_review_packets(self):
+        stations = ["spec-writer", "test-writer", "builder", "reviewer-design",
+                    "reviewer-ux", "reviewer-tests"]
+        pipeline = load_pipeline(ROOT / "pipelines" / "sdlc-default.json")
+        for wo in (order("New level", "Product type: game", ["ui"]),
+                   order("Dashboard", "Change onboarding", ["ui"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                proj = Path(tmp) / "proj"
+                init_project(proj, "Proj")
+                run_pipeline(proj, pipeline, wo, registry=load_registry(ROOT / "stations"))
+                for station in stations:
+                    with self.subTest(order=wo.title, station=station):
+                        path = proj / "runs" / wo.id / f"{station}.packet.md"
+                        packet = path.read_text(encoding="utf-8")
+                        self.assertIn("### Skill: interaction-continuity", packet)
+                        self.assertIn("Wait past any temporary hint", packet)
+                        self.assertIn("Compare adjacent states side by side", packet)
+
+        api = resolve_skills(ROOT, order("JSON endpoint", surfaces=["api"]), stations)
+        for station in stations:
+            self.assertNotIn("interaction-continuity", api["resolved"][station])
+
     def test_section_carries_authority_note_and_the_skill_bodies(self):
         res = resolve_skills(ROOT, order("Landing page", "A landing page", ["ui"]), SDLC)
         entries = skills_by_id(ROOT)

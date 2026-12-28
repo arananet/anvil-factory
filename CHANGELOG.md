@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Interaction continuity
+
+- Game and interface packets now ask six stations to check transitions, recovery, and visual consistency before owner review.
+
 ### Review parsing integrity refire (wo-gh-16, verification run)
 
 - Verification run of the order through sdlc-default on main 41c8a7819c. The parser, the review file format and the contract wording are unchanged.
