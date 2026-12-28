@@ -22,6 +22,14 @@ Three projects running in production, built on this factory:
 
 A full-stack app, a game and a single page effect: three different kinds of product through the same spec, tests, independent reviews and human gate.
 
+## Playable example
+
+[**Vértice · Black Rain**](examples/games/vertice-black-rain/) is a top-down shooter set in Barcelona in 2091. Follow the [adaptation of an existing game](examples/games/vertice-black-rain/README.md#what-this-shows-about-anvil) from a work order to seven automated checks, including a complete campaign run.
+
+| Rooftop 07 | Cargo Terminal | Helipad |
+| --- | --- | --- |
+| ![Rooftop firefight](examples/games/vertice-black-rain/runs/wo-vertice-001/rooftop.jpg) | ![Capturing a relay in the cargo terminal](examples/games/vertice-black-rain/runs/wo-vertice-001/terminal.jpg) | ![Facing the Sentinel on the helipad](examples/games/vertice-black-rain/runs/wo-vertice-001/helipad.jpg) |
+
 ## Quickstart
 
 Clone the Taskline example and see the factory output in under a minute:

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>VÉRTICE · Black Rain</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<!-- Vértice · Black Rain | ANVIL static-site example -->
+<canvas id="view"></canvas>
+<div id="screen">
+<section id="intro">
+<div class="meta"><span class="stripe"></span>Barcelona &nbsp;/&nbsp; 2091</div>
+<svg id="brand" viewBox="0 0 568 100" role="img" aria-label="Vértice">
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".58" stop-color="#eefaff"/><stop offset="1" stop-color="#aecad6"/></linearGradient></defs>
+<g transform="translate(14 0) skewX(-9)" fill="url(#metal)" fill-rule="evenodd">
+<path d="M0 20H26L49 76 73 20H98L61 99H36Z"/><path fill="#6dfafa" d="M32 20H66L49 58Z"/>
+<path id="e" d="M103 20H178V38H103ZM103 49H173V66H126V81H178V99H103Z"/><path d="M131 14L144 0H172L151 14Z" fill="#6dfafa"/>
+<path d="M187 20H254L268 33V62L253 74 275 99H246L217 59H244V39H210V99H187Z"/>
+<path d="M276 20H359V40H330V99H306V40H276ZM368 20H392V99H368ZM418 20H478V40H429L425 44V75L429 79H478V99H418L402 84V35Z"/>
+<use href="#e" x="383"/>
+</g></svg>
+<div class="sub">BLACK RAIN</div>
+<div id="actions">
+<button class="primary" id="start">Start mission</button>
+<button class="alt" id="guide">Controls<svg viewBox="0 0 24 24"><path d="M7 6h10q3 0 4 6l1 5q0 4-4 1l-3-3H9l-3 3q-4 3-4-1l1-5q1-6 4-6Z M6 11h4M8 9v4M16 12h.1M18 10h.1"/></svg></button></div>
+</section>
+<div id="foot"><span class="dot"></span><span id="status">LOADING</span><i></i></div>
+<section id="dialog" class="hide"><div class="meta" id="kicker"></div><h1 id="title"></h1><div id="info"></div><div id="choices"></div></section>
+</div>
+<div id="opts">
+<button class="tool" id="audio" aria-label="Sound"></button>
+<button class="tool" id="full" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+<button class="tool hide" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
+</div>
+<script src="game.js"></script>
+<script src="logic.js"></script>
+<script src="render.js"></script>
+</body>
+</html>
