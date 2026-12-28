@@ -131,3 +131,60 @@ Compare the next ten comparable runs against the prior ten. Track incomplete
 panels, correction cost and owner time spent resolving missing reviews.
 An increase in completion without fewer owner interventions warrants checking
 the observations against the actual frames.
+
+## Builder inspection before review
+
+Every executed interactive order gets a bounded loop before the panel. Each
+builder dispatch counts, including repairs and later loopbacks. Without an
+operator policy the default is three dispatches. Set a per-order limit in the
+starting JSON-formatted `anvil.yaml` as needed.
+
+```json
+{"builder_attempts": {"wo-game": 3}}
+```
+
+The minimum is two. When an operator policy is present its existing
+`builder_attempts` is the default and the upper bound. The normal station
+partition, agent-call and run limits still apply. Allow for the extra builder
+dispatch in the order budget. No inspection can authorize extra spend.
+
+1. The runner replays the submitted build. When replay fails after rendering,
+   the next builder packet includes the failure and available frames if enough
+   attempts remain to repair and inspect. Missing infrastructure or invalid
+   scenarios stop the run.
+2. A successful first replay always goes back to the builder. The packet
+   includes the trace, overview, changed-state frame per viewport, public
+   references and comparison sheets. The runner fingerprints filed anchors,
+   evidence images and identity reference before the builder runs. Without
+   explicit references it uses images under `design/reference/`. Without any
+   references the builder uses the filed spec and quality charter. No private
+   operator files or holdout answers are added to the packet.
+3. The builder compares the evidence and fixes gaps. It writes a fresh
+   `runs/<order-id>/builder.inspection.json` alongside its normal report.
+   The source must match the prior trace. Each listed frame and reference
+   needs a specific observation. For example, a single-viewport inspection
+   might contain the following fields.
+
+```json
+{
+  "source": "runs/wo-game/journey-abc/trace.json",
+  "frames": {"runs/wo-game/journey-abc/390x844-changed.png": "The retry label overlaps the score."},
+  "references": {"design/reference/hud.png": "The score sits above the control row."},
+  "gaps": ["Score and controls share one row on narrow screens."],
+  "changes": ["Moved the score into a separate row below 480 pixels."],
+  "remaining": []
+}
+```
+
+4. The runner checks the inspection against the previous evidence and actual
+   file delta, then replays the result. A clean inspection can leave the
+   product unchanged. Unresolved gaps require another dispatch or stop the
+   run when the budget is exhausted. The panel receives final evidence,
+   including anchor and before/after pairs. Pixel changes alone do not
+   establish quality. Reviewers must still check the result independently.
+
+Each builder step records `builder_iteration` in report.json. The report
+includes the attempt number, limit, file changes, inspection and comparison
+paths. Compare owner rejections, review rounds and dollars per delivered
+interactive order over the next ten comparable orders. Inspect cases where
+the extra builder dispatch added cost without reducing owner rework.

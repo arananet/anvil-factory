@@ -16,7 +16,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
-from . import journey, review_contract
+from . import iteration, journey, review_contract
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -1888,7 +1888,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     journey_prompt = ""
     required_artifacts = []
     journey_plan = None
+    prior_render = None
+    replay_failure = None
+    frozen_refs = None
+    iteration_limit = 3
     if interactive:
+        if execute_mode:
+            snapshot_files = _tree_fingerprint
         carry_passed = False
         # Freeze the serving command and any prefiled plan before producers run.
         settings = resolve_base_ref_config(project, base_ref, "anvil.yaml") or {}
@@ -1985,6 +1991,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if interactive and station_id == "test-writer" and journey_plan is None:
             prompt += journey.instructions(work_order.id)
         if interactive and station_id == "builder":
+            prompt += iteration.prompt(prior_render, iteration_limit, work_order.id)
+            if replay_failure:
+                prompt += "\nCorrect the previous failed replay: " + json.dumps(replay_failure) + "\n"
             prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
         if limits:
             prompt += EFFICIENCY_NOTE
@@ -2052,6 +2061,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         inspection_base = saved["inspection_base"]
         policy.history = saved["attempts"]
         builder_attempt = len(policy.history)
+        if interactive:
+            prior_render = saved.get("prior_render")
+            frozen_refs = saved.get("frozen_refs")
+            replay_failure = saved.get("replay_failure")
+            builder_attempt = saved.get("builder_attempt", builder_attempt)
         built_at = saved["built_at"]
     elif resume:
         prev = resume.get("report") or {}
@@ -2183,6 +2197,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         raise ValueError(f"missing fresh test-writer scenario {journey_file}")
                     journey_plan = json.loads(path.read_text(encoding="utf-8"))
                 journey.validate(journey_plan)
+                iteration_limit = iteration.attempt_limit(settings, work_order.id, policy)
+                if builder_attempt >= iteration_limit:
+                    raise ValueError("builder attempts exhausted")
+                if frozen_refs is None:
+                    frozen_refs = iteration.references(project, work_order)
+                iteration.verify_prior(run_dir, prior_render)
             except (ValueError, OSError) as exc:
                 verdict = "gate_failed"
                 stop = {"exit_status": "checks_stopped", "reason": f"Interaction preflight: {exc}"}
@@ -2194,7 +2214,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             store_boundary(policy, dict(order=original_order, stages=list(order), pos=idx, run_id=run_id,
                                         steps=steps, tree=_tree_fingerprint(project), test_files=sorted(test_writer_delta),
                                         initial_files=sorted(initial_files), intake=work_order.intake_outcome,
-                                        inspection_base=inspection_base, attempts=policy.history, built_at=built_at))
+                                        inspection_base=inspection_base, attempts=policy.history, built_at=built_at,
+                                        prior_render=prior_render, frozen_refs=frozen_refs,
+                                        replay_failure=replay_failure, builder_attempt=builder_attempt))
         if execute_mode and interactive and (
                 station_id in journey.REVIEWERS or station_id in ("approver", "deployer", "publisher")):
             latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
@@ -2915,7 +2937,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if policy:
                         policy.passed = False
                     builder_attempt += 1
-                    builder_snapshot_before = inspection_base if inspection_base is not None else snapshot_files(project)
+                    if interactive:
+                        inspection_file = run_dir / "builder.inspection.json"
+                        inspection_file.unlink(missing_ok=True)
+                    dispatch_base = snapshot_files(project)
+                    builder_snapshot_before = inspection_base if inspection_base is not None else dispatch_base
                     builder_attempt_delta = set()
                     # R3.1: only an attempt answering a loopback to the builder can
                     # end the run, and only once an earlier attempt of this run has
@@ -3255,13 +3281,39 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             evidence_dir = run_dir / "evidence"
             if interactive:
                 directory = run_dir / f"journey-{uuid.uuid4().hex}"
+                cycle = {"attempt": builder_attempt, "limit": iteration_limit}
+                step["builder_iteration"] = cycle
+                inspection = None
                 try:
                     if journey_file in builder_attempt_delta:
                         raise ValueError("builder modified the journey scenario")
+                    if builder_attempt_delta & test_writer_delta:
+                        raise ValueError("builder modified test-writer files")
+                    if iteration.references(project, work_order) != frozen_refs:
+                        raise ValueError("builder modified reference anchors")
+                    iteration.verify_prior(run_dir, prior_render)
+                    changed = sorted(_compute_delta(dispatch_base, builder_snapshot_after))
+                    cycle["changed_files"] = changed
+                    if prior_render:
+                        inspection = iteration.read_inspection(inspection_file, prior_render, changed)
+                        cycle["inspection"] = inspection
                     capture_result, traces = journey.capture(project, directory, serving, journey_plan)
+                    frames, comparisons = iteration.comparisons(project, directory, traces, frozen_refs, prior_render)
+                    cycle["comparisons"] = comparisons
                     evidence_digest = journey.evidence_digest(directory)
-                except (ValueError, OSError, TypeError, KeyError) as exc:
+                except (ValueError, OSError, TypeError, KeyError, RecursionError, ImportError) as exc:
                     step["interaction_gate"] = {"passed": False, "reason": str(exc)}
+                    partial = sorted(str(p.relative_to(project)) for p in directory.glob("*.png"))
+                    # A repaired first replay still needs an inspection dispatch.
+                    needed = 1 if prior_render else 2
+                    if (partial and not (directory / "trace.json").exists()
+                            and builder_attempt + needed <= iteration_limit):
+                        replay_failure = {"error": str(exc)[:1200], "frames": partial}
+                        cycle["repair"] = replay_failure
+                        inspection_base = builder_snapshot_before
+                        pos = idx
+                        acct.checkpoint(station_id)
+                        continue
                     verdict = "gate_failed"
                     stop = {"exit_status": "checks_stopped", "reason": f"Interaction replay failed: {exc}"}
                     acct.checkpoint(station_id)
@@ -3274,10 +3326,17 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 step["interaction_gate"] = {"passed": True, "trace": trace, "comparisons": pairs,
                                             "digest": evidence_digest}
                 step["artifacts"].extend([trace, str(folder / "overview.png"), *pairs])
-                required_artifacts = [trace, *pairs]
+                replay_failure = None
+                step["artifacts"].extend(comparisons)
+                prior_render = {"trace": trace, "frames": frames, "references": list(frozen_refs),
+                                "comparisons": comparisons,
+                                "overview": str(folder / "overview.png"), "digest": evidence_digest,
+                                "passed": True, "remaining": inspection["remaining"] if inspection else []}
+                cycle["render"] = prior_render
+                required_artifacts = [trace, *pairs, *comparisons]
                 journey_prompt = ("## Interaction evidence\nInspect the input trace and paired frames. "
                                   "Report discontinuities and recovery failures.\n" +
-                                  "\n".join([trace, *pairs]))
+                                  "\n".join(required_artifacts))
             else:
                 capture_result = capture_breakpoints(project, evidence_dir)
 
@@ -3356,10 +3415,24 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 pos = idx
                 acct.checkpoint(station_id)
                 continue
-            if policy.release:
-                from .operations import artifact
-                policy.graded_tree = artifact(project)
-            policy.boundary.unlink(missing_ok=True)
+        if interactive and execute_mode and station_id == "builder" and (not inspection or inspection["remaining"]):
+            if policy:
+                policy.passed = False
+            if builder_attempt >= iteration_limit:
+                verdict = "gate_failed"
+                stop = {"exit_status": "checks_stopped", "reason": "Builder inspection incomplete at attempt limit"}
+                acct.checkpoint(station_id)
+                break
+            inspection_base = builder_snapshot_before
+            pos = idx
+            acct.checkpoint(station_id)
+            continue
+        if execute_mode and station_id == "builder":
+            if policy:
+                if policy.release:
+                    from .operations import artifact
+                    policy.graded_tree = artifact(project)
+                policy.boundary.unlink(missing_ok=True)
             inspection_base = None
         # Stop futile loops (stop-futile-loops R2 to R4): deterministic reads
         # of signals already on the record, checked before any loopback.
@@ -3657,6 +3730,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         report_lines.append(f"Reviews completed {stats['completed']}/{stats['required']}. "
                             f"Corrections {stats['corrections']}/{stats['dispatches']} dispatches. "
                             f"Recovered {stats['recovered']}/{stats['corrections']}.")
+    cycles = [s["builder_iteration"] for s in steps if "builder_iteration" in s]
+    if cycles:
+        report_lines.append(f"Builder attempts used {len(cycles)}/{cycles[-1]['limit']}.")
+        for cycle in cycles:
+            check = cycle.get("inspection", {})
+            report_lines.append(f"- Attempt {cycle['attempt']} · " +
+                                json.dumps({"inspection": check, "comparisons": cycle.get("comparisons", [])}))
     # Include intake outcome if present
     if work_order.intake_outcome:
         outcome = work_order.intake_outcome.get("outcome", "unknown")

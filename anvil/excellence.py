@@ -138,7 +138,11 @@ def visual_review(root, config, captures, project, attempt, review=True):
     evidence = images[0].with_name(f"attempt-{attempt}-{images[0].name}")
     if evidence.is_symlink():
         raise ValueError("Invalid evidence path")
-    evidence.write_bytes(raw)
+    # Journey frames already have a unique attempt directory sealed by the runner.
+    if images[0].parent.name.startswith("journey-"):
+        evidence = images[0]
+    else:
+        evidence.write_bytes(raw)
     difference = ImageChops.difference(*frames)
     result = {"frame": str(evidence.relative_to(project)),
               "mean_channel_error": [round(x, 2) for x in ImageStat.Stat(difference).mean]}
