@@ -8,6 +8,7 @@ import subprocess
 
 
 from .excellence import visual_review
+from .controls import policy_digest
 
 
 class OutcomePolicy:
@@ -33,6 +34,10 @@ class OutcomePolicy:
         self.probe = (root / cfg["probe"]).resolve(strict=True)
         if not self.probe.is_relative_to(root) or self.probe.is_relative_to(project):
             raise ValueError("Probe must be in the operator directory outside the project")
+        self.boundary = root / (order + ".checkpoint")
+        self.digest = policy_digest(path)
+        self.isolated = cfg.get("isolated_runtime")
+        self.metered = cfg.get("metered_gateway")
         self.root = root
         self.visual = cfg.get("visual")
         self.domain = cfg.get("domain", "general")
@@ -49,7 +54,7 @@ class OutcomePolicy:
                     raise ValueError("Expected text inputs and outputs")
         self.limit = cfg["builder_attempts"]
         self.cap = cfg["cap_cents"]
-        self.fees = cfg["fixed_fee_cents"]
+        self.fees = cfg["max_call_cents"] if self.metered else cfg["fixed_fee_cents"]
         self.partitions = cfg["station_cents"]
         values = [self.limit, self.cap, *self.fees.values(), *self.partitions.values()]
         if any(type(n) is not int or n <= 0 for n in values) or self.limit < 2:
@@ -84,6 +89,15 @@ class OutcomePolicy:
             db.execute("INSERT INTO charges VALUES (?,?,?)", (self.order, station, fee))
         self.order_spent[station] = spent + fee
         return fee
+
+    def settle(self, station, reserved, actual):
+        if type(actual) is not int or not 0 <= actual <= reserved:
+            raise ValueError("Invalid gateway charge. Retaining full reservation")
+        if actual < reserved:
+            with closing(sqlite3.connect(self.ledger)) as db, db:
+                db.execute("INSERT INTO charges VALUES (?,?,?)", (self.order, station, actual - reserved))
+                self.order_spent = self._spent(db)
+        return actual
 
     def prompt(self, station):
         if station not in ("intake", "spec-writer", "builder") and not station.startswith("reviewer"):
@@ -139,7 +153,7 @@ class OutcomePolicy:
         return all(self.observe(case)[0] for case in self.public + self.private)
 
     def summary(self):
-        return {"domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
+        return {"policy_digest": self.digest, "metered": bool(self.metered), "domain": self.domain, "anchor": self.anchor, "examples": self.public, "attempts": self.history,
                 "order_spent_cents": dict(self.order_spent), "station_cents": self.partitions,
                 "attempt_limit": self.limit, "cap_cents": self.cap, "passed": self.passed}
 

@@ -49,6 +49,7 @@ def main(argv=None):
     p = sub.add_parser("check"); p.add_argument("project"); p.add_argument("--slug", required=True)
     p = sub.add_parser("check-content"); p.add_argument("project"); p.add_argument("--slug", required=True)
     p = sub.add_parser("run"); p.add_argument("project"); p.add_argument("--pipeline", required=True); p.add_argument("--work-order", required=True); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None, help="Base ref for checks gate (overrides automatic derivation)"); p.add_argument("--isolate", action="store_true", help="Run on branch anvil/<work-order-id> in its own git worktree and commit the result there")
+    p.add_argument("--recover-builder", action="store_true", help="Resume an interrupted builder from an external checkpoint")
     p = sub.add_parser("resume"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--pipeline", default=None); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("approve"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--by", required=True); p.add_argument("--note", default=""); p.add_argument("--override", action="store_true", help="Approve a run the line did not approve; recorded as an override"); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("runs"); p.add_argument("project"); p.add_argument("--json", action="store_true")
@@ -204,6 +205,8 @@ def main(argv=None):
         resume_state = None
         try:
             if args.cmd == "run":
+                if args.recover_builder:
+                    resume_state = {"recover": True}
                 data = json.loads(Path(args.work_order).read_text(encoding="utf-8"))
                 wo = WorkOrder.from_dict(data)
                 pipeline_path = args.pipeline

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from .controls import bind_runtime, recover, store_boundary
 from .outcomes import OutcomePolicy, delivery_state
 from .model import WorkOrder, Review
 from .config import (default_model, resolve_model, load_anvil_config, health_config, CHARS_PER_TOKEN,
@@ -1717,13 +1718,22 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     inspection_base = None
     snapshot_files = _tree_fingerprint if policy else _snapshot_working_tree
     built_at = (resume.get("report") or {}).get("built_at") if resume else None
+    recovering = bool(resume and resume.get("recover"))
+    if recovering and not policy:
+        raise ValueError("Checkpoint recovery requires an active operator policy")
+    original_order = work_order.to_dict()
     if policy:
+        bind_runtime(policy, executor)
         stages = pipeline.topological_order()
         if "builder" not in stages or any(s.startswith("reviewer") or s in ("approver", "deployer")
                                           for s in stages[:stages.index("builder")]):
             raise ValueError("Outcome policy requires builder before review and deployment")
-        if resume:
+        if recovering:
+            saved = recover(policy, original_order, stages, _tree_fingerprint(project))
+        elif resume:
             prior = resume["report"].get("outcome", {})
+            if prior.get("policy_digest", policy.digest) != policy.digest:
+                raise ValueError("Cannot resume after policy changes")
             if not prior.get("passed") or prior.get("anchor") != policy.anchor or prior.get("examples") != policy.public:
                 raise ValueError("Cannot resume without a matching passed outcome")
             policy.history = list(prior["attempts"])
@@ -1818,9 +1828,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             entry = {"partition": partition, "consumed": found["consumed"],
                      "amount": None, "priced": priced, "source": None}
             if policy and sid in policy.fees:
-                cents = sum(st.get("fixed_fee_cents", 0) for st in steps_now if st.get("station") == sid)
+                cents = sum(st.get("fixed_fee_cents", st.get("gateway_cents", 0)) for st in steps_now if st.get("station") == sid)
                 entry.update(amount=cents / 100, priced=True, source="operator fee schedule",
-                             label="fixed USD dispatch fees")
+                             label="gateway charges or reservations" if policy.metered else "fixed USD dispatch fees")
             elif priced:
                 models = sorted({st.get("executed_model") or st.get("configured_model") for st in measured})
                 entry["amount"] = sum(st["cost"] for st in measured)
@@ -2033,7 +2043,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     loopback_note = None   # feedback handed to the stations of the next attempt
     approval = None        # human approval applied to this (resumed) run
     approval_original_verdict = None
-    if resume:
+    if recovering:
+        pos, run_id, steps = saved["pos"], saved["run_id"], saved["steps"]
+        test_writer_delta = set(saved["test_files"])
+        initial_files = set(saved["initial_files"])
+        work_order.intake_outcome = saved["intake"]
+        inspection_base = saved["inspection_base"]
+        policy.history = saved["attempts"]
+        builder_attempt = len(policy.history)
+        built_at = saved["built_at"]
+    elif resume:
         prev = resume.get("report") or {}
         gate_station = next((s for s in ("triage-human", "approver") if s in order), None)
         prev_steps = list(prev.get("steps") or [])
@@ -2149,6 +2168,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         idx = pos
         station_id = order[idx]
         pos += 1
+        if policy and station_id == "builder" and not loopbacks:
+            store_boundary(policy, dict(order=original_order, stages=list(order), pos=idx, run_id=run_id,
+                                        steps=steps, tree=_tree_fingerprint(project), test_files=sorted(test_writer_delta),
+                                        initial_files=sorted(initial_files), intake=work_order.intake_outcome,
+                                        inspection_base=inspection_base, attempts=policy.history, built_at=built_at))
         if policy and station_id in ("deployer", "publisher"):
             if not approval:
                 break
@@ -2392,11 +2416,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         stop = {"exit_status": verdict, "reason": f"No funded USD dispatch for {station_id}"}
                         acct.checkpoint(station_id)
                         break
+                if policy and policy.metered:
+                    executor.call_limit = fee
+                    executor.request_id = uuid.uuid4().hex
                 acct.in_flight["calling"] = True
                 try:
                     result = _call_executor(executor, packet_text, station_id, packet_path=packet,
                                               output_path=output_file, cwd=project,
                                               configured_model=handoff_model)
+                    if policy and policy.metered:
+                        fee = policy.settle(station_id, fee, result.get("cost_cents"))
                     output_text = result.get("output", "") if isinstance(result, dict) else str(result)
                     usage = result.get("usage") if isinstance(result, dict) else None
                     step_telemetry = result.get("telemetry") or {} if isinstance(result, dict) else {}
@@ -2889,11 +2918,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         stop = {"exit_status": verdict, "reason": f"No funded USD dispatch for {station_id}"}
                         acct.checkpoint(station_id)
                         break
+                if policy and policy.metered:
+                    executor.call_limit = fee
+                    executor.request_id = uuid.uuid4().hex
                 acct.in_flight["calling"] = True
                 try:
                     result = _call_executor(executor, packet_text, station_id, packet_path=packet,
                                               output_path=output_file, cwd=project,
                                               configured_model=handoff_model)
+                    if policy and policy.metered:
+                        fee = policy.settle(station_id, fee, result.get("cost_cents"))
                     output_text = result.get("output", "") if isinstance(result, dict) else str(result)
                     usage = result.get("usage") if isinstance(result, dict) else None
                     step_telemetry = result.get("telemetry") or {} if isinstance(result, dict) else {}
@@ -3075,7 +3109,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 }
         if fee is not None:
             step.pop("cost_record", None)
-            step.update(cost=fee / 100, fixed_fee_cents=fee)
+            step["cost"] = fee / 100
+            step["gateway_cents" if policy.metered else "fixed_fee_cents"] = fee
         if step_telemetry:
             step["attempts"] = step_telemetry.get("attempts") or []
             step["usage_complete"] = bool(step_telemetry.get("complete"))
@@ -3226,6 +3261,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 pos = idx
                 acct.checkpoint(station_id)
                 continue
+            policy.boundary.unlink(missing_ok=True)
             inspection_base = None
         # Stop futile loops (stop-futile-loops R2 to R4): deterministic reads
         # of signals already on the record, checked before any loopback.
@@ -3465,7 +3501,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if approval_record["override"] and verdict == "approved":
             # The human opened the gate; the line's own verdict stays on record.
             verdict = approval_original_verdict
-    if resume:
+    if recovering:
+        decision["recovered_at"] = "builder"
+    elif resume:
         decision["resumed"] = {"from_station": order[order.index(gate_station) + 1] if order.index(gate_station) + 1 < len(order) else None,
                                "at": datetime.now(timezone.utc).isoformat()}
     report = RunReport(work_order_id=work_order.id, pipeline=pipeline.name, steps=steps, verdict=verdict,
@@ -3500,7 +3538,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     report_lines.insert(2, f"Delivery evidence: {delivery_state(report.to_dict())}")
     if policy:
-        report_lines.insert(2, f"USD dispatch charges this run: ${sum(s.get('fixed_fee_cents', 0) for s in steps)/100:.2f}")
+        report_lines.insert(2, f"USD dispatch charges this run: ${sum(s.get('fixed_fee_cents', s.get('gateway_cents', 0)) for s in steps)/100:.2f}")
         report_lines.insert(2, f"Independent outcome checks: {'passed' if policy.passed else 'not passed'} "
                             f"({len(policy.history)}/{policy.limit} builder attempts)")
     # Include intake outcome if present

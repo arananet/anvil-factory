@@ -151,3 +151,38 @@ class OutcomeTests(unittest.TestCase):
         code, _, err = line.cli("resume", line.proj, WO, "--pipeline", line.pipeline, "--execute")
         self.assertEqual(code, 0, err)
         self.assertEqual(line.report(WO)["delivery_state"], "verified_deployment")
+
+    def test_recover_before_builder_does_not_pay_for_intake_again(self):
+        from tests.test_continuous_run_accounting import registry, sdlc_pipeline, injected_error
+        from anvil.runner import run_pipeline
+        from anvil.model import WorkOrder
+        self.cfg.update(cap_cents=30)
+        self.cfg["station_cents"]["builder"] = 15
+        self.save()
+        run(self.project, Scripted(script={"builder": injected_error}))
+        reg = registry()
+        runtime = Scripted()
+        result = run_pipeline(self.project, sdlc_pipeline(reg), WorkOrder(id=WO, kind="feature", title="Accounting"),
+                              registry=reg, executor=runtime, resume={"recover": True})
+        self.assertEqual(runtime.calls, ["builder", "builder"])
+        self.assertEqual(result.outcome["order_spent_cents"]["intake"], 5)
+
+    def test_reserve_and_reconcile(self):
+        self.cfg["metered_gateway"] = {"endpoint": "https://gateway.invalid"}
+        self.cfg["max_call_cents"] = self.cfg.pop("fixed_fee_cents")
+        self.save()
+        policy = OutcomePolicy.load(self.project, WO)
+        fee = policy.charge("intake")
+        with self.assertRaises(ValueError):
+            policy.settle("intake", fee, 6)
+        self.assertEqual(policy.settle("intake", fee, 2), 2)
+        self.assertEqual(OutcomePolicy.load(self.project, WO).order_spent["intake"], 2)
+
+    def test_strict_mounts(self):
+        from anvil.executor import sandbox_command, ExecutorError
+        cfg = dict(kind="docker", image="pinned", strict=True, network="none")
+        with self.assertRaises(ExecutorError):
+            sandbox_command("test", cfg, self.project, {}, ["/extra:/extra"])
+        cmd, env = sandbox_command("test", cfg, self.project, {"ANVIL_POLICY_DIR": str(self.root)})
+        self.assertNotIn("ANVIL_POLICY_DIR", env)
+        self.assertIn("none", cmd)
