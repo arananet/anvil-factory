@@ -17,6 +17,7 @@ A skill is a short craft guide for one domain. The runner puts the skills that m
 | image-to-code | design | builder, reviewer-design | visual product types, ui surface, when the order supplies reference images |
 | web-engineering | web | builder | product type interface, ui surface |
 | web-design-guidelines | web | reviewer-design, reviewer-ux | interface product types, ui surface |
+| interaction-continuity | design | spec-writer, test-writer, builder, reviewer-design, reviewer-ux, reviewer-tests | game or interface |
 | game-design-feel | gaming | spec-writer, builder | product type game |
 | game-engineering | gaming | builder, test-writer | product type game |
 | content-briefing | content | brief-writer | always |
@@ -64,3 +65,7 @@ When the upstream body exceeds the 6000 character cap, its frontmatter is not fl
 ## Authority
 
 Skills are the lowest authority in a packet: the work order and its spec, the project design system and decisions, and promoted practices all win over a skill.
+
+## Evaluating interaction continuity
+
+For the next ten reviewed changes to interactive journeys, compare owner rejections for confusing controls, broken transitions or inconsistent visuals with the preceding ten comparable changes. Record review cost and owner minutes alongside the counts. Check the cited evidence for regressions caught before owner review. Treat missing data as unknown. Revise or remove the skill if it adds cost without catching defects or reducing owner rework.
