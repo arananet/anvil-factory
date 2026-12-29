@@ -1900,6 +1900,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # Freeze the serving command and any prefiled plan before producers run.
         settings = resolve_base_ref_config(project, base_ref, "anvil.yaml") or {}
         serving = settings.get("servable")
+        progress_contract = settings.get("journey_progress", {}).get(work_order.id)
         plans = settings.get("journeys")
         if isinstance(plans, dict):
             journey_plan = plans.get(work_order.id)
@@ -1991,8 +1992,14 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             prompt += review_contract.instruction(required_artifacts)
         if interactive and station_id == "test-writer" and journey_plan is None:
             prompt += journey.instructions(work_order.id)
+            if progress_contract is not None:
+                prompt += ("\nRequired HUD with visible current / total throughout play, failure, "
+                           "recovery and completion. Earn progress by recovery. Exercise sustained "
+                           "movement and jump together using hold. Contract: " + json.dumps(progress_contract))
         if interactive and station_id == "builder":
             prompt += iteration.prompt(prior_render, iteration_limit, work_order.id)
+            if progress_contract is not None:
+                prompt += "\nKeep a visible current / total HUD in every post-entry state: " + json.dumps(progress_contract)
             if replay_failure:
                 prompt += "\nCorrect the previous failed replay: " + json.dumps(replay_failure) + "\n"
             prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
@@ -2197,6 +2204,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if journey_file not in test_writer_delta or not path.resolve().is_relative_to(project.resolve()):
                         raise ValueError(f"missing fresh test-writer scenario {journey_file}")
                     journey_plan = json.loads(path.read_text(encoding="utf-8"))
+                if progress_contract is not None and isinstance(journey_plan, dict):
+                    journey_plan["progress"] = progress_contract
                 journey.validate(journey_plan)
                 if policy:
                     policy.check_assessment_budget()

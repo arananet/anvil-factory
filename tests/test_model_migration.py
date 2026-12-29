@@ -222,7 +222,7 @@ class TestEffectiveModelReachesRuntime(unittest.TestCase):
             cfg["servable"] = {"static_root": "missing-site"}
             cfg["journeys"] = {"wo-model-003": {
                 "entry": "#home", **{
-                    phase: {"actions": [{"click": "#next"}], "visible": "#" + phase}
+                    phase: {"actions": [{"click": "#next"}], "visible": "#" + phase, "text": phase}
                     for phase in ("changed", "failure", "recovery", "complete")
                 }
             }}

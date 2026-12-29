@@ -1,6 +1,7 @@
 """Runner-owned browser replay for interactive submissions."""
 from io import BytesIO
 import json
+import re
 from urllib.parse import urlsplit
 
 PHASES = ("entry", "changed", "failure", "recovery", "complete")
@@ -14,11 +15,15 @@ def instructions(order_id):
 Write tests/{order_id}.journey.json before implementation, alongside the tests.
 Use the filed spec and normal entry point. Use this shape, replacing each
 example with an observable state and the corresponding user actions:
-{{"entry":"#home","changed":{{"actions":[{{"click":"#start"}}],"visible":"#playing"}},
- "failure":{{"actions":[{{"press":"ArrowLeft"}}],"visible":"#lost"}},
- "recovery":{{"actions":[{{"click":"#retry"}}],"visible":"#playing"}},
- "complete":{{"actions":[{{"click":"#finish"}}],"visible":"#won"}}}}
-Each phase accepts 1–12 click, tap, press or wait_ms steps including a real input.
+{{"entry":"#home","changed":{{"actions":[{{"click":"#start"}}],"visible":"#playing","text":"Playing"}},
+ "failure":{{"actions":[{{"press":"ArrowLeft"}}],"visible":"#lost","text":"Missed the landing"}},
+ "recovery":{{"actions":[{{"click":"#retry"}}],"visible":"#playing","text":"Playing"}},
+ "complete":{{"actions":[{{"click":"#finish"}}],"visible":"#won","text":"All moons collected"}}}}
+Use dedicated status labels with exact visible text derived from the objective.
+Failure and completion each require unique labels and targets. Never substitute
+pause or navigation. For simultaneous movement and jump use
+{{"hold":{{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}}}}.
+Each phase accepts 1–12 click, tap, press, hold or wait_ms steps including a real input.
 Use CSS selectors for visible UI. Every target must be hidden or absent before
 its phase. Exercise a genuine mistake and recovery, then finish. Use wait_ms
 (1–10000) to outlast temporary hints. For canvas games use visible status UI.
@@ -27,13 +32,18 @@ Click uses touch on narrow screens. No scripts, internal state or direct scene j
 
 
 def validate(plan):
-    if not isinstance(plan, dict) or set(plan) != set(PHASES):
+    if not isinstance(plan, dict) or set(plan) - {"progress"} != set(PHASES):
         raise ValueError("expected entry, changed, failure, recovery and complete")
+    if "progress" in plan:
+        cfg = plan["progress"]
+        if (not isinstance(cfg, dict) or set(cfg) != {"visible", "source", "current", "total"}
+                or not all(_text(v) for v in cfg.values())):
+            raise ValueError("Invalid progress contract")
     for phase in PHASES:
         state = plan[phase]
         if phase != "entry":
-            if not isinstance(state, dict) or set(state) != {"actions", "visible"}:
-                raise ValueError(f"{phase} needs actions and visible")
+            if not isinstance(state, dict) or set(state) != {"actions", "visible", "text"} or not _text(state["text"]):
+                raise ValueError(f"{phase} needs actions, visible and exact outcome text")
             actions = state["actions"]
             if not isinstance(actions, list) or not 1 <= len(actions) <= 12:
                 raise ValueError(f"{phase} needs 1–12 actions")
@@ -44,6 +54,10 @@ def validate(plan):
                 op, arg = next(iter(action.items()))
                 if op == "wait_ms" and type(arg) is int and 1 <= arg <= 10000:
                     continue
+                if op == "hold":
+                    validate_hold(arg)
+                    inputs += 1
+                    continue
                 if op not in ("click", "tap", "press") or not _text(arg):
                     raise ValueError(f"invalid input in {phase}")
                 inputs += 1
@@ -53,12 +67,108 @@ def validate(plan):
         if not _text(state):
             raise ValueError(f"{phase} requires a visible selector")
 
+    labels = {key: normalized(plan[key]["text"]) for key in PHASES[1:]}
+    for key in ("failure", "complete"):
+        if list(labels.values()).count(labels[key]) != 1:
+            raise ValueError(f"{key} needs a distinct outcome")
+        if any(plan[key]["visible"] == plan[k]["visible"] for k in PHASES[1:] if k != key):
+            raise ValueError(f"{key} needs a distinct target")
+    if any(re.search(r"\b(pause[sd]?|resume|paused|pausa|pausado|reanudar)\b", labels[k])
+           for k in ("failure", "complete")):
+        raise ValueError("Pause is neither failure nor completion")
+
 
 def _text(value):
     return isinstance(value, str) and bool(value.strip()) and len(value) <= 300
 
 
+def normalized(text):
+    return " ".join(text.split()).casefold()
+
+
+def validate_hold(arg):
+    if not isinstance(arg, dict) or set(arg) != {"keys", "touch", "ms"}:
+        raise ValueError("hold needs keys, touch and ms")
+    if type(arg["ms"]) is not int or not 50 <= arg["ms"] <= 5000:
+        raise ValueError("hold must last 50–5000 ms")
+    for name in ("keys", "touch"):
+        values = arg[name]
+        if (not isinstance(values, list) or not 1 <= len(values) <= 3
+                or not all(_text(v) for v in values) or len(set(values)) != len(values)):
+            raise ValueError("Expected 1–3 distinct controls")
+    if len(arg["keys"]) != len(arg["touch"]):
+        raise ValueError("Provide a touch equivalent for each held key")
+
+
+def hold(page, width, arg):
+    validate_hold(arg)
+    if width > 600:
+        down = []
+        try:
+            for key in arg["keys"]:
+                page.keyboard.down(key)
+                down.append(key)
+            page.wait_for_timeout(arg["ms"])
+        finally:
+            for key in reversed(down):
+                page.keyboard.up(key)
+        return
+    points = []
+    for i, selector in enumerate(arg["touch"]):
+        target = page.locator("css=" + selector)
+        target.wait_for(state="visible")
+        box = target.bounding_box()
+        points.append(dict(id=i, x=box["x"] + box["width"]/2, y=box["y"] + box["height"]/2))
+    touch_hold(page, points, arg["ms"])
+
+
+def touch_hold(page, points, duration):
+    session = page.context.new_cdp_session(page)
+    try:
+        session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=points))
+        page.wait_for_timeout(duration)
+    finally:
+        session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
+        session.detach()
+
+
+def observe(page, plan, phase, history):
+    """Read the rendered outcome independently of the input and the builder report."""
+    state = plan[phase]
+    target = page.locator("css=" + state["visible"])
+    text = target.inner_text(timeout=1000)
+    if not target.is_visible() or normalized(text) != normalized(state["text"]):
+        raise ValueError(f"{phase} visible outcome differs from filed text")
+    observed = dict(text=text)
+    if "progress" in plan:
+        cfg = plan["progress"]
+        hud = page.locator("css=" + cfg["visible"])
+        value = hud.inner_text(timeout=1000)
+        match = re.fullmatch(r"\s*([0-9]+)\s*/\s*([0-9]+)\s*", value)
+        if not hud.is_visible() or not match:
+            raise ValueError("Expected a visible current / total counter")
+        count, total = map(int, match.groups())
+        actual = page.evaluate("""([source, current, total]) => {
+            const data = window[source];
+            return [data?.[current], data?.[total]];
+        }""", [cfg["source"], cfg["current"], cfg["total"]])
+        if (any(type(n) is not int for n in actual) or actual != [count, total]
+                or total <= 0 or count > total or (count == total) != (phase == "complete")):
+            raise ValueError(f"{phase} counter mismatch or premature completion")
+        if history:
+            last = history[-1]
+            if total != last["total"] or count < last["current"]:
+                raise ValueError("Goal changed or checkpoint progress lost")
+        if phase == "changed" and count != 0:
+            raise ValueError("Start from zero progress")
+        if phase == "recovery" and total > 1 and count == 0:
+            raise ValueError("Demonstrate progress before completion")
+        observed.update(current=count, total=total)
+    return observed
+
+
 def replay(url, width, height, directory, plan, explorer=None):
+    validate(plan)
     from playwright.sync_api import sync_playwright
     from PIL import Image, ImageChops
 
@@ -80,6 +190,7 @@ def replay(url, width, height, directory, plan, explorer=None):
             raise ValueError("entry page unavailable")
         previous = None
         records = []
+        observations = []
         for phase in PHASES:
             state = plan[phase]
             selector = state if phase == "entry" else state["visible"]
@@ -94,7 +205,9 @@ def replay(url, width, height, directory, plan, explorer=None):
                 if not input_started and target.is_visible():
                     raise ValueError(f"{phase} target already visible before input")
                 input_started = True
-                if op == "press":
+                if op == "hold":
+                    hold(page, width, arg)
+                elif op == "press":
                     page.keyboard.press(arg)
                 elif op == "tap" or width <= 600:
                     page.locator("css=" + arg).tap()
@@ -120,6 +233,10 @@ def replay(url, width, height, directory, plan, explorer=None):
                 record["comparison"] = name.replace(".png", "-pair.png")
                 record["changed_bounds"] = diff
                 pair.save(directory / record["comparison"])
+            if phase != "entry":
+                outcome = observe(page, plan, phase, observations)
+                observations.append(outcome)
+                record["outcome"] = outcome
             records.append(record)
             previous = frame
         if explorer:
@@ -211,7 +328,6 @@ def verify_evidence(run_dir, gate):
 def explore(browser, url, width, height, directory, plan, policy):
     """The explorer sees pixels and its own actions. Only the harness sees the journey."""
     import base64
-    import re
     import subprocess
     from .excellence import adapter
 
@@ -226,7 +342,8 @@ def explore(browser, url, width, height, directory, plan, policy):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(url, wait_until="domcontentloaded", timeout=15000)
     actions, reached, frames = [], [], []
-    result = dict(actions=actions, reached=reached, frames=frames, passed=False)
+    observations = []
+    result = dict(actions=actions, reached=reached, frames=frames, passed=False, outcomes=observations)
     for i in range(cfg["steps"] + 1):
         raw = page.screenshot(animations="disabled")
         name = f"{width}x{height}-explore-{i}.png"
@@ -260,7 +377,27 @@ def explore(browser, url, width, height, directory, plan, policy):
         target = page.locator("css=" + plan[phase]["visible"])
         hidden = not target.is_visible()
         point, key = answer.get("point"), answer.get("key")
-        if (isinstance(point, list) and len(point) == 2 and
+        if "hold" in answer:
+            command = answer["hold"]
+            if not isinstance(command, dict) or type(command.get("ms")) is not int or not 50 <= command["ms"] <= 5000:
+                raise ValueError("Invalid explorer hold")
+            if width <= 600:
+                points = command.get("points")
+                if (not isinstance(points, list) or not 1 <= len(points) <= 3 or
+                        not all(isinstance(p, list) and len(p) == 2 and all(
+                            type(n) is int and 0 <= n < limit for n, limit in zip(p, (width, height)))
+                            for p in points)):
+                    raise ValueError("Invalid explorer touch points")
+                touch_hold(page, [dict(id=i, x=p[0], y=p[1]) for i, p in enumerate(points)], command["ms"])
+            else:
+                keys = command.get("keys")
+                if (not isinstance(keys, list) or not 1 <= len(keys) <= 3 or not all(
+                        isinstance(k, str) and re.fullmatch(r"Arrow(Up|Down|Left|Right)|Space|Enter|[a-z0-9]", k)
+                        for k in keys)):
+                    raise ValueError("Invalid explorer keys")
+                hold(page, width, dict(keys=keys, touch=keys, ms=command["ms"]))
+            actions.append(dict(hold=command))
+        elif (isinstance(point, list) and len(point) == 2 and
                 all(type(x) is int and 0 <= x < limit for x, limit in zip(point, (width, height)))):
             (page.touchscreen.tap if width <= 600 else page.mouse.click)(*point)
             actions.append(dict(point=point))
@@ -271,6 +408,7 @@ def explore(browser, url, width, height, directory, plan, policy):
             raise ValueError("Invalid explorer input")
         page.wait_for_timeout(250)
         if hidden and target.is_visible():
+            observations.append(observe(page, plan, phase, observations))
             reached.append(phase)
     context.close()
     return result

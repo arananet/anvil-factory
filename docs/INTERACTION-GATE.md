@@ -45,12 +45,35 @@ pipelines without a test-writer. The value of each plan has this shape.
 ```json
 {
   "entry": "#home",
-  "changed": {"actions": [{"click": "#play"}], "visible": "#trail"},
-  "failure": {"actions": [{"wait_ms": 6000}, {"click": "#wrong-turn"}], "visible": "#lost"},
-  "recovery": {"actions": [{"click": "#retry"}], "visible": "#trail"},
-  "complete": {"actions": [{"click": "#cross"}], "visible": "#homecoming"}
+  "changed": {"actions": [{"click": "#play"}], "visible": "#trail", "text": "On the trail"},
+  "failure": {"actions": [{"wait_ms": 6000}, {"click": "#wrong-turn"}], "visible": "#lost", "text": "Missed the crossing"},
+  "recovery": {"actions": [{"click": "#retry"}], "visible": "#trail", "text": "On the trail"},
+  "complete": {"actions": [{"click": "#cross"}], "visible": "#homecoming", "text": "All goals completed"}
 }
 ```
+
+Every post-entry target must have the filed visible text (case and whitespace
+are normalized). Use status labels separate from controls. Failure and
+completion need distinct selectors and outcomes. A paused menu cannot serve
+as either. Migrate existing plans before running them.
+
+For counted objectives, pin this additional configuration in the starting
+anvil.yaml. The runner applies it to both scripted replay and exploration.
+
+```json
+{"journey_progress":{"wo-gh-1":{"visible":"#objective-count","source":"__umbral","current":"goalCollected","total":"goalTotal"}}}
+```
+
+Keep a visible numeric counter such as `1 / 5` throughout the four post-entry
+states. It must match the two numeric fields on the named window object,
+start at zero, retain progress through failure and recovery, and reach the
+unchanged total only at completion. Multi-item routes must earn at least one
+item by recovery. Both surfaces come from the product. Reviewers still need
+to verify the meaning of the goal against the spec and captured frames.
+
+Use `{"hold":{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}}`
+to hold up to three controls simultaneously for 50–5000 ms. Narrow screens
+use simultaneous touches at control centers. Wider screens use key down/up.
 
 Choose selectors that identify meaningful visible states. Canvas projects
 can expose visible HUD controls or status text. Each phase after entry takes

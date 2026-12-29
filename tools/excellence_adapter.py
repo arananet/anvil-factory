@@ -29,7 +29,9 @@ def evaluate(data):
                      "controls, pacing and usability to integer ratings from 0 to 10.")
         else:
             task += (' Return one JSON action {"point":[x,y]} in image pixels or {"key":"Enter"} '
-                     'using an arrow key, Enter, Space, Escape, Tab or lowercase letter.')
+                     'using an arrow key, Enter, Space, Escape, Tab or lowercase letter. '
+                     'For sustained input use {"hold":{"keys":["ArrowRight","Space"],"ms":400}} '
+                     'or on viewports <=600px use {"hold":{"points":[[50,300],[250,300]],"ms":400}}.')
         content = [{"type": "text", "text": task}]
         for frame in [*data["timeline"], data["screenshot"]]:
             content.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + frame}})

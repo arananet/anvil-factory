@@ -12,7 +12,8 @@ from test_station_artifact_contract import Harness, healthy_plan, reviewers_run,
 
 def scenario():
     return {"entry": "#home", **{
-        phase: {"actions": [{"click": action}], "visible": target}
+        phase: {"actions": [{"click": action}], "visible": target,
+                "text": {"#playing": "MissFinish", "#lost": "Retry", "#won": "Won"}[target]}
         for phase, action, target in [
             ("changed", "#start", "#playing"), ("failure", "#miss", "#lost"),
             ("recovery", "#retry", "#playing"), ("complete", "#finish", "#won")]}}
@@ -261,3 +262,66 @@ class ExperienceTests(unittest.TestCase):
         review = dict(station="reviewer-ux", verdict="pass", quality=section, compliance=section, evidence=[item])
         with self.assertRaisesRegex(ValueError, "below 8"):
             validate(json.dumps(review), "reviewer-ux", [path])
+
+
+class JourneyObjectives(unittest.TestCase):
+    def test_menu_loop_rejected_before_dispatch(self):
+        for target, text in [("#lost", "Won"), ("#won", "Retry"), ("#won", "Journey paused")]:
+            plan = scenario()
+            plan["complete"].update(visible=target, text=text)
+            with self.assertRaises(ValueError):
+                journey.validate(plan)
+
+    def test_counter_is_checked_against_telemetry_and_previous_state(self):
+        from unittest.mock import MagicMock
+        page = MagicMock()
+        plan = scenario()
+        plan["progress"] = dict(visible="#counter", source="game", current="n", total="goal")
+        for phase, counter, reported in [
+                ("recovery", "0/3", [0, 3]), ("complete", "2/3", [2, 3]),
+                ("complete", "3/3", [2, 3]), ("complete", "2/2", [2, 2])]:
+            page.locator.return_value.inner_text.side_effect = [plan[phase]["text"], counter]
+            page.evaluate.return_value = reported
+            with self.assertRaises(ValueError):
+                journey.observe(page, plan, phase, [dict(current=1, total=3)])
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_hold_recover_finish_and_false_win(self):
+        plan = scenario()
+        plan["progress"] = dict(visible="#counter", source="game", current="n", total="goal")
+        plan["complete"]["actions"] = [dict(hold=dict(keys=["ArrowRight", "Space"],
+                                                       touch=["#right", "#jump"], ms=400))]
+        html = HTML + """
+        <output id="counter">0 / 2</output>
+        <button id="right">Right</button><button id="jump">Jump</button>
+        <style>button{touch-action:none}</style>
+        <script>
+        window.game={n:0,goal:2}
+        const count=n=>{game.n=n;document.querySelector('#counter').innerText=n+' / 2'}
+        document.querySelector('#miss').onclick=()=>count(1)
+        const held=new Set()
+        function down(key){
+          held.add(key)
+          if(held.has('right')&&held.has('jump'))setTimeout(()=>{
+            if(held.size!==2)return
+            count(2)
+            document.querySelector('#playing').hidden=true
+            document.querySelector('#won').hidden=false
+          },150)
+        }
+        const key=e=>e.code==='Space'?'jump':'right'
+        onkeydown=e=>{e.preventDefault();down(key(e))}
+        onkeyup=e=>held.delete(key(e))
+        onpointerdown=e=>down(e.target.id)
+        onpointerup=e=>held.delete(e.target.id)
+        </script>"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "index.html").write_text(html)
+            cfg = dict(static_root=".", breakpoints=[dict(width=w, height=660) for w in (390, 900)])
+            _, traces = journey.capture(root, root / "pass", cfg, plan)
+            for trace in traces:
+                self.assertEqual([s["outcome"]["current"] for s in trace["states"][1:]], [0, 1, 1, 2])
+            (root / "index.html").write_text(html.replace("count(2)", "count(1)"))
+            with self.assertRaisesRegex(ValueError, "premature completion"):
+                journey.capture(root, root / "fail", cfg, plan)
