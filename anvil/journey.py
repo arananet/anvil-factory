@@ -58,7 +58,7 @@ def _text(value):
     return isinstance(value, str) and bool(value.strip()) and len(value) <= 300
 
 
-def replay(url, width, height, directory, plan):
+def replay(url, width, height, directory, plan, explorer=None):
     from playwright.sync_api import sync_playwright
     from PIL import Image, ImageChops
 
@@ -122,11 +122,13 @@ def replay(url, width, height, directory, plan):
                 pair.save(directory / record["comparison"])
             records.append(record)
             previous = frame
+        if explorer:
+            records[-1]["exploration"] = explore(browser, url, width, height, directory, plan, explorer)
         browser.close()
         return records
 
 
-def capture(project, directory, config, plan):
+def capture(project, directory, config, plan, explorer=None):
     from .capture import capture_breakpoints, DEFAULT_BREAKPOINTS
 
     validate(plan)
@@ -147,7 +149,7 @@ def capture(project, directory, config, plan):
 
     def collect(url, width, height, output):
         try:
-            records = replay(url, width, height, directory, plan)
+            records = replay(url, width, height, directory, plan, explorer)
         except Exception as exc:
             raise ValueError(f"{width}x{height}: {exc}") from exc
         traces.append({"viewport": [width, height], "states": records})
@@ -204,3 +206,68 @@ def verify_evidence(run_dir, gate):
         return gate.get("digest") == evidence_digest(directory)
     except (OSError, ValueError):
         return False
+
+
+def explore(browser, url, width, height, directory, plan, policy):
+    """The explorer sees pixels and its own actions. Only the harness sees the journey."""
+    import base64
+    import re
+    import subprocess
+    from .excellence import adapter
+
+    cfg = policy.explorer
+    context = browser.new_context(viewport=dict(width=width, height=height),
+                                  has_touch=True, service_workers="block")
+    origin = urlsplit(url)[:2]
+    context.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url)[:2] == origin else r.abort())
+    page = context.new_page()
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(url, wait_until="domcontentloaded", timeout=15000)
+    actions, reached, frames = [], [], []
+    result = dict(actions=actions, reached=reached, frames=frames, passed=False)
+    for i in range(cfg["steps"] + 1):
+        raw = page.screenshot(animations="disabled")
+        name = f"{width}x{height}-explore-{i}.png"
+        (directory / name).write_bytes(raw)
+        frames.append(name)
+        if errors or urlsplit(page.url)[:2] != origin or len(context.pages) != 1:
+            result["error"] = "Unexpected navigation or page error"
+            break
+        done = len(reached) == 4
+        try:
+            answer = adapter(policy.root, cfg["adapter"], dict(goal=cfg["goal"], actions=actions,
+                             screenshot=base64.b64encode(raw).decode(), evaluate=done))
+        except subprocess.SubprocessError as exc:
+            raise ValueError("Explorer unavailable") from exc
+        if done:
+            scores = answer["scores"]
+            keys = ("controls", "pacing", "usability")
+            if (any(type(scores[k]) is not int or not 0 <= scores[k] <= 10 for k in keys)
+                    or not isinstance(answer["feedback"], str) or not answer["feedback"].strip()):
+                raise ValueError("Invalid experience verdict")
+            result.update(scores={k: scores[k] for k in keys}, feedback=answer["feedback"][:1000],
+                          passed=all(scores[k] >= cfg.get("minimum", 8) for k in keys))
+            break
+        if i == cfg["steps"]:
+            result["error"] = "Goal not reached within input budget"
+            break
+        phase = PHASES[1 + len(reached)]
+        target = page.locator("css=" + plan[phase]["visible"])
+        hidden = not target.is_visible()
+        point, key = answer.get("point"), answer.get("key")
+        if (isinstance(point, list) and len(point) == 2 and
+                all(type(x) is int and 0 <= x < limit for x, limit in zip(point, (width, height)))):
+            (page.touchscreen.tap if width <= 600 else page.mouse.click)(*point)
+            actions.append(dict(point=point))
+        elif isinstance(key, str) and re.fullmatch(r"Arrow(Up|Down|Left|Right)|Space|Enter|Tab|Escape|[a-z0-9]", key):
+            page.keyboard.press(key)
+            actions.append(dict(key=key))
+        else:
+            raise ValueError("Invalid explorer input")
+        page.wait_for_timeout(250)
+        if hidden and target.is_visible():
+            reached.append(phase)
+    context.close()
+    return result

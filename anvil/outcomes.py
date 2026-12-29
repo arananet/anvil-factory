@@ -51,6 +51,14 @@ class OutcomePolicy:
         self.replay = None
         self.rendered = None
         self.visual = cfg.get("visual")
+        self.explorer = cfg.get("explorer")
+        if "explorer" in cfg:
+            e = self.explorer
+            if (not self.visual or not isinstance(e, dict) or not e.get("adapter")
+                    or not isinstance(e.get("goal"), str) or not e["goal"].strip()
+                    or type(e.get("steps")) is not int or not 4 <= e["steps"] <= 30
+                    or type(e.get("minimum", 8)) is not int or not 1 <= e.get("minimum", 8) <= 10):
+                raise ValueError("Explorer needs visual policy, goal, adapter and 4–30 steps")
         self.domain = cfg.get("domain", "general")
         self.repeats = cfg.get("repeats", 1)
         self.threshold = cfg.get("satisfaction", 1)
@@ -155,6 +163,12 @@ class OutcomePolicy:
             for case in self.public:
                 ok, output = self.observe(case)
                 record["observations"].append({"actual": output, "match": ok})
+            if self.explorer:
+                if not self.rendered:
+                    raise ValueError("Missing exploration")
+                for trace in self.rendered[1]:
+                    result = trace["states"][-1]["exploration"]
+                    record["observations"].append(dict(exploration=result, match=result["passed"]))
             if self.visual:
                 if self.replay:
                     comparison = grade_states(self, *self.rendered)
@@ -194,7 +208,9 @@ class OutcomePolicy:
             import uuid
             from .journey import capture
             directory = self.project / "runs" / self.order / ("journey-" + uuid.uuid4().hex)
-            _, traces = capture(self.project, directory, **self.replay)
+            _, traces = capture(self.project, directory, explorer=self if self.explorer else None, **self.replay)
+            if self.explorer and not all(t["states"][-1]["exploration"]["passed"] for t in traces):
+                return False
             if not grade_states(self, directory, traces)["passed"]:
                 return False
         elif self.visual:

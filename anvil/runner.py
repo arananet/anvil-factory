@@ -3298,7 +3298,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if prior_render:
                         inspection = iteration.read_inspection(inspection_file, prior_render, changed)
                         cycle["inspection"] = inspection
-                    capture_result, traces = journey.capture(project, directory, serving, journey_plan)
+                    capture_result, traces = journey.capture(project, directory, serving, journey_plan,
+                                                            explorer=policy if policy and policy.explorer else None)
                     if policy and policy.visual:
                         policy.replay = dict(config=serving, plan=journey_plan)
                         policy.rendered = directory, traces
