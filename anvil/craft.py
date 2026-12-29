@@ -119,7 +119,8 @@ def repairs(plan, observations, minimum):
                 if score < required:
                     facet = lookup.get(key, "technique")
                     tasks.append(dict(frame=state["frame"], dimension=key, score=score, target=required,
-                                      feedback=state["feedback"], fixes=[s[facet] for s in sources.values()]))
+                                      facet=facet, fixes=[dict(component=s[facet]["component"])
+                                                         for s in sources.values()]))
         if "preference" in item and not item["match"]:
             tasks.append(dict(preference=item["preference"]))
     return tasks

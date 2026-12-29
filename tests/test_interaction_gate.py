@@ -111,6 +111,14 @@ for line in packet.read_text().splitlines():
                           anchors=["anchor.png"] if inspect == "fix" else [])
         return h, report
 
+    def test_missing_craft_plan_stops_before_builder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            h = Harness(tmp, healthy_plan())
+            _, report = h.run("wo-game", description="Product type: game", surfaces=["ui"])
+            self.assertEqual(report["verdict"], "gate_failed")
+            self.assertIn("craft.json", steps_of(report, "spec-writer")[0]["craft_error"])
+            self.assertNotIn("builder", h.calls())
+
     def test_no_scenario_stops_before_builder(self):
         h, report = self.execute(missing=True)
         self.assertEqual(report["verdict"], "gate_failed")
