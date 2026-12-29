@@ -236,9 +236,15 @@ def explore(browser, url, width, height, directory, plan, policy):
             result["error"] = "Unexpected navigation or page error"
             break
         done = len(reached) == 4
+        if not done and i == cfg["steps"]:
+            result["error"] = "Goal not reached within input budget"
+            break
+        timeline = [base64.b64encode((directory / f).read_bytes()).decode() for f in frames[:-1]] if done else []
+        if "explorer" in getattr(policy, "fees", {}) and policy.charge("explorer") is None:
+            raise ValueError("Explorer budget exhausted")
         try:
             answer = adapter(policy.root, cfg["adapter"], dict(goal=cfg["goal"], actions=actions,
-                             screenshot=base64.b64encode(raw).decode(), evaluate=done))
+                             screenshot=base64.b64encode(raw).decode(), timeline=timeline, evaluate=done))
         except subprocess.SubprocessError as exc:
             raise ValueError("Explorer unavailable") from exc
         if done:
@@ -249,9 +255,6 @@ def explore(browser, url, width, height, directory, plan, policy):
                 raise ValueError("Invalid experience verdict")
             result.update(scores={k: scores[k] for k in keys}, feedback=answer["feedback"][:1000],
                           passed=all(scores[k] >= cfg.get("minimum", 8) for k in keys))
-            break
-        if i == cfg["steps"]:
-            result["error"] = "Goal not reached within input budget"
             break
         phase = PHASES[1 + len(reached)]
         target = page.locator("css=" + plan[phase]["visible"])

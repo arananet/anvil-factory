@@ -119,3 +119,35 @@ print(json.dumps(dict(checks=dict.fromkeys(data["criteria"], True),evidence="fix
             bridge.evaluate(dict(reference="first", render="second", rubric=["detail"]))
             items = post.call_args.args[1]["messages"][0]["content"]
             self.assertEqual([x["image_url"]["url"].split(",")[1] for x in items[1:]], ["first", "second"])
+
+
+class LearningTests(unittest.TestCase):
+    def test_rollback_revokes_lesson_but_preserves_incident(self):
+        from anvil.excellence import experience, project_key
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "a"
+            path = root / "test.release"
+            state = dict(project=project_key(project), domain="visual", delivered=True, verified_at="1",
+                         order="wo-first", lesson=dict(interactions=["tap"]), actions={})
+            path.write_text(json.dumps(state))
+            self.assertEqual(experience(root, project, "visual")[0][0]["interactions"], ["tap"])
+            self.assertEqual(experience(root, root / "b", "visual"), ([], []))
+            state.update(delivered=False, actions=dict(health=dict(ok=False, at="2", feedback="crash")))
+            path.write_text(json.dumps(state))
+            lessons, failures = experience(root, project, "visual")
+            self.assertFalse(lessons)
+            self.assertEqual(failures[0]["feedback"], "crash")
+
+    def test_task_specific_routing(self):
+        from anvil.benchmark import rank, recommendation
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rows = rank([dict(candidate=m, passed=True, cents=c) for m, c in (("a", 4), ("b", 2))] * 5)
+            report = dict(by_case=dict(game=rows), baselines=dict(game=dict(version="v1")))
+            (root / "run.benchmark.json").write_text(json.dumps(report))
+            route = dict(case="game", report="run.benchmark.json", version="v1")
+            self.assertEqual(recommendation(root, route, ["a", "b"]), "b")
+            self.assertIsNone(recommendation(root, route, ["a", "missing"]))
+            with self.assertRaises(ValueError):
+                recommendation(root, dict(route, version="v2"), ["a", "b"])

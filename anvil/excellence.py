@@ -202,6 +202,8 @@ def grade_states(policy, directory, traces):
             identity = f"{w}x{h}/{phase}"
             config = dict(cfg, viewport=(w, h), phase=phase)
             capture = dict(path=directory / frame["frame"], width=w, height=h)
+            if "visual_judge" in getattr(policy, "fees", {}) and policy.charge("visual_judge") is None:
+                raise ValueError("Visual judge budget exhausted")
             result = visual_review(policy.root, config, [capture], policy.project, len(policy.history))
             regressions = {key: prior[identity, key] for key, score in result["scores"].items()
                            if score < prior.get((identity, key), 0)}
