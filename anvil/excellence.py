@@ -53,7 +53,13 @@ def prepare(project, root, order, intent):
     anchors = [{"source": r["source"], "standard": r["standard"]} for r in chosen]
     brief = {"intent": intent, "domain": domain, "rubric": RUBRICS[domain], "references": anchors,
              "architecture": best["architecture"], "criteria": best["criteria"]}
+    for field in ("visual_identity", "interactions", "vocabulary"):
+        if best.get(field):
+            brief[field] = best[field]
+    brief["verified_precedents"] = experience(root, project, domain)
     policy = dict(settings["policy"])
+    policy["lesson"] = {k: brief[k] for k in ("architecture", "references", "visual_identity",
+                                              "interactions", "vocabulary", "criteria") if k in brief}
     if settings.get("specify"):
         # Untrusted generated text cannot choose executables or change budgets.
         scenarios = adapter(root, settings["specify"], brief)
@@ -202,3 +208,20 @@ def grade_states(policy, directory, traces):
             result.update(id=identity, regressions=regressions, passed=result["passed"] and not regressions)
             results.append(result)
     return dict(states=results, passed=all(r["passed"] for r in results))
+
+
+def project_key(project):
+    return hashlib.sha256(str(project.resolve()).encode()).hexdigest()
+
+
+def experience(root, project, domain):
+    """Read current receipts so a rollback also revokes the corresponding lesson."""
+    key = project_key(project)
+    lessons = []
+    for path in root.glob("*.release"):
+        state = json.loads(path.read_text())
+        if state.get("project") != key or state.get("domain") != domain:
+            continue
+        if state.get("delivered") is True and state.get("lesson"):
+            lessons.append(dict(at=state["verified_at"], order=state["order"], **state["lesson"]))
+    return sorted(lessons, key=lambda item: item["at"])[-3:]

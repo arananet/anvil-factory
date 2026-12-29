@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .excellence import adapter
+from .excellence import adapter, project_key
 from .line import load_resume
 from .outcomes import OutcomePolicy, delivery_state
 
@@ -99,7 +99,8 @@ def release(project, order, minutes, monitor=False):
         delay = datetime.fromisoformat(approval["approved_at"]) - datetime.fromisoformat(ready["ready_at"])
         if delay.total_seconds() < 0:
             raise ValueError("Approval predates decision packet")
-        state = dict(approval=approval, owner_minutes=minutes, owner_overrun=minutes > policy.owner_budget,
+        state = dict(project=project_key(project), domain=policy.domain, order=order, lesson=policy.lesson,
+                     approval=approval, owner_minutes=minutes, owner_overrun=minutes > policy.owner_budget,
                      gate_seconds=delay.total_seconds(), actions={})
     actions = state["actions"]
     if monitor and not state.get("delivered"):

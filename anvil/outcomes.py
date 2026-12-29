@@ -59,6 +59,7 @@ class OutcomePolicy:
                     or type(e.get("steps")) is not int or not 4 <= e["steps"] <= 30
                     or type(e.get("minimum", 8)) is not int or not 1 <= e.get("minimum", 8) <= 10):
                 raise ValueError("Explorer needs visual policy, goal, adapter and 4–30 steps")
+        self.lesson = cfg.get("lesson")
         self.domain = cfg.get("domain", "general")
         self.repeats = cfg.get("repeats", 1)
         self.threshold = cfg.get("satisfaction", 1)
