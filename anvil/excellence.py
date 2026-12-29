@@ -56,7 +56,7 @@ def prepare(project, root, order, intent):
     for field in ("visual_identity", "interactions", "vocabulary"):
         if best.get(field):
             brief[field] = best[field]
-    brief["verified_precedents"] = experience(root, project, domain)
+    brief["verified_precedents"], brief["production_observations"] = experience(root, project, domain)
     policy = dict(settings["policy"])
     policy["lesson"] = {k: brief[k] for k in ("architecture", "references", "visual_identity",
                                               "interactions", "vocabulary", "criteria") if k in brief}
@@ -217,11 +217,15 @@ def project_key(project):
 def experience(root, project, domain):
     """Read current receipts so a rollback also revokes the corresponding lesson."""
     key = project_key(project)
-    lessons = []
+    lessons, observations = [], []
     for path in root.glob("*.release"):
         state = json.loads(path.read_text())
         if state.get("project") != key or state.get("domain") != domain:
             continue
+        for action, receipt in state["actions"].items():
+            if not receipt["ok"] or "feedback" in receipt or "latency_ms" in receipt:
+                observations.append(dict(order=state["order"], action=action, **receipt))
         if state.get("delivered") is True and state.get("lesson"):
             lessons.append(dict(at=state["verified_at"], order=state["order"], **state["lesson"]))
-    return sorted(lessons, key=lambda item: item["at"])[-3:]
+    return (sorted(lessons, key=lambda item: item["at"])[-3:],
+            sorted(observations, key=lambda item: item["at"])[-8:])

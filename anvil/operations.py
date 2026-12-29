@@ -125,6 +125,12 @@ def release(project, order, minutes, monitor=False):
                 or not receipt.get("revision") or (name != "merge" and receipt["revision"] != request["revision"])):
             raise ValueError("Adapter receipt does not identify the expected run and revision")
         actions[name] = dict(ok=receipt["ok"], revision=receipt["revision"], at=now())
+        sample = receipt.get("latency_ms")
+        if type(sample) is int and 0 <= sample <= 3600000:
+            actions[name]["latency_ms"] = sample
+        feedback = receipt.get("feedback")
+        if isinstance(feedback, str) and feedback.strip():
+            actions[name]["feedback"] = feedback.strip()[:500]
         state.pop("pending")
         save()
         return actions[name]
@@ -146,6 +152,7 @@ def release(project, order, minutes, monitor=False):
     atomic(project / "merge_records" / (order + ".json"),
            dict(merged=True, work_order_id=order, run_id=run, revision=merged["revision"]))
     if not act("deploy")["ok"]:
+        state["delivered"] = False
         report["deployment_status"] = "deploy_failed"
         save()
         raise ValueError("Deployment failed")

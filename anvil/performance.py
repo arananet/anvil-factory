@@ -63,6 +63,7 @@ def history(root):
         row = json.loads(path.read_text())
         receipt = path.with_suffix(".release")
         state = json.loads(receipt.read_text()) if receipt.exists() else {}
+        row["production"] = list(state.get("actions", {}).values())
         row.update(settled="delivered" in state or row["verdict"] in
                    {"failed", "gate_failed", "budget_exceeded", "rejected", "changes_requested"},
                    delivered=state.get("delivered") is True and row["passed"],
@@ -107,7 +108,12 @@ def metrics(root):
         cohort = [r for r in rows if r["domain"] == domain]
         samples = [s for r in cohort for s in r["samples"]]
         resolved = [r for r in cohort if r["settled"]]
-        by_type[domain] = dict(pending=len(cohort)-len(resolved),
+        signals = [a for row in cohort for a in row["production"]]
+        latency = [a["latency_ms"] for a in signals if "latency_ms" in a]
+        by_type[domain] = dict(failed_actions=sum(not a["ok"] for a in signals),
+                               feedback_count=sum("feedback" in a for a in signals),
+                               median_latency_ms=median(latency) if latency else None,
+                               pending=len(cohort)-len(resolved),
                                delivery=interval(sum(r["delivered"] for r in resolved), len(resolved)),
                                satisfaction=interval(sum(s["wins"] for s in samples), sum(s["n"] for s in samples)))
     n = len({r["order"] for r in rows if r["delivered"]})
