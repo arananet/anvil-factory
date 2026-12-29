@@ -1710,6 +1710,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 raise ValueError("Cannot resume after policy changes")
             if not prior.get("passed") or prior.get("anchor") != policy.anchor or prior.get("examples") != policy.public:
                 raise ValueError("Cannot resume without a matching passed outcome")
+            policy.restore_replay(resume["report"]["run_id"])
             policy.history = list(prior["attempts"])
             if not policy.verify():
                 raise ValueError("Current artifact failed re-verification")
@@ -3298,6 +3299,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         inspection = iteration.read_inspection(inspection_file, prior_render, changed)
                         cycle["inspection"] = inspection
                     capture_result, traces = journey.capture(project, directory, serving, journey_plan)
+                    if policy and policy.visual:
+                        policy.replay = dict(config=serving, plan=journey_plan)
+                        policy.rendered = directory, traces
                     frames, comparisons = iteration.comparisons(project, directory, traces, frozen_refs, prior_render)
                     cycle["comparisons"] = comparisons
                     evidence_digest = journey.evidence_digest(directory)

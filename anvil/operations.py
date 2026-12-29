@@ -41,6 +41,7 @@ def decision_packet(project, run_id, policy, steps, preview, reviews):
                   owner_budget_minutes=policy.owner_budget, reviews=reviews,
                   cost_cents=sum(policy.order_spent.values()), domain=policy.domain,
                   excellence=policy.history[-1]["excellence"], holdouts=policy.history[-1]["holdouts"],
+                  replay=getattr(policy, "replay", None),
                   evidence=policy.history[-1]["observations"],
                   stations=[s["station"] for s in steps if s.get("status") == "executed"])
     atomic(base, packet)
@@ -134,6 +135,7 @@ def release(project, order, minutes, monitor=False):
         save()
         return state
     if "merge" not in actions:
+        policy.restore_replay(run)
         if ready["fingerprint"] != artifact(project) or not policy.verify() or ready["fingerprint"] != artifact(project):
             raise ValueError("The approved build changed or failed verification")
         report["human_required"] = False

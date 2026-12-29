@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
-from .excellence import visual_review
+from .excellence import visual_review, grade_states
 from .controls import policy_digest
 from .performance import history, architecture, interval, review_practices
 
@@ -48,6 +48,8 @@ class OutcomePolicy:
             raise ValueError("Release requires a time budget")
         if self.owner_budget is not None and (type(self.owner_budget) is not int or self.owner_budget <= 0):
             raise ValueError("Invalid owner minutes")
+        self.replay = None
+        self.rendered = None
         self.visual = cfg.get("visual")
         self.domain = cfg.get("domain", "general")
         self.repeats = cfg.get("repeats", 1)
@@ -154,8 +156,11 @@ class OutcomePolicy:
                 ok, output = self.observe(case)
                 record["observations"].append({"actual": output, "match": ok})
             if self.visual:
-                comparison = visual_review(self.root, self.visual, captures, self.project,
-                                           len(self.history), review=len(self.history) > 1)
+                if self.replay:
+                    comparison = grade_states(self, *self.rendered)
+                else:
+                    comparison = visual_review(self.root, self.visual, captures, self.project,
+                                               len(self.history), review=len(self.history) > 1)
                 record["observations"].append({"visual": comparison, "match": comparison.get("passed", False)})
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
@@ -172,8 +177,27 @@ class OutcomePolicy:
         results = [self.observe(case)[0] for _ in range(self.repeats) for case in self.private]
         return dict(interval(sum(results), len(results)), wins=sum(results))
 
+    def restore_replay(self, run):
+        if not self.visual:
+            return
+        if len(run) != 32 or any(c not in "0123456789abcdef" for c in run):
+            raise ValueError("Invalid run")
+        packet = json.loads((self.root / (run + ".ready")).read_text())
+        if packet["policy_digest"] != self.digest or packet["work_order_id"] != self.order:
+            raise ValueError("Wrong replay policy")
+        self.replay = packet.get("replay")
+        if self.replay:
+            self.history = [{"observations": packet["evidence"]}]
+
     def verify(self):
-        if self.visual:
+        if self.replay:
+            import uuid
+            from .journey import capture
+            directory = self.project / "runs" / self.order / ("journey-" + uuid.uuid4().hex)
+            _, traces = capture(self.project, directory, **self.replay)
+            if not grade_states(self, directory, traces)["passed"]:
+                return False
+        elif self.visual:
             from .capture import capture_breakpoints
             capture = capture_breakpoints(self.project, self.project / "runs" / self.order / "evidence")
             if not capture["success"] or not visual_review(
