@@ -72,7 +72,8 @@ def visual_budget(policy, serving):
         raise ValueError("No configured viewport matches the reference")
     # Fund each attempt plus rechecks before approval and at release.
     rounds = policy.limit + 2
-    counts = {"visual_judge": len(PHASES) * len(sizes) * rounds}
+    calls = 1 if policy.visual.get("batch_frames") is True else len(PHASES) * len(sizes)
+    counts = {"visual_judge": calls * rounds}
     if policy.preference:
         counts["preference"] = 2 * rounds
     if policy.explorer:

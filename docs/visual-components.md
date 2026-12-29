@@ -36,3 +36,15 @@ cannot distinguish an intentional style from an unfinished asset.
 Measure owner rejections for missed visual defects, cost per accepted build
 and unnecessary retries before and after enabling these criteria. Use the
 same frozen brief and record both the engine and the actual evidence.
+
+## One independent call per replay
+
+Set visual.batch_frames to true only for an operator adapter supporting this
+contract. It receives a frames map keyed by WIDTHxHEIGHT/phase. Every value
+contains the original reference, full render, viewport, phase and rubric.
+Return a map with the identical keys and a complete visual verdict per frame.
+An omitted phase, invalid judgment or per-frame regression still fails.
+Allocate one dispatch per attempt and two more for approval and release.
+The provider must cover the entire batch, including output, before dispatch.
+Measure cost per completed review and missed regressions against the
+single-frame baseline. Retain the default per-frame mode for other adapters.

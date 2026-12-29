@@ -72,3 +72,43 @@ class ComponentComparison(unittest.TestCase):
             item["observed"]=" "
             with self.assertRaises(ValueError):
                 review()
+
+    def test_one_paid_round_preserves_each_phase_and_regression(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        from anvil import journey, production
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("visual extra unavailable")
+        image=Image.new("RGB",(10,10),"white")
+        image.save(self.root/"anchor.png")
+        states=[]
+        for phase in journey.PHASES:
+            image.save(self.root/(phase+".png"))
+            states.append(dict(phase=phase,frame=phase+".png"))
+        traces=[dict(viewport=[10,10],states=states)]
+        cfg=dict(reference="anchor.png",judge="judge",width=10,height=10,batch_frames=True)
+        policy=SimpleNamespace(history=[],visual=cfg,project=self.root,root=self.root,
+            charge=Mock(return_value=10),fees={"visual_judge":10},partitions={"visual_judge":40},
+            limit=2,explorer=None,preference=None)
+        production.visual_budget(policy,dict(static_root=".",breakpoints=[dict(width=10,height=10)]))
+        def grade():
+            return excellence.grade_states(policy,self.root,traces)
+        answers={"10x10/"+p:dict(scores=dict.fromkeys(excellence.RUBRICS["visual"],9),
+                                  feedback="visible terrain") for p in journey.PHASES}
+        with patch.object(excellence,"adapter",return_value=answers) as judge:
+            first=grade()
+            self.assertTrue(first["passed"])
+            self.assertEqual(set(judge.call_args.args[2]["frames"]),set(answers))
+            policy.charge.assert_called_once_with("visual_judge")
+            policy.history.append(dict(observations=[dict(visual=first)]))
+            answers["10x10/changed"]["scores"]["detail"]=8
+            self.assertFalse(grade()["passed"])
+            del answers["10x10/recovery"]
+            with self.assertRaises(ValueError):
+                grade()
+            policy.charge.return_value=None
+            with self.assertRaises(ValueError):
+                grade()
+            self.assertEqual(judge.call_count,3)
