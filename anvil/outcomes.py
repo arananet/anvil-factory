@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 
 from .excellence import visual_review, grade_states
+from . import craft
 from .controls import policy_digest
 from .performance import history, architecture, interval, review_practices
 
@@ -51,6 +52,12 @@ class OutcomePolicy:
         self.replay = None
         self.rendered = None
         self.visual = cfg.get("visual")
+        self.preference = cfg.get("preference")
+        if "preference" in cfg:
+            craft.require_text(self.preference, ("judge", "baseline", "sha256", "goal"))
+            if not self.visual or (root / self.preference["judge"]).resolve() == (root / self.visual["judge"]).resolve():
+                raise ValueError("Use a separate preference judge with interactive visual grading")
+            craft.baseline(root, self.preference)
         self.explorer = cfg.get("explorer")
         if "explorer" in cfg:
             e = self.explorer
@@ -106,7 +113,8 @@ class OutcomePolicy:
         self.passed = False
 
     def check_assessment_budget(self):
-        for station, config in (("visual_judge", self.visual), ("explorer", self.explorer)):
+        for station, config in (("visual_judge", self.visual), ("explorer", self.explorer),
+                                ("preference", self.preference)):
             if config and station not in self.fees and config.get("free") is not True:
                 raise ValueError(f"Declare a fee and partition for {station} or explicitly attest free execution")
 
@@ -183,6 +191,11 @@ class OutcomePolicy:
                     comparison = visual_review(self.root, self.visual, captures, self.project,
                                                len(self.history), review=len(self.history) > 1)
                 record["observations"].append({"visual": comparison, "match": comparison.get("passed", False)})
+            if self.preference:
+                if not self.replay:
+                    raise ValueError("Preference requires interactive replay")
+                result = craft.preference(self, self.rendered[0])
+                record["observations"].append(dict(preference=result, match=result["passed"]))
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
                 # Evaluate every scenario without publishing individual results.
@@ -221,6 +234,10 @@ class OutcomePolicy:
                 return False
             if not grade_states(self, directory, traces)["passed"]:
                 return False
+            if self.preference and not craft.preference(self, directory)["passed"]:
+                return False
+        elif self.preference:
+            return False
         elif self.visual:
             from .capture import capture_breakpoints
             capture = capture_breakpoints(self.project, self.project / "runs" / self.order / "evidence")

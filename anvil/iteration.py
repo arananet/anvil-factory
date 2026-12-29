@@ -43,6 +43,12 @@ def prompt(previous, limit, order_id):
         return text + "Build the filed journey. The harness will return fresh frames before review.\n"
     manifest = {"source": previous["trace"], "frames": previous["frames"],
                 "references": previous["references"]}
+    if previous.get("checks"):
+        manifest["checks"] = previous["checks"]
+        text += ("For each supplied checks key replace its value with an object containing "
+                 "status (pass, fixed or open), evidence describing the observation, frame "
+                 "(one of the listed frames), and for fixed items file (changed project path). "
+                 "Open checks force another attempt.\n")
     return text + (
         "Open each prior frame and reference. Compare craft, controls and recovery. Inspect "
         "the overview and trace for the whole journey. Correct observed defects in the product. "
@@ -55,6 +61,11 @@ def prompt(previous, limit, order_id):
         "Inspection inputs: " + json.dumps(manifest) + "\n"
         "Previous overview: " + previous["overview"] + "\n"
         "Comparison sheets: " + json.dumps(previous["comparisons"]) + "\n"
+        "Inspect largest brightness deviations (cells 1-9, row-major, render minus reference) "
+        "and edge density. Explain intentional differences. These measurements are advisory. "
+        + json.dumps(previous.get("diagnostics", [])) + "\n"
+        "Repair each failed dimension at its component and rerender. Required fixes: "
+        + json.dumps(previous.get("repairs", [])) + "\n"
         "Previous unresolved gaps: " + json.dumps(previous.get("remaining", [])) + "\n")
 
 
@@ -77,6 +88,9 @@ def read_inspection(path, previous, changed):
         raise ValueError("reported gaps need fixes or unresolved findings")
     if bool(changed) != bool(data["changes"]):
         raise ValueError("reported changes disagree with the product delta")
+    if previous.get("checks"):
+        from .craft import check_fixes
+        check_fixes(data, previous["checks"], changed)
     return data
 
 

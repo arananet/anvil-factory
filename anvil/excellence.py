@@ -53,6 +53,10 @@ def prepare(project, root, order, intent):
     anchors = [{"source": r["source"], "standard": r["standard"]} for r in chosen]
     brief = {"intent": intent, "domain": domain, "rubric": RUBRICS[domain], "references": anchors,
              "architecture": best["architecture"], "criteria": best["criteria"]}
+    if "approaches" in best:
+        from .craft import choose_architecture
+        decision = choose_architecture(best["approaches"])
+        brief.update(architecture=decision["selected"], architecture_decision=decision)
     for field in ("visual_identity", "interactions", "vocabulary"):
         if best.get(field):
             brief[field] = best[field]

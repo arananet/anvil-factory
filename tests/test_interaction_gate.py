@@ -35,6 +35,14 @@ class InteractionGate(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         plan = healthy_plan()
+        from anvil.craft import FACETS, CRITERIA
+        source = "anchor.png" if inspect == "fix" else "spec"
+        facets = {key: dict(component="grove", observation="segmented bamboo",
+                            implementation="draw node rings", check="nodes visible") for key in FACETS}
+        options = [dict(name=name, tradeoff="memory vs latency", validation="measure frame time",
+                        scores=dict.fromkeys(CRITERIA, value)) for name, value in [("canvas", 4), ("svg", 3)]]
+        plan["spec-writer"] = {"files": {"craft.json": json.dumps(
+            dict(sources={source: facets}, approaches=options))}}
         name = "tests/wo-game.journey.json"
         if not missing and not prefiled:
             plan["test-writer"] = {"project_files": {name: json.dumps(scenario())}}
@@ -64,6 +72,9 @@ if station == 'builder':
         for key in ('frames', 'references'):
             data[key] = {p: 'White controls should match the green reference' for p in data[key]}
         data.update(gaps=[], changes=[], remaining=[])
+        data['checks'] = {key: dict(frame=next(iter(data['frames'])), evidence='Compared grove',
+                                   status='fixed' if mode == 'fix' else 'pass', file='site/index.html')
+                          for key in data['checks']}
         if mode == 'fix':
             data.update(gaps=['White instead of green'], changes=['Changed background to green'])
             with (project_root / 'site/index.html').open('a') as f:
@@ -131,6 +142,7 @@ for line in packet.read_text().splitlines():
         h, report = self.execute(cite=True, inspect="fix")
         builders = steps_of(report, "builder")
         self.assertEqual(len(builders), 2)
+        self.assertEqual(steps_of(report, "spec-writer")[0]["craft_plan"]["selected"], "canvas")
         first, final = [b["builder_iteration"] for b in builders]
         self.assertEqual(final["inspection"]["source"], first["render"]["trace"])
         self.assertEqual(final["changed_files"], ["site/index.html"])

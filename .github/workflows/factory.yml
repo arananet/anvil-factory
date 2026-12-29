@@ -25,6 +25,7 @@ jobs:
           python -m pip install "playwright>=1.48" "Pillow>=10"
           python -m playwright install --with-deps chromium
           ANVIL_BROWSER_TESTS=1 python -m unittest discover -s tests -p test_interaction_gate.py
+          python -m unittest discover -s tests -p test_craft.py
       - name: Validate all pipelines
         run: |
           for f in pipelines/*.json; do python -m anvil.cli validate-pipeline "$f"; done
