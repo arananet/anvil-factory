@@ -184,10 +184,24 @@ class TestLinkValidation(unittest.TestCase):
         for text, url in links:
             # Only check relative links (not http/https)
             if not url.startswith(("http://", "https://", "#")):
-                # Resolve relative to README location
-                link_path = (self.readme.parent / url).resolve()
+                # Split off any fragment: the path must exist in the tree,
+                # and a fragment must match a heading anchor in the target.
+                path_part, _, fragment = url.partition("#")
+                link_path = (self.readme.parent / path_part).resolve()
                 self.assertTrue(link_path.exists(),
                               f"Relative link '{url}' does not resolve: {link_path}")
+                if fragment and link_path.suffix == ".md":
+                    target = link_path.read_text(encoding="utf-8")
+                    anchors = set()
+                    for line in target.splitlines():
+                        heading = re.match(r"^#{1,6}\s+(.*)$", line)
+                        if heading:
+                            slug = heading.group(1).strip().lower()
+                            slug = re.sub(r"[^\w\s-]", "", slug)
+                            slug = re.sub(r"\s", "-", slug)
+                            anchors.add(slug)
+                    self.assertIn(fragment, anchors,
+                                  f"Anchor '#{fragment}' not found in {path_part}")
 
     def test_showcase_external_links_valid(self):
         """readme-showcase verification: external showcase links (Sentia, Doom Fire, Mochi Smash) are valid"""
