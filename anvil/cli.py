@@ -52,6 +52,7 @@ def main(argv=None):
     p.add_argument("--recover-builder", action="store_true", help="Resume an interrupted builder from an external checkpoint")
     p = sub.add_parser("resume"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--pipeline", default=None); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("approve"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--by", required=True); p.add_argument("--note", default=""); p.add_argument("--override", action="store_true", help="Approve a run the line did not approve; recorded as an override"); p.add_argument("--isolate", action="store_true")
+    p.add_argument("--release-minutes", type=int)
     p = sub.add_parser("runs"); p.add_argument("project"); p.add_argument("--json", action="store_true")
     p = sub.add_parser("preview-cleanup"); p.add_argument("project"); p.add_argument("work_order_id")
     p = sub.add_parser("provision"); p.add_argument("project")
@@ -69,6 +70,15 @@ def main(argv=None):
     p.add_argument("operator", type=Path)
     p.add_argument("order")
     p.add_argument("intent")
+    p = sub.add_parser("reject")
+    p.add_argument("project", type=Path)
+    p.add_argument("order")
+    p.add_argument("--by", required=True)
+    p.add_argument("--minutes", type=int, required=True)
+    p.add_argument("--reason", choices=("quality", "scope", "cost"), required=True)
+    p = sub.add_parser("portfolio")
+    p.add_argument("projects", nargs="+", type=Path)
+    p.add_argument("--watch", action="store_true")
     p = sub.add_parser("board")
     p.add_argument("project", type=Path)
     p.add_argument("--watch", action="store_true")
@@ -91,6 +101,18 @@ def main(argv=None):
         from .performance import metrics
         print(json.dumps(metrics(args.operator), indent=2))
         return 0
+    if args.cmd == "reject":
+        from .operations import reject
+        print(json.dumps(reject(args.project, args.order, args.by, args.minutes, args.reason)))
+        return 0
+    if args.cmd == "portfolio":
+        from .operations import portfolio
+        import time
+        while True:
+            print(json.dumps(portfolio(args.projects), indent=2), flush=True)
+            if not args.watch:
+                return 0
+            time.sleep(5)
     if args.cmd == "board":
         from .operations import board
         import time
@@ -223,8 +245,15 @@ def main(argv=None):
             # The policy is read from the checkout the operator controls, never
             # from the run's worktree, which the builder can edit.
             policy = load_anvil_config(Path(args.project) / "anvil.yaml").get("approvals")
+            if args.release_minutes is not None and (args.release_minutes < 0 or args.override):
+                raise ValueError("Release needs nonnegative owner minutes and ordinary approval")
             record = line.record_approval(project, args.work_order_id, args.by, note=args.note,
                                           override=args.override, policy=policy)
+            if args.release_minutes is not None:
+                from .operations import release
+                state = release(Path(project), args.work_order_id, args.release_minutes)
+                print(json.dumps(state, indent=2))
+                return 0 if state.get("delivered") else 1
             if args.isolate:
                 line.commit_run(project, args.work_order_id, f"Record human approval for {args.work_order_id} by {record['approved_by']}")
         except ValueError as exc:

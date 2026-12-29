@@ -242,6 +242,8 @@ def record_approval(project, work_order_id, approved_by, note="", override=False
         run = report["run_id"]
         if not isinstance(run, str) or len(run) != 32 or not all(c in "0123456789abcdef" for c in run):
             raise ValueError("Invalid run id")
+        if (control.root / (run + ".release")).exists():
+            raise ValueError("The operator has already decided this run")
         atomic(control.root / (run + ".approval"), record)
     path = _run_dir(project, work_order_id) / APPROVAL_FILE
     path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

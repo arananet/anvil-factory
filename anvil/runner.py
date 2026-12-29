@@ -1851,11 +1851,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # before any packet is built, from the work order surfaces, the pipeline
     # station list and the config language signal. Absent base: empty record.
     practice_entries = practices_by_id(project)
-    if policy:
-        for key, result in policy.practice_review.items():
-            if result["recommendation"] == "inbox" and practice_entries.get(key, {}).get("enforcement") == "prompt":
-                del practice_entries[key]
     practices_resolution = resolve_practices(project, work_order, order, config)
+    if policy:
+        from .performance import filter_practices
+        filter_practices(policy, practice_entries, practices_resolution)
     # Curated craft skills: resolved the same way, from the catalog, by
     # station, surfaces, product type and work order kind.
     skill_entries = skills_by_id(project)
@@ -1885,6 +1884,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     interactive = ("builder" in order and bool(
         {"game", "interface"}.intersection(skills_resolution["signals"]["product_types"])))
+    from .production import required, preflight
+    if execute_mode and required():
+        preflight(policy, order, interactive, work_order, recovering)
     overview = None
     journey_prompt = ""
     required_artifacts = []
@@ -1904,6 +1906,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # Freeze the serving command and any prefiled plan before producers run.
         settings = resolve_base_ref_config(project, base_ref, "anvil.yaml") or {}
         serving = settings.get("servable")
+        if execute_mode and required():
+            from .production import visual_budget
+            visual_budget(policy, serving)
         progress_contract = settings.get("journey_progress", {}).get(work_order.id)
         plans = settings.get("journeys")
         if isinstance(plans, dict):

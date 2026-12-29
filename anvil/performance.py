@@ -50,7 +50,14 @@ def record(policy, report):
             if entry["model"] != s["executed_model"]:
                 entry["model"] = None
             entry["usd"] += s["cost"]
-    row = dict(run=run, domain=policy.domain, order=policy.order, at=now(), stations=stations,
+    # Snapshot the incremental order cost across retries, including assessment charges.
+    prior = sum(r.get("dispatch_cents", 0) for r in history(policy.root)
+                if r["order"] == policy.order and r["run"] != run)
+    row = dict(dispatch_cents=max(0, sum(policy.order_spent.values()) - prior),
+               iterations=len(attempts), iteration_budget=policy.limit,
+               excellence=attempts[-1]["excellence"] if attempts else "pending",
+               mechanism=policy.config.get("mechanism"),
+               run=run, domain=policy.domain, order=policy.order, at=now(), stations=stations,
                passed=report["outcome"]["passed"], verdict=report["verdict"],
                practices=sorted({p for ids in report["practices"]["resolved"].values() for p in ids}),
                samples=[a["satisfaction"] for a in attempts if a.get("satisfaction")])
@@ -63,6 +70,7 @@ def history(root):
         row = json.loads(path.read_text())
         receipt = path.with_suffix(".release")
         state = json.loads(receipt.read_text()) if receipt.exists() else {}
+        row["quality_rejected"] = state.get("reason") == "quality"
         row["production"] = list(state.get("actions", {}).values())
         row.update(settled="delivered" in state or row["verdict"] in
                    {"failed", "gate_failed", "budget_exceeded", "rejected", "changes_requested"},
@@ -110,7 +118,15 @@ def metrics(root):
         resolved = [r for r in cohort if r["settled"]]
         signals = [a for row in cohort for a in row["production"]]
         latency = [a["latency_ms"] for a in signals if "latency_ms" in a]
-        by_type[domain] = dict(failed_actions=sum(not a["ok"] for a in signals),
+        judged = [r for r in resolved if r.get("excellence") in ("pass", "fail")]
+        decisions = [r for r in cohort if r["owner"] is not None]
+        by_type[domain] = dict(
+            excellence=interval(sum(r["excellence"] == "pass" and not r["quality_rejected"] for r in judged),
+                                len(judged)),
+            quality_rejection=interval(sum(r["quality_rejected"] for r in decisions), len(decisions)),
+            iterations=[dict(run=r["run"], used=r["iterations"], budget=r["iteration_budget"])
+                        for r in cohort if "iterations" in r],
+            failed_actions=sum(not a["ok"] for a in signals),
                                feedback_count=sum("feedback" in a for a in signals),
                                median_latency_ms=median(latency) if latency else None,
                                pending=len(cohort)-len(resolved),
@@ -124,7 +140,74 @@ def metrics(root):
             usd = total / 100 if total is not None else None
     gates = sorted(r["gate"] for r in rows if r["gate"] is not None)
     minutes = [r["owner"] for r in rows if r["owner"] is not None]
-    return dict(delivered=n, usd=usd, usd_per_delivery=usd/n if n and usd is not None else None,
+    return dict(quarterly=quarterly(rows), delivered=n, usd=usd, usd_per_delivery=usd/n if n and usd is not None else None,
                 owner_minutes_per_delivery=sum(minutes)/n if n and len(minutes) == len(rows) else None,
                 missing_owner_times=len(rows)-len(minutes), median_seconds=median(gates) if gates else None,
                 p90_seconds=gates[math.ceil(.9*len(gates))-1] if gates else None, by_type=by_type)
+
+
+def filter_practices(policy, entries, resolution):
+    """Persist prompt demotions outside the submitted tree, scoped by domain."""
+    from .operations import atomic
+    import hashlib
+    scope = hashlib.sha256(policy.domain.encode()).hexdigest()
+    path = policy.root / (scope + ".inbox")
+    removed = json.loads(path.read_text()) if path.exists() else {}
+    eligible = {key for key, e in entries.items() if e.get("enforcement") == "prompt"}
+    policy.practice_review.update(review_practices(
+        policy.rows, eligible, policy.config.get("practice_window", 10)))
+    for key, result in policy.practice_review.items():
+        if key in eligible and result["recommendation"] == "inbox":
+            removed[key] = result
+    if removed:
+        atomic(path, removed)
+    for key in removed.keys() & eligible:
+        del entries[key]
+    for ids in resolution["resolved"].values():
+        ids[:] = [k for k in ids if k in entries]
+
+
+def quarterly(rows):
+    """Compare settled orders with/without each declared mechanism, within domain."""
+    from datetime import datetime
+    cohorts = {}
+    for row in rows:
+        if not row["settled"]:
+            continue
+        try:
+            dt = datetime.fromisoformat(row["at"])
+        except ValueError:
+            continue
+        key = f"{dt.year}-Q{(dt.month-1)//3+1}/{row['domain']}"
+        cohorts.setdefault(key, []).append(row)
+
+    def measure(group, metric):
+        wins = sum(r["delivered"] for r in group)
+        if metric == "delivery_rate":
+            return wins / len(group)
+        if metric == "excellence_rate":
+            if any("excellence" not in r for r in group):
+                return None
+            return sum(r["excellence"] == "pass" and not r["quality_rejected"] for r in group)/len(group)
+        field = "owner" if metric == "owner_minutes_per_delivery" else "dispatch_cents"
+        if not wins or any(r.get(field) is None for r in group):
+            return None
+        return sum(r[field] for r in group) / wins / (100 if field == "dispatch_cents" else 1)
+
+    result = []
+    for name, group in cohorts.items():
+        for change in {json.dumps(r["mechanism"], sort_keys=True) for r in group if r.get("mechanism")}:
+            plan = json.loads(change)
+            used = [r for r in group if r.get("mechanism") == plan]
+            control = [r for r in group if not r.get("mechanism")]
+            metric = plan["metric"]
+            delta = None
+            if min(len(control), len(used)) >= 2:
+                before, after = measure(control, metric), measure(used, metric)
+                if before is not None and after is not None:
+                    delta = after - before if metric.endswith("_rate") else before - after
+            action = ("insufficient_data" if delta is None else "retire" if delta <= 0
+                      else "keep" if delta >= plan["improvement"] else "review")
+            result.append(dict(cohort=name, plan=plan, delta=delta, recommendation=action,
+                               treated=len(used), control=len(control)))
+    return result

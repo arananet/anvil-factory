@@ -8,7 +8,16 @@ from .executor import CommandExecutor, HttpExecutor
 
 
 def bind_runtime(policy, executor):
-    if policy.isolated:
+    if policy.isolated and "launcher" in policy.isolated:
+        import shlex
+        program = (policy.root / policy.isolated["launcher"]).resolve(strict=True)
+        if (not program.is_relative_to(policy.root) or not program.is_file()
+                or not os.access(program, os.X_OK) or type(executor) is not CommandExecutor
+                or policy.isolated.get("isolation_verified") is not True):
+            raise ValueError("Operator launcher requires a verified isolated command runtime")
+        executor.template = shlex.quote(str(program)) + " {packet} {output}"
+        executor.sandbox = None
+    elif policy.isolated:
         if type(executor) is not CommandExecutor:
             raise ValueError("Isolated policy requires the Docker command executor")
         image = policy.isolated["image"]
