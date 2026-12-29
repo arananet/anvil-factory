@@ -2335,7 +2335,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # unrouted stations); the hand-off never carries an unresolved label.
         if policy and station_id in policy.models and _consumes_model_handoff(executor):
             from .performance import choose
-            configured_model = choose(policy.rows, station_id, policy.models[station_id]) or configured_model
+            candidates = policy.models[station_id]
+            selected = choose(policy.rows, station_id, candidates)
+            if not selected and station_id in policy.routes and not any(
+                    r["stations"].get(station_id, {}).get("model") in candidates for r in policy.rows):
+                from .benchmark import recommendation
+                selected = recommendation(policy.root, policy.routes[station_id], candidates)
+            configured_model = selected or configured_model
         handoff_model = resolve_model(configured_model)
         # R10 (round 4): resolution happens here, once, after every override
         # (registry, project config, routing, guided) has produced the final

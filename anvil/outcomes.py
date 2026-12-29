@@ -66,6 +66,7 @@ class OutcomePolicy:
         if (type(self.repeats) is not int or not 1 <= self.repeats <= 100
                 or type(self.threshold) not in (int, float) or not 0 < self.threshold <= 1):
             raise ValueError("Invalid repeat count or satisfaction rate")
+        self.routes = cfg.get("benchmark_routes", {})
         self.models = cfg.get("model_candidates", {})
         self.rows = [r for r in history(root) if r["domain"] == self.domain and r["settled"]]
         self.context = ""
