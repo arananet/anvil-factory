@@ -68,6 +68,15 @@ def validate(text, station, required=()):
                 raise ValueError("cite each current interaction artifact exactly once")
             if not isinstance(observation, str) or not observation.strip():
                 raise ValueError("each evidence item needs an observation")
+            if visual and path.endswith("-pair.png"):
+                from .excellence import RUBRICS
+                keys = RUBRICS["visual"] if station == "reviewer-design" else ["controls", "pacing", "usability"]
+                scores = item.get("scores")
+                if not isinstance(scores, dict) or any(type(scores.get(k)) is not int or
+                                                       not 0 <= scores[k] <= 10 for k in keys):
+                    raise ValueError("Each transition requires integer scores from 0 to 10")
+                if any(scores[k] < 8 for k in keys) and obj["quality"]["verdict"] == "pass":
+                    raise ValueError("Transition below 8 cannot pass quality")
             seen.add(path)
         if seen != set(required):
             raise ValueError("missing evidence: " + ", ".join(sorted(set(required) - seen)))
@@ -75,12 +84,17 @@ def validate(text, station, required=()):
 
 
 def instruction(paths):
+    from .excellence import RUBRICS
     return ("\nDesign and UX reviewers must include both quality and compliance objects, each "
             "with verdict and findings. Overall verdict must reflect the stricter judgment. "
             "Tests reviewers use top-level findings. "
             "Inspect the current trace and each paired image. Include nonempty findings "
             "and an evidence array in your review JSON. For each listed path include "
             '{"path":"exact relative path","observation":"what you observed in this artifact"}. '
+            "For every -pair.png evidence item, design and UX must add a scores object. "
+            "Grade both frames against the anchors and give the lower score per dimension "
+            "as an integer 0 to 10. Below 8 requires a nonpassing quality verdict. "
+            f"Design keys {json.dumps(RUBRICS['visual'])}. UX keys controls, pacing, usability. "
             "Report defects with the affected action and expected behavior.\n"
             + MARKER + json.dumps(paths) + "\n")
 

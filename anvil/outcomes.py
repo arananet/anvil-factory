@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import subprocess
 
-from .excellence import visual_review
+from .excellence import visual_review, grade_states
 from .controls import policy_digest
 from .performance import history, architecture, interval, review_practices
 
@@ -48,13 +48,25 @@ class OutcomePolicy:
             raise ValueError("Release requires a time budget")
         if self.owner_budget is not None and (type(self.owner_budget) is not int or self.owner_budget <= 0):
             raise ValueError("Invalid owner minutes")
+        self.replay = None
+        self.rendered = None
         self.visual = cfg.get("visual")
+        self.explorer = cfg.get("explorer")
+        if "explorer" in cfg:
+            e = self.explorer
+            if (not self.visual or not isinstance(e, dict) or not e.get("adapter")
+                    or not isinstance(e.get("goal"), str) or not e["goal"].strip()
+                    or type(e.get("steps")) is not int or not 4 <= e["steps"] <= 30
+                    or type(e.get("minimum", 8)) is not int or not 1 <= e.get("minimum", 8) <= 10):
+                raise ValueError("Explorer needs visual policy, goal, adapter and 4–30 steps")
+        self.lesson = cfg.get("lesson")
         self.domain = cfg.get("domain", "general")
         self.repeats = cfg.get("repeats", 1)
         self.threshold = cfg.get("satisfaction", 1)
         if (type(self.repeats) is not int or not 1 <= self.repeats <= 100
                 or type(self.threshold) not in (int, float) or not 0 < self.threshold <= 1):
             raise ValueError("Invalid repeat count or satisfaction rate")
+        self.routes = cfg.get("benchmark_routes", {})
         self.models = cfg.get("model_candidates", {})
         self.rows = [r for r in history(root) if r["domain"] == self.domain and r["settled"]]
         self.context = ""
@@ -92,6 +104,11 @@ class OutcomePolicy:
                     self.order_spent = self._spent(db)
         self.history = []
         self.passed = False
+
+    def check_assessment_budget(self):
+        for station, config in (("visual_judge", self.visual), ("explorer", self.explorer)):
+            if config and station not in self.fees and config.get("free") is not True:
+                raise ValueError(f"Declare a fee and partition for {station} or explicitly attest free execution")
 
     def _spent(self, db):
         return dict(db.execute("SELECT station, sum(cents) FROM charges WHERE wo=? GROUP BY station",
@@ -153,9 +170,18 @@ class OutcomePolicy:
             for case in self.public:
                 ok, output = self.observe(case)
                 record["observations"].append({"actual": output, "match": ok})
+            if self.explorer:
+                if not self.rendered:
+                    raise ValueError("Missing exploration")
+                for trace in self.rendered[1]:
+                    result = trace["states"][-1]["exploration"]
+                    record["observations"].append(dict(exploration=result, match=result["passed"]))
             if self.visual:
-                comparison = visual_review(self.root, self.visual, captures, self.project,
-                                           len(self.history), review=len(self.history) > 1)
+                if self.replay:
+                    comparison = grade_states(self, *self.rendered)
+                else:
+                    comparison = visual_review(self.root, self.visual, captures, self.project,
+                                               len(self.history), review=len(self.history) > 1)
                 record["observations"].append({"visual": comparison, "match": comparison.get("passed", False)})
             if len(self.history) > 1:
                 record["excellence"] = "pass" if all(x["match"] for x in record["observations"]) else "fail"
@@ -172,8 +198,30 @@ class OutcomePolicy:
         results = [self.observe(case)[0] for _ in range(self.repeats) for case in self.private]
         return dict(interval(sum(results), len(results)), wins=sum(results))
 
+    def restore_replay(self, run):
+        if not self.visual:
+            return
+        if len(run) != 32 or any(c not in "0123456789abcdef" for c in run):
+            raise ValueError("Invalid run")
+        packet = json.loads((self.root / (run + ".ready")).read_text())
+        if packet["policy_digest"] != self.digest or packet["work_order_id"] != self.order:
+            raise ValueError("Wrong replay policy")
+        self.replay = packet.get("replay")
+        if self.replay:
+            self.history = [{"observations": packet["evidence"]}]
+
     def verify(self):
-        if self.visual:
+        if self.replay:
+            self.check_assessment_budget()
+            import uuid
+            from .journey import capture
+            directory = self.project / "runs" / self.order / ("journey-" + uuid.uuid4().hex)
+            _, traces = capture(self.project, directory, explorer=self if self.explorer else None, **self.replay)
+            if self.explorer and not all(t["states"][-1]["exploration"]["passed"] for t in traces):
+                return False
+            if not grade_states(self, directory, traces)["passed"]:
+                return False
+        elif self.visual:
             from .capture import capture_breakpoints
             capture = capture_breakpoints(self.project, self.project / "runs" / self.order / "evidence")
             if not capture["success"] or not visual_review(

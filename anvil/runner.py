@@ -1710,6 +1710,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 raise ValueError("Cannot resume after policy changes")
             if not prior.get("passed") or prior.get("anchor") != policy.anchor or prior.get("examples") != policy.public:
                 raise ValueError("Cannot resume without a matching passed outcome")
+            policy.restore_replay(resume["report"]["run_id"])
             policy.history = list(prior["attempts"])
             if not policy.verify():
                 raise ValueError("Current artifact failed re-verification")
@@ -2197,6 +2198,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         raise ValueError(f"missing fresh test-writer scenario {journey_file}")
                     journey_plan = json.loads(path.read_text(encoding="utf-8"))
                 journey.validate(journey_plan)
+                if policy:
+                    policy.check_assessment_budget()
                 iteration_limit = iteration.attempt_limit(settings, work_order.id, policy)
                 if builder_attempt >= iteration_limit:
                     raise ValueError("builder attempts exhausted")
@@ -2334,7 +2337,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # unrouted stations); the hand-off never carries an unresolved label.
         if policy and station_id in policy.models and _consumes_model_handoff(executor):
             from .performance import choose
-            configured_model = choose(policy.rows, station_id, policy.models[station_id]) or configured_model
+            candidates = policy.models[station_id]
+            selected = choose(policy.rows, station_id, candidates)
+            if not selected and station_id in policy.routes and not any(
+                    r["stations"].get(station_id, {}).get("model") in candidates for r in policy.rows):
+                from .benchmark import recommendation
+                selected = recommendation(policy.root, policy.routes[station_id], candidates)
+            configured_model = selected or configured_model
         handoff_model = resolve_model(configured_model)
         # R10 (round 4): resolution happens here, once, after every override
         # (registry, project config, routing, guided) has produced the final
@@ -3297,7 +3306,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if prior_render:
                         inspection = iteration.read_inspection(inspection_file, prior_render, changed)
                         cycle["inspection"] = inspection
-                    capture_result, traces = journey.capture(project, directory, serving, journey_plan)
+                    capture_result, traces = journey.capture(project, directory, serving, journey_plan,
+                                                            explorer=policy if policy and policy.explorer else None)
+                    if policy and policy.visual:
+                        policy.replay = dict(config=serving, plan=journey_plan)
+                        policy.rendered = directory, traces
                     frames, comparisons = iteration.comparisons(project, directory, traces, frozen_refs, prior_render)
                     cycle["comparisons"] = comparisons
                     evidence_digest = journey.evidence_digest(directory)

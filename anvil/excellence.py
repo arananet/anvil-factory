@@ -9,7 +9,7 @@ from .model import WorkOrder, validate_path_component
 
 
 RUBRICS = {
-    "visual": ["composition and hierarchy", "palette and contrast", "texture and detail", "responsive layout"],
+    "visual": ["composition and hierarchy", "palette and contrast", "texture", "detail", "lighting", "visual consistency", "responsive layout"],
     "service": ["observable behaviour", "error handling", "latency", "data integrity"],
     "migration": ["row parity", "rollback", "idempotence", "downtime"],
     "product": ["task completion", "accessibility", "state transitions", "failure recovery"],
@@ -53,7 +53,13 @@ def prepare(project, root, order, intent):
     anchors = [{"source": r["source"], "standard": r["standard"]} for r in chosen]
     brief = {"intent": intent, "domain": domain, "rubric": RUBRICS[domain], "references": anchors,
              "architecture": best["architecture"], "criteria": best["criteria"]}
+    for field in ("visual_identity", "interactions", "vocabulary"):
+        if best.get(field):
+            brief[field] = best[field]
+    brief["verified_precedents"], brief["production_observations"] = experience(root, project, domain)
     policy = dict(settings["policy"])
+    policy["lesson"] = {k: brief[k] for k in ("architecture", "references", "visual_identity",
+                                              "interactions", "vocabulary", "criteria") if k in brief}
     if settings.get("specify"):
         # Untrusted generated text cannot choose executables or change budgets.
         scenarios = adapter(root, settings["specify"], brief)
@@ -120,8 +126,9 @@ def visual_review(root, config, captures, project, attempt, review=True):
     reference = (root / config["reference"]).resolve(strict=True)
     if not reference.is_relative_to(root):
         raise ValueError("Reference outside operator storage")
+    viewport = config.get("viewport", (config["width"], config["height"]))
     images = [Path(c["path"]).resolve(strict=True) for c in captures
-              if c["width"] == config["width"] and c["height"] == config["height"]]
+              if (c["width"], c["height"]) == viewport]
     if len(images) != 1 or not images[0].is_relative_to(project):
         raise ValueError("Required viewport missing")
     frames = []
@@ -131,7 +138,7 @@ def visual_review(root, config, captures, project, attempt, review=True):
         if key == "reference" and config.get("sha256") and hashlib.sha256(raw).hexdigest() != config["sha256"]:
             raise ValueError("Reference changed after filing")
         with Image.open(BytesIO(raw)) as img:
-            if img.size != (config["width"], config["height"]):
+            if img.size != ((config["width"], config["height"]) if key == "reference" else viewport):
                 raise ValueError("Viewport mismatch")
             frames.append(img.convert("RGB"))
         payload[key] = base64.b64encode(raw).decode("ascii")
@@ -143,12 +150,12 @@ def visual_review(root, config, captures, project, attempt, review=True):
         evidence = images[0]
     else:
         evidence.write_bytes(raw)
-    difference = ImageChops.difference(*frames)
+    difference = ImageChops.difference(frames[0].resize(viewport), frames[1])
     result = {"frame": str(evidence.relative_to(project)),
               "mean_channel_error": [round(x, 2) for x in ImageStat.Stat(difference).mean]}
     if review:
         rubric = RUBRICS["visual"]
-        verdict = adapter(root, config["judge"], dict(payload, rubric=rubric))
+        verdict = adapter(root, config["judge"], dict(payload, rubric=rubric, phase=config.get("phase")))
         scores = verdict["scores"]
         minimum = config.get("minimum", 8)
         if (type(minimum) is not int or not 1 <= minimum <= 10 or
@@ -170,3 +177,57 @@ def calibration(labels):
         counts[key] += 1
     return dict(counts, samples=len(labels),
                 agreement=(counts["true_positive"] + counts["true_negative"]) / len(labels) if labels else None)
+
+
+def grade_states(policy, directory, traces):
+    """Keep the best prior score per dimension, state and viewport."""
+    from .journey import PHASES
+    prior = {}
+    for attempt in policy.history:
+        for item in attempt["observations"]:
+            for state in item.get("visual", {}).get("states", []):
+                for key, score in state["scores"].items():
+                    pair = state["id"], key
+                    prior[pair] = max(score, prior.get(pair, 0))
+    results = []
+    cfg = policy.visual
+    if not any(t["viewport"] == [cfg["width"], cfg["height"]] for t in traces):
+        raise ValueError("Required viewport missing")
+    for trace in traces:
+        w, h = trace["viewport"]
+        if [s["phase"] for s in trace["states"]] != list(PHASES):
+            raise ValueError("Incomplete visual journey")
+        for frame in trace["states"]:
+            phase = frame["phase"]
+            identity = f"{w}x{h}/{phase}"
+            config = dict(cfg, viewport=(w, h), phase=phase)
+            capture = dict(path=directory / frame["frame"], width=w, height=h)
+            if "visual_judge" in getattr(policy, "fees", {}) and policy.charge("visual_judge") is None:
+                raise ValueError("Visual judge budget exhausted")
+            result = visual_review(policy.root, config, [capture], policy.project, len(policy.history))
+            regressions = {key: prior[identity, key] for key, score in result["scores"].items()
+                           if score < prior.get((identity, key), 0)}
+            result.update(id=identity, regressions=regressions, passed=result["passed"] and not regressions)
+            results.append(result)
+    return dict(states=results, passed=all(r["passed"] for r in results))
+
+
+def project_key(project):
+    return hashlib.sha256(str(project.resolve()).encode()).hexdigest()
+
+
+def experience(root, project, domain):
+    """Read current receipts so a rollback also revokes the corresponding lesson."""
+    key = project_key(project)
+    lessons, observations = [], []
+    for path in root.glob("*.release"):
+        state = json.loads(path.read_text())
+        if state.get("project") != key or state.get("domain") != domain:
+            continue
+        for action, receipt in state["actions"].items():
+            if not receipt["ok"] or "feedback" in receipt or "latency_ms" in receipt:
+                observations.append(dict(order=state["order"], action=action, **receipt))
+        if state.get("delivered") is True and state.get("lesson"):
+            lessons.append(dict(at=state["verified_at"], order=state["order"], **state["lesson"]))
+    return (sorted(lessons, key=lambda item: item["at"])[-3:],
+            sorted(observations, key=lambda item: item["at"])[-8:])

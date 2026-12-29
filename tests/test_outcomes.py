@@ -42,6 +42,15 @@ class OutcomeTests(unittest.TestCase):
         self.assertEqual(runtime.calls.count("builder"), 2, report.get("termination_reason"))
         return report
 
+    def test_unpriced_assessment_requires_explicit_free_adapter(self):
+        self.cfg.update(visual=dict(free=True), explorer=dict(goal="Win", adapter="bot", steps=5))
+        self.save()
+        with self.assertRaisesRegex(ValueError, "explorer"):
+            OutcomePolicy.load(self.project, WO).check_assessment_budget()
+        self.cfg["explorer"]["free"] = True
+        self.save()
+        OutcomePolicy.load(self.project, WO).check_assessment_budget()
+
     def test_second_pass_gets_public_observation(self):
         report = self.build()
         self.assertTrue(report["outcome"]["passed"])

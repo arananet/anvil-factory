@@ -7,7 +7,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .excellence import adapter
+from .excellence import adapter, project_key
 from .line import load_resume
 from .outcomes import OutcomePolicy, delivery_state
 
@@ -41,6 +41,7 @@ def decision_packet(project, run_id, policy, steps, preview, reviews):
                   owner_budget_minutes=policy.owner_budget, reviews=reviews,
                   cost_cents=sum(policy.order_spent.values()), domain=policy.domain,
                   excellence=policy.history[-1]["excellence"], holdouts=policy.history[-1]["holdouts"],
+                  replay=getattr(policy, "replay", None),
                   evidence=policy.history[-1]["observations"],
                   stations=[s["station"] for s in steps if s.get("status") == "executed"])
     atomic(base, packet)
@@ -98,7 +99,8 @@ def release(project, order, minutes, monitor=False):
         delay = datetime.fromisoformat(approval["approved_at"]) - datetime.fromisoformat(ready["ready_at"])
         if delay.total_seconds() < 0:
             raise ValueError("Approval predates decision packet")
-        state = dict(approval=approval, owner_minutes=minutes, owner_overrun=minutes > policy.owner_budget,
+        state = dict(project=project_key(project), domain=policy.domain, order=order, lesson=policy.lesson,
+                     approval=approval, owner_minutes=minutes, owner_overrun=minutes > policy.owner_budget,
                      gate_seconds=delay.total_seconds(), actions={})
     actions = state["actions"]
     if monitor and not state.get("delivered"):
@@ -123,6 +125,12 @@ def release(project, order, minutes, monitor=False):
                 or not receipt.get("revision") or (name != "merge" and receipt["revision"] != request["revision"])):
             raise ValueError("Adapter receipt does not identify the expected run and revision")
         actions[name] = dict(ok=receipt["ok"], revision=receipt["revision"], at=now())
+        sample = receipt.get("latency_ms")
+        if type(sample) is int and 0 <= sample <= 3600000:
+            actions[name]["latency_ms"] = sample
+        feedback = receipt.get("feedback")
+        if isinstance(feedback, str) and feedback.strip():
+            actions[name]["feedback"] = feedback.strip()[:500]
         state.pop("pending")
         save()
         return actions[name]
@@ -134,6 +142,7 @@ def release(project, order, minutes, monitor=False):
         save()
         return state
     if "merge" not in actions:
+        policy.restore_replay(run)
         if ready["fingerprint"] != artifact(project) or not policy.verify() or ready["fingerprint"] != artifact(project):
             raise ValueError("The approved build changed or failed verification")
         report["human_required"] = False
@@ -143,6 +152,7 @@ def release(project, order, minutes, monitor=False):
     atomic(project / "merge_records" / (order + ".json"),
            dict(merged=True, work_order_id=order, run_id=run, revision=merged["revision"]))
     if not act("deploy")["ok"]:
+        state["delivered"] = False
         report["deployment_status"] = "deploy_failed"
         save()
         raise ValueError("Deployment failed")

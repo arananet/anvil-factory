@@ -46,11 +46,17 @@ def benchmark(root, config):
     selected = config.get("cases", list(CASES))
     if not selected or len(set(selected)) != len(selected) or not set(selected) <= CASES.keys():
         raise ValueError("Select unique known benchmark tasks")
+    baselines = config.get("baselines", {})
+    for case, baseline in baselines.items():
+        if case not in selected or not all(isinstance(baseline.get(k), str) and baseline[k].strip()
+                                            for k in ("product", "version", "artifact")):
+            raise ValueError("Expected product, version and reference artifact for selected case")
     run = uuid.uuid4().hex
     path = root / (run + ".benchmark.json")
     schedule = [(i, key, name) for i in range(repeats) for key in selected for name in candidates]
     random.Random(config.get("seed", 0)).shuffle(schedule)
     report = dict(run=run, cap_cents=cap, trials=[], summary={})
+    report["baselines"] = baselines
     for repeat, case, name in schedule:
         brief, criteria = CASES[case]
         task = dict(case=case, brief=brief, repeat=repeat, cap_cents=cap,
@@ -71,7 +77,12 @@ def benchmark(root, config):
                 artifact = submission["artifact"]
                 if not isinstance(artifact, str) or not artifact.strip():
                     raise ValueError("Missing artifact")
-                grade = adapter(root, judge, dict(task, artifact=artifact, criteria=criteria))
+                grading = dict(task, artifact=artifact, criteria=criteria)
+                if case in baselines:
+                    grading["baseline"] = baselines[case]
+                    criteria = [*criteria, "meets or exceeds baseline"]
+                    grading["criteria"] = criteria
+                grade = adapter(root, judge, grading)
                 if not all(type(grade["checks"][key]) is bool for key in criteria) or not grade["evidence"]:
                     raise ValueError("Incomplete evaluation")
                 trial.update(passed=all(grade["checks"][key] for key in criteria),
@@ -85,7 +96,41 @@ def benchmark(root, config):
         spent = None if any(t["cents"] is None for t in trials) else sum(t["cents"] for t in trials)
         report["summary"][name] = dict(interval(wins, len(trials)), cents=spent,
                                        usd_per_pass=spent/100/wins if wins and spent is not None else None)
+    report["by_case"] = {case: rank([t for t in report["trials"] if t["case"] == case])
+                         for case in selected}
     if config.get("labels"):
         report["calibration"] = calibration(config["labels"])
     atomic(path, report)
     return report
+
+
+def rank(trials):
+    """Compare equal-budget candidates within one task, including failures."""
+    rows = {}
+    for name in sorted({t["candidate"] for t in trials}):
+        cohort = [t for t in trials if t["candidate"] == name]
+        wins = sum(t["passed"] for t in cohort)
+        stats = interval(wins, len(cohort))
+        known = all(t["cents"] is not None for t in cohort)
+        cost = sum(t["cents"] for t in cohort) if known else None
+        efficiency = stats["wilson95"][0] * len(cohort) * 100 / cost if cost and wins else None
+        rows[name] = dict(stats, cents=cost, usd_per_pass=cost/100/wins if known and wins else None,
+                          lower_passes_per_usd=efficiency)
+    return rows
+
+
+def recommendation(root, route, candidates):
+    """Use an explicitly selected completed comparison only for cold starts."""
+    path = (root / route["report"]).resolve(strict=True)
+    if not path.is_relative_to(root) or not path.name.endswith(".benchmark.json"):
+        raise ValueError("Invalid operator benchmark")
+    report = json.loads(path.read_text())
+    case = route["case"]
+    if report["baselines"][case]["version"] != route["version"]:
+        raise ValueError("Benchmark version changed")
+    rows = report["by_case"][case]
+    if not candidates or any(m not in rows or rows[m]["n"] < 5 or
+                             rows[m]["cents"] is None for m in candidates):
+        return None
+    eligible = {m: rows[m]["lower_passes_per_usd"] for m in candidates if rows[m]["lower_passes_per_usd"]}
+    return max(eligible, key=eligible.get) if eligible else None

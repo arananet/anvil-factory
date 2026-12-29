@@ -82,6 +82,10 @@ for line in packet.read_text().splitlines():
             obj['quality'] = {'verdict':'pass','findings':['Trail controls remained visible']}
         obj['evidence'] = [{'path': p, 'observation': 'Observed transition in ' + p}
                            for p in json.loads(line.split(': ', 1)[1])]
+        for item in obj['evidence']:
+            item['scores'] = dict.fromkeys(['composition and hierarchy', 'palette and contrast',
+                'texture', 'detail', 'lighting', 'visual consistency', 'responsive layout',
+                'controls', 'pacing', 'usability'], 9)
         review.write_text(json.dumps(obj))
 """)
         cfg = {"servable": {"static_root": "site", "breakpoints": [
@@ -206,3 +210,54 @@ for line in packet.read_text().splitlines():
                          attempts[1]["interaction_gate"]["trace"])
         self.assertTrue(reviewers_run(h))
         self.assertEqual(h.calls().count("builder"), 3)
+
+
+class ExperienceTests(unittest.TestCase):
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_independent_explorer(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "project"
+            project.mkdir()
+            (project / "index.html").write_text(HTML)
+            policy = SimpleNamespace(root=root, explorer=dict(adapter="bot", steps=4, goal="Win"))
+            config = dict(static_root=".", breakpoints=[dict(width=900, height=640)])
+            def bot(root, name, data):
+                self.assertNotIn("plan", data)
+                self.assertIn("screenshot", data)
+                if data["evaluate"]:
+                    return dict(scores=dict(controls=9, pacing=9, usability=9), feedback="clear")
+                return dict(point=[[25, 16], [25, 16], [25, 16], [75, 16]][len(data["actions"])])
+            with patch("anvil.excellence.adapter", bot):
+                _, traces = journey.capture(project, project / "first", config, scenario(), policy)
+            self.assertTrue(traces[0]["states"][-1]["exploration"]["passed"])
+            with patch("anvil.excellence.adapter", return_value=dict(point=[400, 400])):
+                _, traces = journey.capture(project, project / "second", config, scenario(), policy)
+            self.assertFalse(traces[0]["states"][-1]["exploration"]["passed"])
+
+    def test_grade_all_views(self):
+        from types import SimpleNamespace
+        from anvil.excellence import grade_states
+        traces = [dict(viewport=[w, 640], states=[dict(phase=p, frame=p) for p in journey.PHASES])
+                  for w in (400, 900)]
+        policy = SimpleNamespace(visual=dict(width=900, height=640), history=[], root=None, project=None)
+        def grade(root, config, captures, project, attempt):
+            worse = attempt and config["phase"] == "changed" and config["viewport"][0] == 400
+            return dict(passed=True, scores=dict(detail=8 if worse else 9))
+        with patch("anvil.excellence.visual_review", grade):
+            first = grade_states(policy, Path("."), traces)
+            self.assertEqual(len(first["states"]), 10)
+            policy.history.append(dict(observations=[dict(visual=first)]))
+            second = grade_states(policy, Path("."), traces)
+            self.assertFalse(second["passed"])
+            self.assertEqual(second["states"][1]["regressions"], {"detail": 9})
+
+    def test_weak_transition_cannot_pass(self):
+        from anvil.review_contract import validate
+        path = "changed-pair.png"
+        section = dict(verdict="pass", findings=["reached game"])
+        item = dict(path=path, observation="slow", scores=dict(controls=9, usability=9, pacing=5))
+        review = dict(station="reviewer-ux", verdict="pass", quality=section, compliance=section, evidence=[item])
+        with self.assertRaisesRegex(ValueError, "below 8"):
+            validate(json.dumps(review), "reviewer-ux", [path])

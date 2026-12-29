@@ -276,3 +276,5 @@ If ANVIL is useful to you, a star helps other builders find it.
 See [Outcome controls](docs/OUTCOME-CONTROLS.md) for executable acceptance examples, fixed dispatch budgets and delivery evidence.
 
 [Six-phase factory guide](docs/EXCELLENCE.md) · Run a local simulation with `python tools/demo_excellence.py`.
+
+See [Experience quality](docs/experience-quality.md) for interactive grading, exploration, benchmarking and production feedback.
