@@ -2198,6 +2198,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         raise ValueError(f"missing fresh test-writer scenario {journey_file}")
                     journey_plan = json.loads(path.read_text(encoding="utf-8"))
                 journey.validate(journey_plan)
+                if policy:
+                    policy.check_assessment_budget()
                 iteration_limit = iteration.attempt_limit(settings, work_order.id, policy)
                 if builder_attempt >= iteration_limit:
                     raise ValueError("builder attempts exhausted")

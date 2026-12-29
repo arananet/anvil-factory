@@ -39,7 +39,9 @@ optional and runs in a separate browser context on the same server. Use
 disposable test data and an isolated environment. Browser contexts do not
 reset server data. Screen content goes to the configured assessment service.
 
-Use local, free adapters by default. For billed adapters configure contractual
+For local zero-cost adapters explicitly set `"free": true` inside each of
+visual and explorer. Existing interactive visual policies need this declaration
+or a fee before the next build. For billed adapters configure contractual
 maximum cents in the policy fee map and station partitions under
 `visual_judge` and `explorer`. The harness reserves the full fee per interactive
 assessment, including release replay. Budget five visual calls and up to

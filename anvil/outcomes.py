@@ -105,6 +105,11 @@ class OutcomePolicy:
         self.history = []
         self.passed = False
 
+    def check_assessment_budget(self):
+        for station, config in (("visual_judge", self.visual), ("explorer", self.explorer)):
+            if config and station not in self.fees and config.get("free") is not True:
+                raise ValueError(f"Declare a fee and partition for {station} or explicitly attest free execution")
+
     def _spent(self, db):
         return dict(db.execute("SELECT station, sum(cents) FROM charges WHERE wo=? GROUP BY station",
                                (self.order,)))
@@ -207,6 +212,7 @@ class OutcomePolicy:
 
     def verify(self):
         if self.replay:
+            self.check_assessment_budget()
             import uuid
             from .journey import capture
             directory = self.project / "runs" / self.order / ("journey-" + uuid.uuid4().hex)
