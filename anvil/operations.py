@@ -58,6 +58,8 @@ def board(project):
             except (OSError, ValueError):
                 return {}
         state, report = read("state.json"), read("report.json")
+        if not state and not report:
+            continue
         current = state.get("state") == "running"
         if current and state.get("run_id") != report.get("run_id"):
             report = {}
@@ -224,7 +226,7 @@ def portfolio(projects, at=None):
     decisions = timely = 0
     for project in projects:
         for row in board(project):
-            row["project"] = str(project)
+            row["project"] = str(project.resolve())
             built = row.pop("built_at")
             release_state = row.get("release") or {}
             approved = (release_state.get("approval") or {}).get("approved_at")
@@ -282,3 +284,64 @@ def reject(project, order, actor, minutes, reason):
     report.update(release=state, human_required=False, verdict="rejected")
     atomic(path, report)
     return state
+
+
+def dashboard(data, live=False):
+    """Standalone owner view. Keep potentially private operator data local."""
+    from html import escape
+
+    def cell(value):
+        return escape("Unknown" if value is None else str(value))
+
+    def money(value):
+        return "Unknown" if value is None else f"${value:.2f}"
+
+    def row(item):
+        age = item.get("age_hours")
+        age_text = f"{age/24:.1f} days" if age is not None else None
+        packet = item.get("decision") or {}
+        content = dict(excellence=packet.get("excellence"), preview=packet.get("preview"),
+                       evidence=packet.get("evidence"), diff=packet.get("diff"),
+                       panel=item["panel"], questions=item["questions"])
+        return (f'<tr class="{"late" if item.get("overdue") else ""}">'
+                f'<td>{cell(Path(item["project"]).name)}<br><strong>{cell(item["order"])}</strong></td>'
+                f'<td>{cell(item["station"] or item["verdict"])}<br>{cell(item["delivery"].replace("_", " "))}</td>'
+                f'<td>{money(item["usd"])}</td><td>{cell(age_text)}</td>'
+                f'<td>{cell(item["iterations"] if item["iteration_limit"] else None)} / {cell(item["iteration_limit"])}</td>'
+                f'<td>{"Decision needed" if item["waiting"] else "—"}'
+                f'<details><summary>Review evidence</summary><pre>{cell(json.dumps(content, indent=2))}'
+                '</pre></details></td></tr>')
+
+    def table(title, items):
+        body = "".join(map(row, items))
+        return (f'<h2>{title} ({len(items)})</h2><div><table><thead><tr><th>Order</th><th>Progress</th>'
+                '<th>USD</th><th>Waiting</th><th>Attempts</th><th>Owner</th></tr></thead>'
+                f'<tbody>{body}</tbody></table></div>')
+
+    known = len(data["undelivered"]) - data["unpriced"]
+    cost = money(data["known_sunk_usd"]) if known or not data["unpriced"] else "Unknown"
+    refresh = '<meta http-equiv="refresh" content="15">' if live else ''
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">{refresh}
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ANVIL deliveries</title>
+<style>
+body{{font:16px/1.5 system-ui;color:#172940;background:#f5f6fa;margin:4vw}}
+table{{width:100%;background:white;border-collapse:collapse;text-align:left}}
+div{{overflow:auto}}td,th{{padding:1em;border-bottom:1px solid #ced5de;vertical-align:top}}
+th{{color:white;background:#153247}}summary{{color:#075897;cursor:pointer}}
+@media(max-width:760px){{
+table,tbody,tr,td{{display:block}}thead{{display:none}}tr{{border-bottom:6px solid #f5f6fa}}
+td{{display:grid;grid-template-columns:6rem minmax(0,1fr);padding:.65em 1em;border:0}}
+td br{{display:none}}td strong,td details{{grid-column:2}}td::before{{font-weight:600;color:#456070}}
+td:nth-child(1)::before{{content:"Order"}}td:nth-child(2)::before{{content:"Progress"}}
+td:nth-child(3)::before{{content:"USD"}}td:nth-child(4)::before{{content:"Waiting"}}
+td:nth-child(5)::before{{content:"Attempts"}}td:nth-child(6)::before{{content:"Owner"}}
+td{{overflow-wrap:anywhere}}td:nth-child(2){{display:block}}td:nth-child(2) br{{display:block}}
+td:nth-child(2)::before{{display:block}}
+}}
+pre{{white-space:pre-wrap;overflow-wrap:anywhere;max-width:36em}}.late{{background:#ffe7cd}}
+</style><main><h1>ANVIL deliveries</h1>
+<p>Undelivered costs <b>{cost}</b> · {data['unpriced']} unpriced ·
+{data['overdue']} waiting at least seven days · {data['unknown_age']} missing build dates</p>
+{table("Built and awaiting delivery", data["undelivered"])}
+{table("Other runs", data["other_runs"])}
+<p>Verified deliveries by month · {cell(data["verified_by_month"])}</p></main></html>"""

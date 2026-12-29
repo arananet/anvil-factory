@@ -78,6 +78,7 @@ def main(argv=None):
     p.add_argument("--reason", choices=("quality", "scope", "cost"), required=True)
     p = sub.add_parser("portfolio")
     p.add_argument("projects", nargs="+", type=Path)
+    p.add_argument("--html", type=Path)
     p.add_argument("--watch", action="store_true")
     p = sub.add_parser("board")
     p.add_argument("project", type=Path)
@@ -106,10 +107,14 @@ def main(argv=None):
         print(json.dumps(reject(args.project, args.order, args.by, args.minutes, args.reason)))
         return 0
     if args.cmd == "portfolio":
-        from .operations import portfolio
+        from .operations import portfolio, dashboard
         import time
         while True:
-            print(json.dumps(portfolio(args.projects), indent=2), flush=True)
+            data = portfolio(args.projects)
+            if args.html:
+                args.html.write_text(dashboard(data, args.watch), encoding="utf-8")
+            else:
+                print(json.dumps(data, indent=2), flush=True)
             if not args.watch:
                 return 0
             time.sleep(5)

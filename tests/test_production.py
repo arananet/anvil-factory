@@ -78,7 +78,12 @@ class Production(unittest.TestCase):
                       outcome=dict(order_spent_cents={"builder": 17}))
         (folder / "report.json").write_text(json.dumps(report))
         now = datetime(2026, 1, 9, tzinfo=timezone.utc)
+        (self.project / "runs" / "orphan").mkdir()
         result = portfolio([self.project], now)
+        self.assertEqual(result["other_runs"], [])
+        from anvil.operations import dashboard
+        result["undelivered"][0]["questions"] = ["<script>"]
+        self.assertNotIn("<script>", dashboard(result))
         self.assertEqual((result["overdue"], result["known_sunk_usd"]), (1, .17))
         (self.project / "merge_records").mkdir()
         (self.project / "merge_records/wo.json").write_text(json.dumps(dict(merged=True, work_order_id="wo", run_id="r")))

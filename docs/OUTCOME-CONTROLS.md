@@ -99,7 +99,7 @@ or explicitly attest that an assessment runs free.
 
 - `python -m anvil.cli portfolio PROJECT [PROJECT ...] --watch` shows outstanding
   orders first, flags seven-day inventory and reports missing dates and costs.
-  Omit --watch for a weekly snapshot. The monthly counts cover current reports.
+  Add --html /private/board.html for a browser dashboard. Keep the output outside submitted trees and restrict access. Omit --watch for a weekly snapshot. The monthly counts cover current reports.
   Keep ANVIL_POLICY_DIR available for reconciliation with durable release receipts.
 - `python -m anvil.cli approve PROJECT ORDER --by LOGIN --release-minutes 4`
   releases the approved revision. Use actual total filing, ruling and review
