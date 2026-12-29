@@ -2,7 +2,9 @@
 
 Barcelona, 2091. A communications blackout has cut the city off. Cross the rooftops, bring three relays back online and take down the Sentinel before you extract.
 
-![The agent fires through the rain at the Sentinel on the helipad](runs/wo-vertice-001/helipad.jpg)
+| Rooftop 07 | Cargo Terminal | Helipad |
+| --- | --- | --- |
+| ![Rooftop firefight](runs/wo-vertice-001/rooftop.jpg) | ![Capturing a relay in the cargo terminal](runs/wo-vertice-001/terminal.jpg) | ![Facing the Sentinel on the helipad](runs/wo-vertice-001/helipad.jpg) |
 
 ## Play
 
@@ -11,7 +13,7 @@ Download the repository and open [public/index.html](public/index.html) in a bro
 To run just this example from a terminal with Git and Python installed, use a sparse checkout.
 
 ```sh
-git clone --filter=blob:none --sparse --single-branch --branch example/vertice-black-rain https://github.com/arananet/anvil-factory.git vertice
+git clone --filter=blob:none --sparse --single-branch --branch main https://github.com/arananet/anvil-factory.git vertice
 cd vertice
 git sparse-checkout set examples/games/vertice-black-rain
 cd examples/games/vertice-black-rain
@@ -53,6 +55,17 @@ node --test tests/game.test.mjs
 ```
 
 The work order, specification and tests cover the adaptation. The tests ran locally. An independent ANVIL reviewer panel and the owner playtest are still pending.
+
+## GitHub Pages
+
+The [demo directory](../../../docs/vertice/) contains the same static files as `public/`. When this repository serves `main` from `/docs` on GitHub Pages, open `vertice/` under the site URL. The repository owner can check the publishing source under Settings → Pages. Changing the source affects the entire site.
+
+After editing the game, run these commands from this example directory to refresh and verify the demo before committing both copies.
+
+```sh
+cp -R public/. ../../../docs/vertice/
+diff -qr public ../../../docs/vertice
+```
 
 ## Credits
 
