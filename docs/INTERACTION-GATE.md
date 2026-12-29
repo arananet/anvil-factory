@@ -211,3 +211,5 @@ includes the attempt number, limit, file changes, inspection and comparison
 paths. Compare owner rejections, review rounds and dollars per delivered
 interactive order over the next ten comparable orders. Inspect cases where
 the extra builder dispatch added cost without reducing owner rework.
+
+[Craft planning, component corrections and independent comparison](craft-review.md) describes the required spec-writer plan and inspection checks for the default interactive line.
