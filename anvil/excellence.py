@@ -60,8 +60,14 @@ def prepare(project, root, order, intent):
     for field in ("visual_identity", "interactions", "vocabulary"):
         if best.get(field):
             brief[field] = best[field]
+    if not brief.get("vocabulary"):
+        brief["vocabulary"] = list(dict.fromkeys(
+            [*RUBRICS[domain], *(tag for ref in chosen for tag in ref["tags"])]))
     brief["verified_precedents"], brief["production_observations"] = experience(root, project, domain)
     policy = dict(settings["policy"])
+    if policy.get("changes_factory") is True or "mechanism" in policy:
+        from .production import validate_change
+        validate_change(policy.get("mechanism"))
     policy["lesson"] = {k: brief[k] for k in ("architecture", "references", "visual_identity",
                                               "interactions", "vocabulary", "criteria") if k in brief}
     if settings.get("specify"):

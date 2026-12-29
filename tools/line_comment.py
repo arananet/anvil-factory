@@ -16,9 +16,8 @@ NEXT = {
     0: "The line approved this work and no human gate is closed. The pull request is ready for review.",
     1: "The line did not approve this work. Read the findings in the run report, fix the cause, and "
        "relabel the issue with `anvil` to run the line again.",
-    3: "A human decision is needed. A maintainer can comment `/anvil approve` on this issue to record "
-       "the approval and resume the line (`/anvil approve --override` when the line's verdict was not "
-       "approved; the override is recorded).",
+    3: "A human decision is needed. To approve, merge, deploy and verify, comment "
+       "`/anvil approve <owner-minutes>` with the total owner time spent on this order.",
     4: "Intake stopped this order. Update the issue with the missing information and relabel it with "
        "`anvil`.",
 }
@@ -44,6 +43,12 @@ def render(report, code, run_url="", branch=""):
         f"- Human review required: {report.get('human_required')}",
         f"- Deployment status: {cell(report.get('deployment_status'))}",
     ]
+    outcome = report.get("outcome") or {}
+    attempts = outcome.get("attempts") or []
+    if attempts:
+        lines[2:2] = [f"- Excellence verdict is **{cell(attempts[-1].get('excellence'))}**",
+                      f"- Builder attempts used {len(attempts)} of {outcome.get('attempt_limit')}",
+                      f"- Reserved or spent USD {sum(outcome.get('order_spent_cents', {}).values())/100:.2f}"]
     # Continuous run accounting: a killed run's record says how it ended.
     # Reports written before that change carry neither key and render as before.
     if report.get("exit_status"):
@@ -78,7 +83,10 @@ def render(report, code, run_url="", branch=""):
     warnings = report.get("warnings") or []
     if warnings:
         lines += ["", "Warnings:"] + [f"- {cell(w)}" for w in warnings]
-    lines += ["", NEXT.get(code, NEXT[1])]
+    if (report.get("release") or {}).get("delivered"):
+        lines += ["", "The approved revision is deployed and verified live."]
+    else:
+        lines += ["", NEXT.get(code, NEXT[1])]
     return "\n".join(lines) + "\n"
 
 

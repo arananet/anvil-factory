@@ -45,7 +45,7 @@ def verified_bound(profile, route, model, rates, size):
 
 
 class Ledger:
-    def __init__(self, tokens, cents, rates, parts, path, meter):
+    def __init__(self, tokens, cents, rates, parts, path, meter, *, resume=False, identity=None):
         self.meter = meter
         self.tokens = positive(tokens)
         self.money = positive(cents) * UNIT
@@ -57,12 +57,43 @@ class Ledger:
         self.rows = []
         self.stop = None
         self.lock = threading.RLock()
+        self.identity = identity
+        if identity:
+            # The operator volume must support local POSIX advisory locks.
+            import fcntl
+            self.guard = path.with_name(path.name + ".lock").open("a")
+            fcntl.flock(self.guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if resume:
+            if not identity:
+                raise ValueError("Recovery needs a bound order and contract")
+            data = json.loads(path.read_text())
+            if (data["identity"] != identity or data["meter"] != meter or data["stopped"]
+                    or data["partitions"] != parts or data["cap_tokens"] != tokens
+                    or data["cap_cents"] != cents or data["cents_per_million"] != list(self.rates)):
+                raise ValueError("Stopped or incompatible ledger")
+            for row in data["calls"]:
+                if row["status"] != "settled":
+                    raise ValueError("Unsettled usage requires reconciliation")
+                a, b = usage_pair(dict(input_tokens=row["input_tokens"], output_tokens=row["output_tokens"],
+                                       total_tokens=row["tokens"]))
+                if (row["station"] not in parts or a > row["input_bound"] or b > row["output_bound"]
+                        or row["units"] != a * rates[0] + b * rates[1]):
+                    raise ValueError("Unsettled or invalid usage requires reconciliation")
+                self.rows.append(row)
+            for station, part in parts.items():
+                own = [r for r in self.rows if r["station"] == station]
+                if (sum(r["tokens"] for r in own) > part
+                        or sum(r["units"] for r in own) > self.money * part // self.tokens):
+                    raise ValueError("Recovered station exceeds partition")
+            if sum(row["tokens"] for row in self.rows) != data["tokens_reserved_or_used"]:
+                raise ValueError("Invalid recovered exposure")
+            return
         path.touch(exist_ok=False)
         self.save()
 
     def save(self):
         exposure = sum(r["units"] for r in self.rows)
-        data = dict(meter=self.meter, cap_cents=self.money // UNIT, cap_tokens=self.tokens,
+        data = dict(identity=self.identity, partitions=self.parts, meter=self.meter, cap_cents=self.money // UNIT, cap_tokens=self.tokens,
                     cents_per_million=self.rates, stopped=self.stop,
                     exposure_usd=f"{exposure // (100 * UNIT)}.{exposure % (100 * UNIT):08d}",
                     tokens_reserved_or_used=sum(r["tokens"] for r in self.rows), calls=self.rows)
@@ -72,6 +103,20 @@ class Ledger:
             stream.flush()
             os.fsync(stream.fileno())
         tmp.replace(self.path)
+
+    def plan(self, requirements):
+        """Map stations to (calls, max input per call, minimum funded output)."""
+        result = {}
+        for name, requirement in requirements.items():
+            calls, n, out = map(positive, requirement)
+            part = self.parts[name]
+            own = [row for row in self.rows if row["station"] == name]
+            units = self.money * part // self.tokens - sum(row["units"] for row in own)
+            tokens = part - sum(row["tokens"] for row in own)
+            max_input = min(tokens // calls - out,
+                            (units // calls - out * self.rates[1]) // self.rates[0])
+            result[name] = dict(max_input=max_input, required=n, feasible=n <= max_input)
+        return result
 
     def reserve_call(self, station, input_bound, requested_output, generate, minimum=1):
         """generate(limit) returns (result, normalized usage mapping)."""

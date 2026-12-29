@@ -12,7 +12,7 @@ name: anvil-line
 # - workflow_dispatch, with an issue number, for a manual start or resume.
 #
 # How the human gate is answered:
-# - An owner, member or collaborator comments `/anvil approve` on the issue.
+# - An owner, member or collaborator comments `/anvil approve <owner-minutes>` on the issue.
 #   The approval is recorded against the run it approves and the line
 #   resumes after the gate (deploy, publish, observe).
 #
@@ -62,7 +62,7 @@ jobs:
       (github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/anvil approve') &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)))
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.ANVIL_OPERATOR_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
     env:
       ANTHROPIC_BASE_URL: ${{ vars.ANVIL_ANTHROPIC_BASE_URL || 'https://gateway.ai.cloudflare.com/v1/693ae9c587f1f2c34328bb47447366b0/arananet-ai-gateway/anthropic' }}
@@ -91,7 +91,6 @@ jobs:
       ACTOR: ${{ github.actor }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
       BASE_BRANCH: ${{ github.event.repository.default_branch }}
-      AUTO_MERGE: ${{ vars.ANVIL_AUTO_MERGE }}
     steps:
       - name: Check out the default branch with history
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
@@ -120,7 +119,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           MODE=run
-          OVERRIDE=""
           case "${EVENT_NAME}" in
             issues)
               python3 -m anvil.cli work-order-from-issue "${GITHUB_EVENT_PATH}" --out-dir work-orders > order.json
@@ -137,8 +135,10 @@ jobs:
           import json, os
           event = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
           words = event["comment"]["body"].split()
-          json.dump({"id": f"wo-gh-{int(event['issue']['number'])}", "work_order": "", "pipeline": None,
-                     "override": words[:3] == ["/anvil", "approve", "--override"]}, open("order.json", "w"))
+          if len(words) != 3 or words[:2] != ["/anvil", "approve"] or not words[2].isascii() or not words[2].isdigit():
+              raise SystemExit("Expected /anvil approve <owner-minutes>")
+          json.dump({"minutes": int(words[2]), "id": f"wo-gh-{int(event['issue']['number'])}", "work_order": "", "pipeline": None,
+                     }, open("order.json", "w"))
           PYEOF
               ;;
             repository_dispatch)
@@ -164,11 +164,11 @@ jobs:
           assert re.fullmatch(r"[a-z0-9][a-z0-9-]*", pipeline), "invalid pipeline name"
           assert re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", order["id"]), "invalid work order id"
           issue = re.fullmatch(r"wo-gh-(\d+)", order["id"])
+          print(f"minutes={order.get('minutes', '')}")
           print(f"id={order['id']}")
           print(f"work_order={order.get('work_order') or ''}")
           print(f"pipeline={pipeline}")
           print(f"issue={issue.group(1) if issue else ''}")
-          print(f"override={'--override' if order.get('override') else ''}")
           PYEOF
           echo "mode=${MODE}" >> "${GITHUB_OUTPUT}"
           # A branch from an earlier run of this order is continued, not replaced.
@@ -193,10 +193,12 @@ jobs:
         id: line
         env:
           WO_ID: ${{ steps.order.outputs.id }}
+          OWNER_MINUTES: ${{ steps.order.outputs.minutes }}
+          ANVIL_PRODUCTION: "1"
+          ANVIL_POLICY_DIR: ${{ vars.ANVIL_POLICY_DIR }}
           WO_FILE: ${{ steps.order.outputs.work_order }}
           PIPELINE: ${{ steps.order.outputs.pipeline }}
           MODE: ${{ steps.order.outputs.mode }}
-          OVERRIDE: ${{ steps.order.outputs.override }}
           # For the deploy, preview and verify commands the spine runs. The
           # engine removes these from every station and check environment.
           GH_TOKEN: ${{ secrets.ANVIL_PAT || secrets.GITHUB_TOKEN }}
@@ -206,9 +208,9 @@ jobs:
           set -uo pipefail
           CODE=0
           if [ "${MODE}" = "approve" ]; then
-            python3 -m anvil.cli approve . "${WO_ID}" --by "${ACTOR}" --note "Approved from ${RUN_URL}" ${OVERRIDE} --isolate || CODE=$?
+            python3 -m anvil.cli approve . "${WO_ID}" --by "${ACTOR}" --note "Approved from ${RUN_URL}" --release-minutes "${OWNER_MINUTES}" --isolate || CODE=$?
           fi
-          if [ "${CODE}" = "0" ]; then
+          if [ "${CODE}" = "0" ] && [ "${MODE}" != "approve" ]; then
             if [ "${MODE}" = "run" ]; then
               python3 -m anvil.cli run . --pipeline "pipelines/${PIPELINE}.json" --work-order "${WO_FILE}" --execute --isolate > line.log || CODE=$?
             else
@@ -216,11 +218,15 @@ jobs:
             fi
             tail -n 5 line.log || true
           fi
+          if [ "${MODE}" = "approve" ]; then
+            python3 tools/line_comment.py "../.anvil-worktrees/$(basename "${PWD}")/${WO_ID}/runs/${WO_ID}/report.json" "${CODE}" "${RUN_URL}" > comment.md
+          fi
           echo "code=${CODE}" >> "${GITHUB_OUTPUT}"
           echo "worktree=../.anvil-worktrees/$(basename "${PWD}")/${WO_ID}" >> "${GITHUB_OUTPUT}"
 
       - name: Push the run branch and open or update the pull request
         id: pr
+        if: steps.order.outputs.mode != 'approve'
         env:
           WO_ID: ${{ steps.order.outputs.id }}
           ISSUE: ${{ steps.order.outputs.issue }}
@@ -250,9 +256,6 @@ jobs:
           fi
           if [ "${CODE}" = "0" ]; then
             gh pr ready "${BRANCH}" || true
-            if [ "${AUTO_MERGE}" = "true" ]; then
-              gh pr merge "${BRANCH}" --squash --auto || gh pr merge "${BRANCH}" --squash
-            fi
           fi
 
       - name: Report on the issue
@@ -295,7 +298,7 @@ jobs:
         run: |
           case "${CODE}" in
             0) echo "Approved." ;;
-            3) echo "Waiting at the human gate: comment /anvil approve on the issue." ;;
+            3) echo "Waiting at the human gate: comment /anvil approve <owner-minutes> on the issue." ;;
             4) echo "Intake stopped the order." ;;
             *) echo "The line did not approve this work (exit ${CODE})."; exit 1 ;;
           esac

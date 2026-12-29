@@ -17,6 +17,9 @@ class OutcomePolicy:
     def load(cls, project, order):
         root = os.environ.get("ANVIL_POLICY_DIR")
         if root is None:
+            from .production import required
+            if required():
+                raise ValueError("Production requires ANVIL_POLICY_DIR before execution")
             return None
         root = Path(root)
         if not root.is_absolute() or not root.is_dir():
@@ -32,6 +35,7 @@ class OutcomePolicy:
                 or Path(order).name != order):
             raise ValueError("Keep operator policy and ledger outside the project")
         cfg = json.loads(path.read_text(encoding="utf-8"))
+        self.config = cfg
         self.probe = (root / cfg["probe"]).resolve(strict=True)
         if not self.probe.is_relative_to(root) or self.probe.is_relative_to(project):
             raise ValueError("Probe must be in the operator directory outside the project")

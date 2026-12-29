@@ -401,15 +401,11 @@ class TestRenderedEvidence(unittest.TestCase):
 
             page, _ = render_status_page(proj, generated_at="2026-11-04 00:00:00 UTC")
 
-            # Write page to file for Playwright to render
-            html_file = Path(tmp) / "status.html"
-            html_file.write_text(page)
-
             # Capture with Playwright
             with sync_playwright() as p:
                 browser = p.chromium.launch()
                 page_obj = browser.new_page()
-                page_obj.goto(f"file://{html_file}")
+                page_obj.set_content(page)
 
                 # Verify lifecycle board is visible
                 board_locator = page_obj.locator(".lifecycle-board")
