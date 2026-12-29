@@ -199,3 +199,22 @@ Each update should:
 3. Update `source` to reference the pricing announcement
 
 Old entries can be kept for historical runs or removed if no longer used.
+
+## Prepaid station reservations
+
+Use one anvil.metering.Ledger per run in a trusted broker. Pass integer cents,
+maximum rates in cents per million raw tokens, and station token partitions.
+Call reserve_call with a proven input ceiling and requested output. The callback
+must make only one attempt with the supplied output limit and return the result
+plus input_tokens, output_tokens and total_tokens from the provider. Count cache
+and reasoning once. Disable upstream retries and exclude unpriced services.
+A missing receipt leaves the maximum reserved. Reconcile interrupted ledgers
+against billing before starting a replacement run.
+
+verified_bound checks an operator-reviewed contract and historical samples.
+The operator must authenticate the receipts and verify the provider guarantee
+independently. An HTTPS reference and a flag cannot prove either. The ceiling
+must cover all allowed requests up to max_request_bytes, including invisible
+formatting and any model-side expansion. Never infer it from sampled maxima.
+Keep the contract, credentials and ledger outside builder control. Integrations
+must explicitly route their calls through the broker.
