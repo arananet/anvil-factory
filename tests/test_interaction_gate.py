@@ -230,20 +230,20 @@ for line in packet.read_text().splitlines():
             self.assertNotIn(station, [r["station"] for r in panel["reviews_counted"]])
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
-    def test_blind_resubmission_stops_at_checks_gate_without_inspection(self):
-        # Owner ruling 2026-12-30: the builder no longer stops the run
-        # itself at the attempt limit; the incomplete inspection is
-        # recorded on the step and the line advances. With no inspection
-        # submitted at all there is no evidence to review, so the
-        # pre-review checks gate is the station that stops the run (R2.1).
+    def test_blind_resubmission_stops(self):
+        # A blind resubmission never reaches the inspection check: the
+        # second attempt resubmits identical files, so the journey replay
+        # stops it as an unchanged render. That futility stop is not the
+        # attempt-limit stop the 2026-12-30 owner ruling removed; the
+        # ruling covers recorded but imperfect evidence (the gaps test
+        # below), not identical resubmission.
         h, report = self.execute(inspect=None)
         self.assertEqual(h.calls().count("builder"), 2)
-        marked = [b for b in steps_of(report, "builder")
-                  if b.get("inspection_incomplete") == "remaining_at_attempt_limit"]
-        self.assertEqual(len(marked), 1)
         self.assertEqual(report["verdict"], "gate_failed")
-        self.assertIn("checks gate", report["termination_reason"])
         self.assertFalse(reviewers_run(h))
+        reasons = [b.get("interaction_gate", {}).get("reason", "")
+                   for b in steps_of(report, "builder")]
+        self.assertTrue(any("unchanged render" in r for r in reasons), reasons)
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_unresolved_gaps_reach_review_at_order_limit(self):
