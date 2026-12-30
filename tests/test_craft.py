@@ -64,6 +64,23 @@ class CraftTests(unittest.TestCase):
         self.assertEqual(len(single), 1)
         self.assertNotIn("frames", single[0])
 
+    def test_repairs_compact_component_sightings(self):
+        plan = dict(components=dict(forest=dict(check="canopy layers", criterion="depth")))
+        states = []
+        for i, score in enumerate((6, 3, 5)):
+            item = dict(anchor="ink forest", observed=f"flat frame {i}",
+                        correction="layer the canopy", score=score)
+            states.append(dict(frame=f"f{i}.png", scores={"component/forest": score},
+                               regressions={"component/forest": 9},
+                               components=dict(forest=item)))
+        tasks = craft.repairs(plan, [dict(visual=dict(states=states))], 8)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(tasks[0]["frames"], ["f0.png", "f1.png", "f2.png"])
+        self.assertEqual(tasks[0]["score"], 3)
+        self.assertEqual(tasks[0]["target"], 9)
+        self.assertEqual(tasks[0]["fixes"][0]["observed"], "flat frame 1")
+        self.assertEqual(tasks[0]["fixes"][0]["correction"], "layer the canopy")
+
     def test_specialist_routing(self):
         for surface, desc, skill in [("api","service","backend-reliability"),
                                      ("deploy","rollout","infrastructure-rollout"),
