@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from anvil.metering import Ledger, usage_pair, verified_bound
+from anvil.metering import Ledger, RequestRefused, request_body, usage_pair, verified_bound
 
 
 class MeterTests(unittest.TestCase):
@@ -23,6 +23,7 @@ class MeterTests(unittest.TestCase):
             self.assertEqual(self.m.reserve_call(station, 10, 100, generate), "ok")
         with self.assertRaises(ValueError):
             self.m.reserve_call("a", 10, 100, self.fail)
+        self.assertEqual(self.m.stop_kind, "budget_exceeded")
         self.assertEqual(json.loads(self.path.read_text())["exposure_usd"], "0.00800000")
 
     def test_timeout(self):
@@ -31,6 +32,7 @@ class MeterTests(unittest.TestCase):
         with self.assertRaises(TimeoutError):
             self.m.reserve_call("a", 10, 20, fail)
         self.assertEqual(self.m.rows[0]["units"], 500000)
+        self.assertEqual(self.m.stop_kind, "metering_failed")
         with self.assertRaises(ValueError):
             self.m.reserve_call("b", 1, 1, self.fail)
         with self.assertRaises(FileExistsError):
@@ -51,6 +53,11 @@ class MeterTests(unittest.TestCase):
         def check(**changes):
             return verified_bound(dict(profile, **changes), "r", "m", (1, 1), 20)
         self.assertEqual(check(), 10)
+        with self.assertRaisesRegex(RequestRefused, "20 bytes, verified maximum 19 bytes"):
+            check(max_request_bytes=19)
+        self.assertEqual(request_body({"a": "á"}), json.dumps({"a": "á"}).encode())
+        with self.assertRaises(ValueError):
+            request_body({"invalid": float("nan")})
         for change in [dict(verified=False), dict(max_input_tokens=9), dict(max_request_bytes=19),
                        dict(receipts=[]), dict(receipts=[row, row]), dict(model="other"),
                        dict(receipts=[dict(row, cost_microcents=26)])]:
