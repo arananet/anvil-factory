@@ -164,7 +164,42 @@ def repairs(plan, observations, minimum):
                                                          for s in sources.values()]))
         if "preference" in item and not item["match"]:
             tasks.append(dict(preference=item["preference"]))
-    return tasks
+    return _compact_repairs(tasks)
+
+
+def _compact_repairs(tasks):
+    """Merge repair tasks that carry the identical fix payload.
+
+    A facet fix is built from the plan sources, so the same payload was
+    repeated for every frame and dimension where that dimension scored
+    below target. The repetition multiplied the builder inspection
+    packet by the number of sightings (Umbral run 29568fe9: 96,763
+    chars of repairs inside a 54,562 token packet against a 48,000
+    budget, and the run stopped before the inspection dispatch). The
+    merged task keeps the shared fixes once, the worst score, the
+    highest target, and every frame it was sighted in.
+    """
+    merged = []
+    by_key = {}
+    for task in tasks:
+        if "fixes" not in task:
+            merged.append(task)
+            continue
+        key = (task.get("dimension"), task.get("facet"),
+               json.dumps(task["fixes"], sort_keys=True))
+        existing = by_key.get(key)
+        if existing is None:
+            by_key[key] = task
+            merged.append(task)
+            continue
+        existing["score"] = min(existing["score"], task["score"])
+        existing["target"] = max(existing["target"], task["target"])
+        frames = existing.setdefault("frames", [existing["frame"]])
+        if task["frame"] not in frames:
+            frames.append(task["frame"])
+        if not existing.get("feedback") and task.get("feedback"):
+            existing["feedback"] = task["feedback"]
+    return merged
 
 
 def baseline(root, config):
