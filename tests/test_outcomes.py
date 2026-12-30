@@ -59,14 +59,21 @@ class OutcomeTests(unittest.TestCase):
         self.assertNotIn("secret-answer", packet)
         self.assertAlmostEqual(report["cost"]["total"], .25)
 
-    def test_private_failure_blocks_review(self):
+    def test_private_failure_reaches_review_with_checks_on_record(self):
+        # Owner ruling 2026-12-30: at the attempt limit the outcome
+        # checks stop being a wall. The run continues past the builder
+        # with the failure on the record; it no longer ends gate_failed
+        # before the checks gate and the review panel.
         report = self.build("wrong")
-        self.assertEqual(report["verdict"], "gate_failed")
+        self.assertNotEqual(report["verdict"], "gate_failed")
+        self.assertFalse(report["outcome"]["passed"])
         last = report["outcome"]["attempts"][-1]
         self.assertEqual((last["excellence"], last["holdouts"]), ("pass", "fail"))
         self.assertNotIn("secret-answer", json.dumps(report))
-        self.assertFalse(any(s["station"].startswith("reviewer") and s["status"] != "not_run"
-                             for s in report["steps"]))
+        builder = [s for s in report["steps"] if s["station"] == "builder"][-1]
+        self.assertEqual(builder["outcome_checks"], "not_passed_at_attempt_limit")
+        self.assertTrue(any(s["station"] == "checks-gate" and s["status"] != "not_run"
+                            for s in report["steps"]))
 
     def test_partition_stops_before_retry(self):
         self.cfg["station_cents"]["builder"] = 5
