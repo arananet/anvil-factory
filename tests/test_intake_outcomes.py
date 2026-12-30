@@ -810,118 +810,103 @@ else:
                                 "command": f"{sys.executable} {script} {{packet}}",
                                 "timeout_seconds": 60})
 
+    def exhaust_intake(self, proj, reg, wo, tmp, mode):
+        report = run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
+                              executor=self.make_invalid_executor(tmp, mode)).to_dict()
+        self.assertEqual(report["verdict"], "failed")
+        self.assertEqual(report["exit_status"], "checks_stopped")
+        self.assertEqual(report["repair_counts"]["intake"], 2)
+        self.assertIn("contract repair exhausted", report["termination_reason"])
+        return report["steps"][2]["validator_error"]
+
     def test_invalid_outcome_value_caught_by_validation(self):
         """Test that invalid outcome values from executor are caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-001", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_outcome"))
-            self.assertIn("Invalid outcome value", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_outcome")
+            self.assertIn("Invalid outcome value", error)
 
     def test_missing_outcome_field_caught_by_validation(self):
         """Test that intake_outcome without 'outcome' field is caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-002", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "missing_outcome_field"))
-            self.assertIn("must have 'outcome' field", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "missing_outcome_field")
+            self.assertIn("must have 'outcome' field", error)
 
     def test_invalid_outcome_type_caught_by_validation(self):
         """Test that non-dict intake_outcome is caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-003", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_outcome_type"))
-            self.assertIn("must be a dict", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_outcome_type")
+            self.assertIn("must be a dict", error)
 
     def test_rejected_without_reasons_caught_by_validation(self):
         """Test that rejected outcome without reasons is caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-004", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "rejected_no_reasons"))
-            self.assertIn("requires 'reasons'", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "rejected_no_reasons")
+            self.assertIn("requires 'reasons'", error)
 
     def test_waiting_info_without_questions_caught_by_validation(self):
         """Test that waiting_info outcome without questions is caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-005", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "waiting_no_questions"))
-            self.assertIn("requires 'questions'", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "waiting_no_questions")
+            self.assertIn("requires 'questions'", error)
 
     def test_rescoped_without_description_caught_by_validation(self):
         """Test that rescoped outcome without rescoped_description is caught."""
-        from anvil.model import IntakeValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-006", kind="feature", title="Test")
 
-            with self.assertRaises(IntakeValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "rescoped_no_description"))
-            self.assertIn("requires 'rescoped_description'", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "rescoped_no_description")
+            self.assertIn("requires 'rescoped_description'", error)
 
     def test_invalid_risk_value_caught_by_validation(self):
         """Test that invalid risk values from executor are caught."""
-        from anvil.model import RiskValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-007", kind="feature", title="Test")
 
-            with self.assertRaises(RiskValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_risk"))
-            self.assertIn("Invalid risk value", str(cm.exception))
-            self.assertIn("CRITICAL", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_risk")
+            self.assertIn("Invalid risk value", error)
+            self.assertIn("CRITICAL", error)
 
     def test_invalid_risk_type_caught_by_validation(self):
         """Test that wrong type for risk is caught."""
-        from anvil.model import RiskValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-008", kind="feature", title="Test")
 
-            with self.assertRaises(RiskValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_risk_type"))
-            self.assertIn("must be a string or None", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_risk_type")
+            self.assertIn("must be a string or None", error)
 
     def test_invalid_surfaces_caught_by_validation(self):
         """Test that invalid surface values from executor are caught."""
@@ -930,12 +915,10 @@ else:
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-009", kind="feature", title="Test")
 
-            with self.assertRaises(ValueError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_surfaces"))
-            self.assertIn("Invalid surface values", str(cm.exception))
-            self.assertIn("blockchain", str(cm.exception))
-            self.assertIn("ai", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_surfaces")
+            self.assertIn("Invalid surface values", error)
+            self.assertIn("blockchain", error)
+            self.assertIn("ai", error)
 
     def test_invalid_surfaces_type_caught_by_validation(self):
         """Test that wrong type for surfaces is caught."""
@@ -944,24 +927,19 @@ else:
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-010", kind="feature", title="Test")
 
-            with self.assertRaises(ValueError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "invalid_surfaces_type"))
-            self.assertIn("must be a list", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "invalid_surfaces_type")
+            self.assertIn("must be a list", error)
 
     def test_xss_attempt_in_risk_caught_by_validation(self):
         """Test that XSS attempts in risk field are caught."""
-        from anvil.model import RiskValidationError
 
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             reg = load_registry(ROOT / "stations")
             wo = WorkOrder(id="wo-exec-invalid-011", kind="feature", title="Test")
 
-            with self.assertRaises(RiskValidationError) as cm:
-                run_pipeline(proj, sdlc_pipe(reg), wo, registry=reg,
-                           executor=self.make_invalid_executor(tmp, "xss_in_risk"))
-            self.assertIn("Invalid risk value", str(cm.exception))
+            error = self.exhaust_intake(proj, reg, wo, tmp, "xss_in_risk")
+            self.assertIn("Invalid risk value", error)
 
 if __name__ == "__main__":
     unittest.main()
