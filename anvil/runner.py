@@ -2028,7 +2028,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if station_id.startswith("reviewer"):
             prompt += review_section(station_id)
         if policy:
-            prompt += policy.prompt(station_id)
+            if interactive and station_id == "builder" and prior_render and prior_render.get("repairs"):
+                prompt += policy.prompt(station_id, repair_frames={t["frame"] for t in prior_render["repairs"]})
+            else:
+                prompt += policy.prompt(station_id)
         if planned and station_id == "spec-writer":
             prompt += contract_section(craft.read_plan, work_order.id, frozen_refs or {}, measures, components)
         if craft_plan and station_id in ("test-writer", "builder", "reviewer-design", "reviewer-ux", "reviewer-architecture"):
