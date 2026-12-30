@@ -228,7 +228,7 @@ def summarize_steps(steps):
             for attempt in step["attempts"]:
                 calls.append(dict(attempt, station=step.get("station"),
                                   model=step.get("executed_model") or attempt.get("model") or "unreported"))
-        elif (step.get("status") in {"executed", "failed", "timed_out"}
+        elif (step.get("status") in {"executed", "failed", "timed_out", "contract_rejected"}
               and (step.get("executor") or step.get("usage") is not None or
                    (step.get("status") == "executed" and step.get("station") not in deterministic))):
             calls.append({"station": step.get("station"), "usage": step.get("usage"),
