@@ -230,19 +230,30 @@ for line in packet.read_text().splitlines():
             self.assertNotIn(station, [r["station"] for r in panel["reviews_counted"]])
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
-    def test_blind_resubmission_stops(self):
+    def test_blind_resubmission_reaches_review_with_incomplete_inspection(self):
+        # Owner ruling 2026-12-30: a missing inspection at the attempt
+        # limit is recorded on the step and the line continues to review
+        # and the human gate instead of ending gate_failed at the builder.
         h, report = self.execute(inspect=None)
         self.assertEqual(h.calls().count("builder"), 2)
-        self.assertEqual(report["verdict"], "gate_failed")
-        self.assertFalse(reviewers_run(h))
+        self.assertNotEqual(report["verdict"], "gate_failed")
+        self.assertTrue(reviewers_run(h))
+        builder = steps_of(report, "builder")[-1]
+        self.assertEqual(builder["inspection_incomplete"], "remaining_at_attempt_limit")
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
-    def test_unresolved_gaps_stop_at_order_limit(self):
+    def test_unresolved_gaps_reach_review_at_order_limit(self):
+        # Owner ruling 2026-12-30: unresolved gaps at the attempt limit
+        # stay on the record and the line continues to review; the gaps
+        # are not silently dropped.
         h, report = self.execute(inspect="pending")
         self.assertEqual(h.calls().count("builder"), 2)
-        self.assertEqual(report["verdict"], "gate_failed")
-        self.assertFalse(reviewers_run(h))
-        self.assertIn("Unreadable contrast", (h.proj / "runs/wo-game/report.md").read_text())
+        self.assertNotEqual(report["verdict"], "gate_failed")
+        self.assertTrue(reviewers_run(h))
+        builder = steps_of(report, "builder")[-1]
+        self.assertEqual(builder["inspection_incomplete"], "remaining_at_attempt_limit")
+        self.assertIn("Unreadable contrast",
+                      json.dumps(builder["builder_iteration"]["inspection"]["remaining"]))
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_repair_then_inspect_before_review(self):
