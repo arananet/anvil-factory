@@ -310,6 +310,27 @@ class ExperienceTests(unittest.TestCase):
 
 
 class JourneyObjectives(unittest.TestCase):
+    def test_first_actions_can_earn_progress_only_from_zero(self):
+        from unittest.mock import MagicMock
+        page = MagicMock()
+        plan = scenario()
+        plan["progress"] = dict(visible="#counter", source="game", current="n", total="goal")
+        for invalid in ([1, 5], [False, 5], [0, 0], [None, None]):
+            page.evaluate.return_value = invalid
+            with self.assertRaises(ValueError):
+                journey.observe(page, plan, "entry", [])
+        page.evaluate.return_value = [0, 5]
+        initial = journey.observe(page, plan, "entry", [])
+        page.locator.assert_not_called()
+        for n, total in [(1, 5), (1, 4), (5, 5)]:
+            page.evaluate.return_value = [n, total]
+            page.locator.return_value.inner_text.side_effect = [plan["changed"]["text"], f"{n}/{total}"]
+            if (n, total) == (1, 5):
+                self.assertEqual(journey.observe(page, plan, "changed", [initial])["current"], 1)
+            else:
+                with self.assertRaises(ValueError):
+                    journey.observe(page, plan, "changed", [initial])
+
     def test_menu_loop_rejected_before_dispatch(self):
         for target, text in [("#lost", "Won"), ("#won", "Retry"), ("#won", "Journey paused")]:
             plan = scenario()
@@ -367,6 +388,12 @@ class JourneyObjectives(unittest.TestCase):
             _, traces = journey.capture(root, root / "pass", cfg, plan)
             for trace in traces:
                 self.assertEqual([s["outcome"]["current"] for s in trace["states"][1:]], [0, 1, 1, 2])
+            # The first interaction can itself earn the first collectible.
+            early = html.replace("querySelector('#miss')", "querySelector('#start')")
+            (root / "index.html").write_text(early)
+            _, traces = journey.capture(root, root / "early", cfg, plan)
+            for trace in traces:
+                self.assertEqual([s["outcome"]["current"] for s in trace["states"]], [0, 1, 1, 1, 2])
             (root / "index.html").write_text(html.replace("count(2)", "count(1)"))
             with self.assertRaisesRegex(ValueError, "premature completion"):
                 journey.capture(root, root / "fail", cfg, plan)

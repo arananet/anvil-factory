@@ -46,6 +46,7 @@ Include real input in each action list. Follow the filed objective from normal e
 change state, genuinely fail, recover, then finish. Targets must be hidden before
 their phase. Failure and completion each need a distinct selector and outcome
 (case and whitespace normalized). Never substitute pause, resume or navigation.
+With progress, start at zero on entry. Actions may earn progress before failure.
 Use visible UI even on canvas. No scripts, internal state or direct scene jumps.
 Replace example selectors, labels and actions. Valid skeleton:
 {json.dumps(example(), separators=(",", ":"))}
@@ -153,15 +154,29 @@ def touch_hold(page, points, duration):
         session.detach()
 
 
+def _progress(page, cfg):
+    return page.evaluate("""([source, current, total]) => {
+            const data = window[source];
+            return [data?.[current], data?.[total]];
+        }""", [cfg["source"], cfg["current"], cfg["total"]])
+
+
 def observe(page, plan, phase, history):
     """Read the rendered outcome independently of the input and the builder report."""
     state = plan[phase]
+    if phase == "entry":
+        current, total = _progress(page, plan["progress"])
+        if type(current) is not int or current != 0 or type(total) is not int or total <= 0:
+            raise ValueError("Start from zero progress with a positive goal")
+        return dict(current=current, total=total)
     target = page.locator("css=" + state["visible"])
     text = target.inner_text(timeout=1000)
     if not target.is_visible() or normalized(text) != normalized(state["text"]):
         raise ValueError(f"{phase} visible outcome differs from filed text")
     observed = dict(text=text)
     if "progress" in plan:
+        if not history:
+            raise ValueError("Missing entry progress")
         cfg = plan["progress"]
         hud = page.locator("css=" + cfg["visible"])
         value = hud.inner_text(timeout=1000)
@@ -169,19 +184,13 @@ def observe(page, plan, phase, history):
         if not hud.is_visible() or not match:
             raise ValueError("Expected a visible current / total counter")
         count, total = map(int, match.groups())
-        actual = page.evaluate("""([source, current, total]) => {
-            const data = window[source];
-            return [data?.[current], data?.[total]];
-        }""", [cfg["source"], cfg["current"], cfg["total"]])
+        actual = _progress(page, cfg)
         if (any(type(n) is not int for n in actual) or actual != [count, total]
                 or total <= 0 or count > total or (count == total) != (phase == "complete")):
             raise ValueError(f"{phase} counter mismatch or premature completion")
-        if history:
-            last = history[-1]
-            if total != last["total"] or count < last["current"]:
-                raise ValueError("Goal changed or checkpoint progress lost")
-        if phase == "changed" and count != 0:
-            raise ValueError("Start from zero progress")
+        last = history[-1]
+        if total != last["total"] or count < last["current"]:
+            raise ValueError("Goal changed or checkpoint progress lost")
         if phase == "recovery" and total > 1 and count == 0:
             raise ValueError("Demonstrate progress before completion")
         observed.update(current=count, total=total)
@@ -254,7 +263,7 @@ def replay(url, width, height, directory, plan, explorer=None):
                 record["comparison"] = name.replace(".png", "-pair.png")
                 record["changed_bounds"] = diff
                 pair.save(directory / record["comparison"])
-            if phase != "entry":
+            if phase != "entry" or "progress" in plan:
                 outcome = observe(page, plan, phase, observations)
                 observations.append(outcome)
                 record["outcome"] = outcome
@@ -364,6 +373,9 @@ def explore(browser, url, width, height, directory, plan, policy):
     page.goto(url, wait_until="domcontentloaded", timeout=15000)
     actions, reached, frames = [], [], []
     observations = []
+    if "progress" in plan:
+        page.locator("css=" + plan["entry"]).wait_for(state="visible")
+        observations.append(observe(page, plan, "entry", []))
     result = dict(actions=actions, reached=reached, frames=frames, passed=False, outcomes=observations)
     for i in range(cfg["steps"] + 1):
         raw = page.screenshot(animations="disabled")
