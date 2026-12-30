@@ -53,6 +53,47 @@ def example(previous):
     return data
 
 
+def repair_brief(tasks, checks):
+    """Group identical fixes and retain every per-frame score and target."""
+    if not tasks:
+        return []
+    frames, groups, rows, comments = [], [], [], {}
+    for task in tasks:
+        frame = task["frame"]
+        if frame not in frames:
+            frames.append(frame)
+        feedback = task.get("feedback", "")
+        fixes = []
+        for fix in task["fixes"]:
+            fix = dict(fix)
+            if "observed" in fix and " / " in fix["observed"]:
+                prefix, detail = fix["observed"].split(" / ", 1)
+                if not feedback or feedback == prefix:
+                    feedback = prefix
+                    fix["observed"] = detail
+            for name, check in checks.items():
+                if (check["component"] == fix.get("component") and
+                        any(field in fix and fix[field] == check.get(field)
+                            for field in ("check", "criterion"))):
+                    fix = {k: v for k, v in fix.items() if k not in check or check[k] != v}
+                    fix["inspection_key"] = name
+                    break
+            fixes.append(fix)
+        key = dict(dimension=task["dimension"], fixes=fixes)
+        if "facet" in task:
+            key["facet"] = task["facet"]
+        if key not in groups:
+            groups.append(key)
+        row = (frames.index(frame), groups.index(key), task["score"], task["target"])
+        rows.append(row)
+        if feedback:
+            notes = comments.setdefault(row[0], [])
+            if feedback not in notes:
+                notes.append(feedback)
+    return dict(frames=frames, feedback_by_frame=comments, fixes=groups,
+                columns=["frame_index_0", "fix_index_0", "score", "target"], rows=rows)
+
+
 def prompt(previous, limit, order_id):
     text = f"\n## Builder inspection (maximum {limit} total builder dispatches)\n"
     if not previous:
@@ -84,7 +125,7 @@ def prompt(previous, limit, order_id):
         "and edge density. Explain intentional differences. These measurements are advisory. "
         + json.dumps(previous.get("diagnostics", [])) + "\n"
         "Repair each failed dimension at its component and rerender. Required fixes: "
-        + json.dumps(previous.get("repairs", [])) + "\n"
+        + json.dumps(repair_brief(previous.get("repairs", []), previous.get("checks", {})), separators=(",", ":")) + "\n"
         "Previous unresolved gaps: " + json.dumps(previous.get("remaining", [])) + "\n")
 
 

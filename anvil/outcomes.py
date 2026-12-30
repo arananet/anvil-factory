@@ -152,7 +152,7 @@ class OutcomePolicy:
                 self.order_spent = self._spent(db)
         return actual
 
-    def prompt(self, station):
+    def prompt(self, station, *, repair_frames=()):
         if station not in ("intake", "spec-writer", "builder") and not station.startswith("reviewer"):
             return ""
         text = ("\n## Executable acceptance criteria\nReference: " + self.anchor +
@@ -160,9 +160,20 @@ class OutcomePolicy:
         if station in ("intake", "spec-writer"):
             text += "\nTranslate intent into domain terms, constraints and measurable criteria tied to this reference."
         if self.history and station == "builder":
+            observations = self.history[-1]["observations"]
+            if repair_frames:
+                # The inspection brief already carries these frames' corrections.
+                compact = []
+                for item in observations:
+                    visual = item.get("visual", {})
+                    if "states" in visual:
+                        states = [state for state in visual["states"] if state["frame"] not in repair_frames]
+                        item = dict(item, visual=dict(visual, states=states))
+                    compact.append(item)
+                observations = compact
             text += ("\nInspect the previous execution against the reference. Correct gaps and record "
                      "what you observed and changed in your builder report.\n" +
-                     json.dumps(self.history[-1]["observations"]))
+                     json.dumps(observations))
         return text + self.context
 
     def observe(self, case):
