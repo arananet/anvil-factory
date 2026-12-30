@@ -712,6 +712,8 @@ class RunReport:
     owner_rulings: list = None
     next_human_action: str = None
     outcome: dict = None
+    # Issue #103: the stop envelope computed before the first station ran.
+    envelope: dict = None
     built_at: str = None
     def to_dict(self):
         # Build cost section from steps
@@ -750,7 +752,7 @@ class RunReport:
         if self.health:
             result["health"] = self.health
         for key in ("checkpoint", "exit_status", "termination_reason", "budget_death",
-                    "budgets", "completeness", "owner_rulings", "next_human_action"):
+                    "budgets", "completeness", "owner_rulings", "next_human_action", "envelope"):
             if getattr(self, key) is not None:
                 result[key] = getattr(self, key)
 
@@ -1676,6 +1678,59 @@ def run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopbacks
         _restore_signal_handlers(previous_handlers)
 
 
+def _stop_envelope(settings, order_id, policy, limits, partitions, max_loopbacks):
+    """The run's stop envelope (issue #103): every limit that can bound or
+    end this run, computed before the first station executes. Owner ruling
+    2026-12-30: limits are planning inputs, so the work is sized against
+    them from the first attempt instead of discovering them at the end."""
+    warnings = []
+    try:
+        attempts = iteration.attempt_limit(settings, order_id, policy)
+    except (ValueError, TypeError) as exc:
+        attempts = None
+        warnings.append(f"builder attempt limit could not be resolved before the run: {exc}")
+    if attempts is not None and attempts < max_loopbacks + 2:
+        warnings.append(
+            f"builder attempts ({attempts}) are shared between the first pass and loopback "
+            f"corrections; with up to {max_loopbacks} loopbacks the plan cannot serve a "
+            "correction round for every loopback")
+    return {"builder_attempts": attempts, "max_loopbacks": max_loopbacks,
+            "max_agent_calls": limits.get("max_agent_calls"),
+            "max_run_tokens": limits.get("max_run_tokens"),
+            "max_packet_tokens": limits.get("max_packet_tokens"),
+            "max_runtime_turns": limits.get("max_runtime_turns"),
+            "station_partitions": dict(partitions) if partitions else {},
+            "warnings": warnings}
+
+
+def _envelope_section(envelope):
+    """The envelope as a packet section for the stations that plan work."""
+    if not envelope:
+        return ""
+    facts = []
+    if envelope.get("builder_attempts") is not None:
+        facts.append(f"builder attempts for this order: {envelope['builder_attempts']} total, "
+                     "shared between the first pass and any loopback correction")
+    if envelope.get("max_loopbacks") is not None:
+        facts.append(f"loopbacks: at most {envelope['max_loopbacks']}")
+    if envelope.get("max_agent_calls"):
+        facts.append(f"agent calls: at most {envelope['max_agent_calls']}")
+    if envelope.get("max_run_tokens"):
+        facts.append(f"run tokens: at most {envelope['max_run_tokens']}")
+    if envelope.get("max_packet_tokens"):
+        facts.append(f"packet budget: {envelope['max_packet_tokens']} tokens per packet")
+    if envelope.get("max_runtime_turns"):
+        facts.append(f"runtime turns: at most {envelope['max_runtime_turns']}")
+    if not facts:
+        return ""
+    text = "\n## Operating envelope (plan within these limits)\n" + ". ".join(facts) + ".\n"
+    text += ("Size the work to this envelope from the first attempt and hold a reserve for the "
+             "correction round the review panel is expected to request.\n")
+    for warning in envelope.get("warnings") or []:
+        text += f"Envelope warning: {warning}.\n"
+    return text
+
+
 def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopbacks=2,
                   executor=None, deploy_cfg=None, health_cfg=None, base_ref=None, resume=None,
                   accounting=None):
@@ -1739,9 +1794,14 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # exit records the minimal report (the earlier record is already in history/).
     acct.run_dir, acct.order, acct.executor = run_dir, order, executor
     acct.steps = lambda: steps
+    # Issue #103: filled in once the envelope is computed below; a record
+    # written before that carries no envelope, like the final report of
+    # such a run (continuous-run-accounting S3 stays exact).
+    envelope_box = {"envelope": None}
     acct.snapshot = lambda steps=None, verdict=None: RunReport(
         work_order_id=work_order.id, pipeline=pipeline.name, title=work_order.title, kind=work_order.kind,
-        steps=list(steps if steps is not None else acct.steps()), verdict=verdict or "", run_id=run_id).to_dict()
+        steps=list(steps if steps is not None else acct.steps()), verdict=verdict or "", run_id=run_id,
+        envelope=envelope_box.get("envelope")).to_dict()
 
     # Load price table for cost measurement
     config = load_anvil_config(project / "anvil.yaml")
@@ -1763,6 +1823,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # naming the pipeline and the excess, with zero model calls.
     validate_station_budgets(config, [pipeline], registry)
     partitions = pipeline_partitions(config, pipeline, registry)
+    # Issue #103: the stop envelope is computed before the first station
+    # executes, recorded on the report and carried into the packets of
+    # the stations that plan work.
+    envelope = _stop_envelope(resolve_base_ref_config(project, base_ref, "anvil.yaml") or {},
+                              work_order.id, policy, limits, partitions, max_loopbacks)
+    envelope_box["envelope"] = envelope
     # The completeness precondition (R4) belongs to the same spend controls:
     # it is live when the project configures partitions (the factory's own
     # anvil.yaml does). A project without them keeps the review flow it had,
@@ -2049,6 +2115,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
         if limits:
             prompt += EFFICIENCY_NOTE
+        if station_id in ("intake", "spec-writer", "test-writer", "builder"):
+            prompt += _envelope_section(envelope)
         if station_id.startswith("reviewer"):
             prompt += OWNER_RULING_NOTE  # R1.2: in the runner's packet, never in review_suffix
         packet = run_dir / f"{station_id}.packet.md"
@@ -2184,6 +2252,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                          practices=practices_resolution, skills=public_resolution(skills_resolution),
                          efficiency={"limits": limits, "stopped": current == "budget_exceeded"},
                          outcome=policy.summary() if policy else None, built_at=built_at,
+                         envelope=envelope,
                          run_id=run_id, budgets=budgets_view(steps if steps_now is None else steps_now),
                          completeness=list(completeness_records) if completeness_records else None,
                          cost_stations=cost_stations_view(steps if steps_now is None else steps_now)).to_dict()
@@ -3928,6 +3997,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                        completeness=list(completeness_records) if completeness_records else None,
                        cost_stations=cost_stations_view(steps),
                        outcome=policy.summary() if policy else None, built_at=built_at,
+                       envelope=envelope,
                        owner_rulings=stop_rulings, next_human_action=next_human_action)
     # The completed record is the last checkpoint plus the verdict, decision
     # and exit fields (R1.3); a failed write keeps that checkpoint (R2.5).
