@@ -46,6 +46,24 @@ class CraftTests(unittest.TestCase):
         craft.check_fixes(data, checks, [])
         self.assertTrue(data["remaining"])
 
+    def test_repairs_compact_repeated_fixes(self):
+        detail = dict(component="bamboo", implementation="taper each internode",
+                      check="node rings visible")
+        plan = dict(sources={"ink.png": {"geometry": detail},
+                             "photo.png": {"geometry": dict(detail, component="pine")}})
+        states = [dict(frame=f"f{i}.png", scores=dict(detail=score), feedback="",
+                       regressions=dict(detail=target))
+                  for i, (score, target) in enumerate([(7, 9), (5, 9), (6, 10)])]
+        tasks = craft.repairs(plan, [dict(visual=dict(states=states))], 8)
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual(len(tasks[0]["fixes"]), 2)
+        self.assertEqual(tasks[0]["score"], 5)
+        self.assertEqual(tasks[0]["target"], 10)
+        self.assertEqual(tasks[0]["frames"], ["f0.png", "f1.png", "f2.png"])
+        single = craft.repairs(plan, [dict(visual=dict(states=states[:1]))], 8)
+        self.assertEqual(len(single), 1)
+        self.assertNotIn("frames", single[0])
+
     def test_specialist_routing(self):
         for surface, desc, skill in [("api","service","backend-reliability"),
                                      ("deploy","rollout","infrastructure-rollout"),
