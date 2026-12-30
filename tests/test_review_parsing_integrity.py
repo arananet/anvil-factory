@@ -368,7 +368,7 @@ if station.startswith("reviewer"):
     review_path = Path.cwd() / "runs" / work_order_id / f"{station}.review.json"
     review_path.parent.mkdir(parents=True, exist_ok=True)
     review_path.write_text("{not valid json at all")
-print("{not valid json at all")
+print("{not valid json at all" if station.startswith("reviewer") else "{}")
 '''
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)

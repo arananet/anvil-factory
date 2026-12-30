@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bounded contract repair
+
+- Stations can correct a rejected structured output twice within their existing budgets. The run report records original outputs, errors, corrections and per-station counts. See the [project equivalence format](.openspec/specs/bounded-repair/spec.md#project-declaration).
+
 ### Builder iteration
 
 - Interactive builds now return to the builder with rendered evidence before panel review. Configure the attempt limit and inspection artifact as described in [builder inspection](docs/INTERACTION-GATE.md#builder-inspection-before-review).

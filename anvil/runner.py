@@ -16,7 +16,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
-from . import craft, iteration, journey, review_contract
+from . import craft, iteration, journey, review_contract, repair
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -729,6 +729,7 @@ class RunReport:
 
         result = {"work_order_id": self.work_order_id, "pipeline": self.pipeline,
                 "title": self.title, "kind": self.kind,
+                "repair_counts": repair.counts(self.steps),
                 "steps": self.steps, "verdict": self.verdict, "human_required": self.human_required,
                 "max_loopbacks": self.max_loopbacks, "loopbacks": self.loopbacks,
                 "deployment_status": self.deployment_status, "verify_results": self.verify_results,
@@ -967,6 +968,8 @@ class RunAccounting:
                     "executed_model": flight.get("handoff_model") if calling else None,
                     "executor": _executor_provenance(self.executor)[0] if calling else None,
                     "in_flight": True}
+            if calling and "repair_attempt" in flight:
+                step.update(repair_attempt=flight["repair_attempt"], repair_feedback=flight["repair_feedback"])
             if flight.get("attempt"):
                 step["attempt"] = flight["attempt"]
             steps.append(step)
@@ -1989,6 +1992,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # S1: Identify stations subject to packet budgeting
     budgeted_stations = {"builder", "writer", "media-producer", "brief-writer", "reviewer-design"}
 
+    equivalences = repair.declarations(project, work_order) if execute_mode else {}
+    pending_error = None
+    panel_failure = None
+    panel_peers = set()
+
     def packet_step(station, station_id):
         """Generate packet, with budget measurement and trimming for budgeted stations.
 
@@ -1996,6 +2004,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         For non-budgeted stations, measured/budget/action are 0/0/'none'.
         """
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
+        prompt += repair.feedback(pending_error)
         if policy:
             prompt += policy.prompt(station_id)
         if station_id in journey.REVIEWERS and required_artifacts:
@@ -2209,8 +2218,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     while pos < len(order):
         fee = None
+        rejection = None
+        inspection = None
+        contract_output = None
+        mappings = []
         idx = pos
         station_id = order[idx]
+        repairs_used = repair.counts(steps).get(station_id, 0) if pending_error is not None else 0
+        if panel_failure and station_id not in panel_peers:
+            break
         pos += 1
         if execute_mode and planned and station_id == "spec-writer":
             try:
@@ -2280,6 +2296,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 break
         acct.in_flight = {"station": station_id, "started": time.perf_counter(),
                           "attempt": loopback_note["attempt"] if loopback_note else None}
+        if pending_error is not None:
+            acct.in_flight.update(repair_attempt=repairs_used + 1, repair_feedback=pending_error)
         recorder.flush(steps, current_station=station_id, verdict=verdict, loopbacks=loopbacks)
         if station_id == preview_at and not preview_done and not gate_failed and builder_attempt > 0:
             preview_done = True
@@ -2322,7 +2340,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if calls_agent:
             if station_id in partitions and precall_done != station_id:
                 dispatch = "loopback" if any(s.get("station") == station_id for s in steps) else "first"
-                refused = precall(station_id, dispatch)
+                refused = precall(station_id, "repair" if pending_error else dispatch)
                 if refused:
                     verdict = "budget_exceeded"
                     stop = refused
@@ -2349,6 +2367,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 executor.limits["ANVIL_CACHE_READ_WEIGHT"] = repr(cache_read_weight())
                 if limits.get("max_agent_calls"):
                     executor.limits["ANVIL_MAX_ATTEMPTS"] = max(1, min(2, limits["max_agent_calls"] - totals["calls"]))
+                # The runner owns reviewer correction so wrapper-local retries
+                # cannot multiply the per-run limit or erase rejected evidence.
+                if station_id.startswith("reviewer"):
+                    executor.limits["ANVIL_MAX_ATTEMPTS"] = 1
+                elif not limits.get("max_agent_calls"):
+                    executor.limits.pop("ANVIL_MAX_ATTEMPTS", None)
                 # station-budgets-completeness R3: the wrapper's in-flight
                 # ceiling is what is left of the station's partition.
                 if station_id in partitions:
@@ -2481,6 +2505,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 f"- status: {_sanitize_control_chars(work_order.status)}\n"
             )
             for extra_section in (
+                repair.feedback(pending_error),
                 policy.prompt(station_id) if policy else "",
                 OWNER_RULING_NOTE.strip(),
                 packet_loopback_section(loopback_note, station_id),
@@ -2539,7 +2564,6 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     usage = result.get("usage") if isinstance(result, dict) else None
                     step_telemetry = result.get("telemetry") or {} if isinstance(result, dict) else {}
                     executed_model_from_result = result.get("model") if isinstance(result, dict) else None
-                    output_file.write_text(output_text, encoding="utf-8")
                     step_executor, step_executed_model = _executor_provenance(executor, output_text)
                     # Use model from result if available (runtime evidence)
                     if executed_model_from_result:
@@ -2547,68 +2571,64 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if isinstance(usage, dict):
                         step_usage = usage
 
-                    # Parse intake output for intake_outcome, risk, surfaces
-                    intake_data = {}
-                    decoder = json.JSONDecoder()
-                    for idx, ch in enumerate(output_text):
-                        if ch != "{":
-                            continue
-                        try:
-                            obj, _ = decoder.raw_decode(output_text[idx:])
-                            if isinstance(obj, dict):
-                                intake_data = obj
-                                break
-                        except json.JSONDecodeError:
-                            continue
+                    contract_output = output_text
+                    try:
+                        intake_data, normalized = repair.intake(output_text, work_order, equivalences, mappings)
+                        if pending_error is not None and not intake_data.keys() & {"surfaces", "risk", "intake_outcome"}:
+                            raise ValueError("Expected a corrected intake object")
+                    except (ValueError, TypeError, RecursionError) as exc:
+                        rejection = exc
+                        status, detail, artifact = "failed", str(exc), None
+                    else:
+                        output_file.write_text(normalized, encoding="utf-8")
+                        # Update work order with intake outcome
+                        if "intake_outcome" in intake_data:
+                            work_order.intake_outcome = intake_data["intake_outcome"]
+                            outcome = work_order.intake_outcome.get("outcome")
 
-                    # Update work order with intake outcome
-                    if "intake_outcome" in intake_data:
-                        work_order.intake_outcome = intake_data["intake_outcome"]
-                        outcome = work_order.intake_outcome.get("outcome")
+                            # Update work order status based on outcome
+                            if outcome == "rejected":
+                                work_order.status = "rejected"
+                                terminal_outcome = True
+                            elif outcome == "waiting_info":
+                                work_order.status = "waiting_info"
+                                terminal_outcome = True
 
-                        # Update work order status based on outcome
-                        if outcome == "rejected":
-                            work_order.status = "rejected"
-                            terminal_outcome = True
-                        elif outcome == "waiting_info":
-                            work_order.status = "waiting_info"
-                            terminal_outcome = True
+                        # Update risk and surfaces
+                        if "risk" in intake_data:
+                            work_order.risk = intake_data["risk"]
+                        if "surfaces" in intake_data:
+                            work_order.surfaces = intake_data["surfaces"]
+                            # Practice skills R3: intake may set the surfaces;
+                            # re-resolve before any downstream packet is built.
+                            practices_resolution = resolve_practices(project, work_order, order, config)
+                            skills_resolution = resolve_skills(project, work_order, order, config)
 
-                    # Update risk and surfaces
-                    if "risk" in intake_data:
-                        work_order.risk = intake_data["risk"]
-                    if "surfaces" in intake_data:
-                        work_order.surfaces = intake_data["surfaces"]
-                        # Practice skills R3: intake may set the surfaces;
-                        # re-resolve before any downstream packet is built.
-                        practices_resolution = resolve_practices(project, work_order, order, config)
-                        skills_resolution = resolve_skills(project, work_order, order, config)
+                        # Save work order
+                        wo_dir = project / "work_orders"
+                        wo_dir.mkdir(parents=True, exist_ok=True)
+                        wo_file = wo_dir / f"{work_order.id}.json"
+                        wo_file.write_text(json.dumps(work_order.to_dict(), indent=2) + "\n", encoding="utf-8")
 
-                    # Save work order
-                    wo_dir = project / "work_orders"
-                    wo_dir.mkdir(parents=True, exist_ok=True)
-                    wo_file = wo_dir / f"{work_order.id}.json"
-                    wo_file.write_text(json.dumps(work_order.to_dict(), indent=2) + "\n", encoding="utf-8")
+                        # Run routing after intake to determine reviewer selection
+                        # Get all reviewer stations from the pipeline
+                        pipeline_reviewers = [sid for sid in order if sid.startswith("reviewer")]
+                        if pipeline_reviewers:
+                            routing_record = route_reviewers(work_order, pipeline_reviewers, project)
+                            write_routing_record(run_dir, routing_record)
+                            # Practice skills R4: the routing record carries the
+                            # same practice resolution as report.json.
+                            routing_path = run_dir / "routing.json"
+                            routing_data = json.loads(routing_path.read_text(encoding="utf-8"))
+                            routing_data["practices"] = practices_resolution
+                            routing_data["skills"] = public_resolution(skills_resolution)
+                            routing_path.write_text(json.dumps(routing_data, indent=2) + "\n", encoding="utf-8")
+                            # Update reviews_expected to only include selected reviewers
+                            reviews_expected = routing_record.selected_reviewers
 
-                    # Run routing after intake to determine reviewer selection
-                    # Get all reviewer stations from the pipeline
-                    pipeline_reviewers = [sid for sid in order if sid.startswith("reviewer")]
-                    if pipeline_reviewers:
-                        routing_record = route_reviewers(work_order, pipeline_reviewers, project)
-                        write_routing_record(run_dir, routing_record)
-                        # Practice skills R4: the routing record carries the
-                        # same practice resolution as report.json.
-                        routing_path = run_dir / "routing.json"
-                        routing_data = json.loads(routing_path.read_text(encoding="utf-8"))
-                        routing_data["practices"] = practices_resolution
-                        routing_data["skills"] = public_resolution(skills_resolution)
-                        routing_path.write_text(json.dumps(routing_data, indent=2) + "\n", encoding="utf-8")
-                        # Update reviews_expected to only include selected reviewers
-                        reviews_expected = routing_record.selected_reviewers
-
-                    status = "executed"
-                    detail = f"Executed by {executor.name}; outcome: {work_order.intake_outcome.get('outcome', 'unknown')}"
-                    artifact = str(output_file)
+                        status = "executed"
+                        detail = f"Executed by {executor.name}; outcome: {work_order.intake_outcome.get('outcome', 'unknown')}"
+                        artifact = str(output_file)
                 except ExecutorError as exc:
                     status = "failed"
                     detail = f"Executor failed: {exc}"
@@ -3089,6 +3109,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         artifact_state, review_file_text = review_artifact_state(review_file)
                         required = required_artifacts if station_id in journey.REVIEWERS else []
                         invalid_reason = None
+                        if pending_error is not None and artifact_state != "present":
+                            status = "failed"
+                        contract_output = review_file_text
                         if artifact_state == "present":
                             try:
                                 if review_file.is_symlink():
@@ -3101,6 +3124,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                 review = Review.from_dict(obj)
                             except (ValueError, RecursionError) as exc:
                                 invalid_reason = str(exc)
+                                if not review_file.is_symlink():
+                                    rejection = exc
 
                         # Special handling for reviewer-design when no design system exists
                         if station_id == "reviewer-design" and not has_design_system and review is not None:
@@ -3152,6 +3177,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                             uncounted_reasons[station_id] = f"failed: {reason}"
 
                         if review is not None:
+                            artifact_failures.pop(station_id, None)
+                            uncounted_reasons.pop(station_id, None)
                             run_reviews.append(review)
                             run_findings.extend(review.findings)
                             extra_envelope["review"] = review.to_dict()
@@ -3206,7 +3233,20 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                             builder_attempt_delta = _compute_delta(builder_snapshot_before,
                                                                    snapshot_files(project))
                 if test_writer_before is not None:
-                    test_writer_delta = _compute_delta(test_writer_before, snapshot_files(project))
+                    changed = _compute_delta(test_writer_before, snapshot_files(project))
+                    test_writer_delta = changed if pending_error is None else test_writer_delta | changed
+                    if interactive and journey_plan is None and status == "executed" and journey_file in changed:
+                        path = project / journey_file
+                        if path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(project.resolve()):
+                            contract_output = path.read_text(encoding="utf-8")
+                            try:
+                                scenario = json.loads(contract_output)
+                                if progress_contract is not None and isinstance(scenario, dict):
+                                    scenario["progress"] = progress_contract
+                                journey.validate(scenario)
+                            except (ValueError, RecursionError) as exc:
+                                rejection = exc
+                                status, detail = "failed", str(exc)
         else:
             packet, measured_tokens, budget, budget_action = prebuilt_packet if prebuilt_packet is not None else packet_step(station, station_id)
             status = "packet_ready"
@@ -3282,7 +3322,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if station_id.startswith("reviewer") and acct.in_flight.get("calling"):
             step["review_dispatch"] = True
             step["review_valid"] = "review" in extra_envelope
-            step["correction_used"] = len(step.get("attempts", [])) > 1 or bool(extra_envelope.get("correction_used"))
+            step["correction_used"] = (pending_error is not None or len(step.get("attempts", [])) > 1
+                                       or bool(extra_envelope.get("correction_used")))
             if "review_sections" in extra_envelope:
                 step["review_sections"] = extra_envelope["review_sections"]
             if "review_evidence" in extra_envelope:
@@ -3299,6 +3340,53 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                        "artifact_validation", "failure_signature"]:
                 if key in extra_envelope:
                     step[key] = extra_envelope[key]
+        if (interactive and station_id == "builder" and prior_render and status == "executed"
+                and inspection_file.is_file() and not inspection_file.is_symlink()
+                and inspection_file.stat().st_size <= 65536):
+            contract_output = inspection_file.read_text(encoding="utf-8", errors="replace")
+            try:
+                changed = sorted(_compute_delta(dispatch_base, builder_snapshot_after))
+                inspection = iteration.read_inspection(inspection_file, prior_render, changed)
+            except (ValueError, RecursionError) as exc:
+                rejection = exc
+                inspection_base = builder_snapshot_before
+        if execute_mode and planned and station_id == "spec-writer" and status == "executed":
+            try:
+                craft_plan = craft.read_plan(craft_file, frozen_refs, components)
+                contract_output = craft_file.read_text(encoding="utf-8")
+                step["craft_plan"] = craft_plan
+                step["reference_profiles"] = measures
+                step["artifacts"].append(str(craft_file.relative_to(project)))
+            except (OSError, ValueError, RecursionError) as exc:
+                step["craft_error"] = str(exc)
+                if craft_file.is_file() and not craft_file.is_symlink() and craft_file.stat().st_size <= 16384:
+                    rejection = exc
+                    contract_output = craft_file.read_text(encoding="utf-8", errors="replace")
+                else:
+                    step.update(status="failed", detail=str(exc))
+                    status = "failed"
+                    stop = dict(exit_status="checks_stopped", reason=f"Invalid craft plan: {exc}")
+
+        if pending_error is not None:
+            step["repair_attempt"] = repairs_used + 1
+            step["repair_feedback"] = str(pending_error)
+            pending_error = None
+        if mappings:
+            step["contract_mappings"] = mappings
+        if rejection is not None or mappings or "repair_attempt" in step:
+            step["contract_output"] = contract_output
+        if rejection is not None:
+            step.update(status="failed", detail="Closed output contract rejected",
+                        validator_error=str(rejection), artifacts=[])
+            output_file.unlink(missing_ok=True)
+            if station_id.startswith("reviewer"):
+                review_file.unlink(missing_ok=True)
+            elif station_id == "spec-writer":
+                craft_file.unlink(missing_ok=True)
+            elif station_id == "builder":
+                inspection_file.unlink(missing_ok=True)
+            elif station_id == "test-writer":
+                (project / journey_file).unlink(missing_ok=True)
         steps.append(step)
         acct.in_flight = None
 
@@ -3306,25 +3394,52 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if station_id in astra_bound_stations and measured_tokens > 0:
             astra_measured_tokens_total += measured_tokens
 
+        if stop and "craft_error" in step:
+            verdict = "gate_failed"
+            acct.checkpoint(station_id)
+            break
+        if rejection is not None:
+            stop = _station_stop(step, steps, limits)
+            if stop:
+                verdict = "budget_exceeded" if stop["exit_status"] == "budget_exceeded" else "failed"
+                acct.checkpoint(station_id)
+                break
+            within_attempts = station_id != "builder" or builder_attempt < iteration_limit
+            if within_attempts and repair.counts(steps).get(station_id, 0) < repair.LIMIT:
+                step["status"] = "contract_rejected"
+                pending_error = str(rejection) or type(rejection).__name__
+                pos = idx
+                acct.checkpoint(station_id)
+                continue
+            acct.checkpoint(station_id)
+            if station_id == "intake":
+                recorder.flush(steps, current_station=station_id, verdict="failed", loopbacks=loopbacks)
+                # Preserve the original exception type and fail-closed API.
+                raise rejection
+            if station_id.startswith("reviewer"):
+                # Finish collecting independent panel evidence, never forward
+                # the rejected artifact or let a partial panel approve.
+                write_envelope(station_id, None, str(run_dir / "report.json"), "failed", extra_envelope)
+                panel_failure = f"{station_id} contract rejected: {rejection}"
+                panel_peers = {sid for stage in pipeline.stages if station_id in stage.get("parallel", ())
+                               for sid in stage["parallel"] if sid.startswith("reviewer")}
+                continue
+            verdict = "gate_failed"
+            stop = dict(exit_status="checks_stopped", reason=f"{station_id} contract rejected: {rejection}")
+            break
+
+        if "repair_attempt" in step and status != "executed":
+            stop = _station_stop(step, steps, limits) or dict(exit_status="error", reason=detail)
+            verdict = "budget_exceeded" if stop["exit_status"] == "budget_exceeded" else "failed"
+            acct.checkpoint(station_id)
+            break
+
         env_extra = dict(extra_envelope)
         env_extra["configured_model"] = configured_model
         if step_executor is not None:
             env_extra["executor"] = step_executor
             env_extra["executed_model"] = step_executed_model
         write_envelope(station_id, next_station, artifact or str(run_dir / "report.json"), status, env_extra)
-
-        if execute_mode and planned and station_id == "spec-writer" and status == "executed":
-            try:
-                craft_plan = craft.read_plan(craft_file, frozen_refs, components)
-                step["craft_plan"] = craft_plan
-                step["reference_profiles"] = measures
-                step["artifacts"].append(str(craft_file.relative_to(project)))
-            except (OSError, ValueError, RecursionError) as exc:
-                verdict = "gate_failed"
-                stop = dict(exit_status="checks_stopped", reason=f"Invalid craft plan: {exc}")
-                step["craft_error"] = str(exc)
-                acct.checkpoint(station_id)
-                break
 
         # Never turn a failed builder into a source-only interactive review.
         if interactive and execute_mode and station_id == "builder":
@@ -3347,7 +3462,6 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 directory = run_dir / f"journey-{uuid.uuid4().hex}"
                 cycle = {"attempt": builder_attempt, "limit": iteration_limit}
                 step["builder_iteration"] = cycle
-                inspection = None
                 try:
                     if planned and craft.read_plan(craft_file, frozen_refs, components) != craft_plan:
                         raise ValueError("Builder modified the filed craft plan")
@@ -3361,7 +3475,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     changed = sorted(_compute_delta(dispatch_base, builder_snapshot_after))
                     cycle["changed_files"] = changed
                     if prior_render:
-                        inspection = iteration.read_inspection(inspection_file, prior_render, changed)
+                        if inspection is None:
+                            raise ValueError("missing or invalid builder.inspection.json")
                         if prior_render.get("repairs") and not changed:
                             raise ValueError("Outstanding corrections require a product change")
                         cycle["inspection"] = inspection
@@ -3659,6 +3774,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             break
         acct.checkpoint(station_id)
     acct.in_flight = None
+    if panel_failure and not stop:
+        verdict = "failed" if run_reviews else "no_reviews"
+        stop = dict(exit_status="checks_stopped", reason=panel_failure)
     recorder.flush(steps, verdict=verdict, loopbacks=loopbacks)
     if not verdict:
         verdict = "packet_ready"
@@ -3805,6 +3923,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         report_lines.insert(2, f"Independent outcome checks: {'passed' if policy.passed else 'not passed'} "
                             f"({len(policy.history)}/{policy.limit} builder attempts)")
     if execute_mode:
+        counts = repair.counts(steps)
+        if any(counts.values()):
+            report_lines.append("Contract repairs by station")
+            report_lines.extend(f"- {name} · {count}" for name, count in counts.items() if count)
         stats = decision_approver["reliability"]
         report_lines.append(f"Reviews completed {stats['completed']}/{stats['required']}. "
                             f"Corrections {stats['corrections']}/{stats['dispatches']} dispatches. "

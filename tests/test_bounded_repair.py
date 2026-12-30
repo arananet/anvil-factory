@@ -1,0 +1,161 @@
+"""Decision 0020, including the wo-gh-1 failure from Umbral run 52622942682."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from anvil.model import WorkOrder
+from anvil.pipeline import Pipeline
+from anvil.runner import run_pipeline
+from anvil.scaffold import init_project
+from anvil.telemetry import station_consumption
+
+FOREST = "Monochrome ink bamboo forest and layered parallax"
+TELEMETRY = "Live window.__umbral telemetry"
+INVALID = json.dumps(dict(surfaces=[FOREST, TELEMETRY], risk="high"))
+VALID = json.dumps(dict(surfaces=["ui", "data"], risk="low"))
+
+
+class Script:
+    name = "script"
+    kind = "fake"
+
+    def __init__(self, outputs):
+        self.outputs = iter(outputs)
+        self.calls = []
+
+    def execute(self, packet, station, **kwargs):
+        self.calls.append((station, packet))
+        text = next(self.outputs)
+        if station.startswith("reviewer"):
+            kwargs["output_path"].with_name(station + ".review.json").write_text(text)
+            text = "diagnostic channel"
+        return dict(output=text, usage=dict(input_tokens=12, output_tokens=3))
+
+
+class RepairTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        init_project(self.root, "Demo")
+        self.spec = self.root / "spec.md"
+        self.spec.write_text("# Umbral")
+        self.order = WorkOrder("wo-gh-1", "feature", "Umbral", spec_path="spec.md")
+        self.directory = self.root / "runs/wo-gh-1"
+
+    def execute(self, outputs, stations=("intake", "writer")):
+        self.script = Script(outputs)
+        pipeline = Pipeline("test", [dict(station=name) for name in stations])
+        run_pipeline(self.root, pipeline, self.order, executor=self.script)
+        return self.report()
+
+    def report(self):
+        return json.loads((self.directory / "report.json").read_text())
+
+    def test_umbral_recovers(self):
+        report = self.execute([INVALID, VALID, "done"])
+        self.assertEqual(report["exit_status"], "completed")
+        self.assertEqual(report["repair_counts"]["intake"], 1)
+        self.assertEqual(self.order.surfaces, ["ui", "data"])
+        self.assertEqual([c[0] for c in self.script.calls], ["intake", "intake", "writer"])
+        self.assertIn("Invalid surface values", self.script.calls[1][1])
+        self.assertNotIn(FOREST, self.script.calls[2][1])
+        self.assertEqual(station_consumption(report["steps"], "intake")["consumed"], 30)
+        self.assertEqual([s["contract_output"] for s in report["steps"][:2]], [INVALID, VALID])
+
+    def test_umbral_exhausted_without_mapping(self):
+        with self.assertRaisesRegex(ValueError, "Invalid surface values"):
+            self.execute([INVALID] * 3)
+        report = self.report()
+        self.assertEqual(report["verdict"], "failed")
+        self.assertEqual(report["repair_counts"]["intake"], 2)
+        self.assertEqual(len(self.script.calls), 3)
+        self.assertIsNone(self.order.risk)
+        self.assertEqual(report["steps"][-1]["status"], "not_run")
+        for step in report["steps"][:3]:
+            self.assertEqual(step["contract_output"], INVALID)
+            self.assertIn(TELEMETRY, step["validator_error"])
+        self.assertFalse((self.directory / "intake.output.md").exists())
+
+    def test_filed_table(self):
+        table = {"surfaces": {FOREST: "ui", TELEMETRY: "data"}}
+        self.spec.write_text("```anvil-equivalences\n" + json.dumps(table) + "\n```\n")
+        report = self.execute([INVALID, "done"])
+        self.assertEqual(report["repair_counts"]["intake"], 0)
+        self.assertEqual(self.order.surfaces, ["ui", "data"])
+        self.assertEqual(report["steps"][0]["contract_mappings"][0],
+                         dict(field="surfaces", source=FOREST, target="ui"))
+        self.assertNotIn(FOREST, (self.directory / "intake.output.md").read_text())
+
+    def test_reviewer_revalidates_file(self):
+        station = "reviewer-spec"
+        good = dict(station=station, verdict="pass", findings=["OK"])
+        report = self.execute([json.dumps(dict(good, verdict="maybe")), json.dumps(good)], (station,))
+        self.assertEqual(report["repair_counts"][station], 1)
+        self.assertTrue(report["steps"][-1]["review_valid"])
+        self.assertIn("verdict must be", self.script.calls[1][1])
+
+    def test_budget_refuses_repair(self):
+        (self.root / "anvil.yaml").write_text(json.dumps(dict(efficiency=dict(max_agent_calls=1))))
+        report = self.execute([INVALID])
+        self.assertEqual(report["exit_status"], "budget_exceeded")
+        self.assertEqual(report["repair_counts"]["intake"], 0)
+        self.assertEqual(report["steps"][0]["contract_output"], INVALID)
+
+    def test_partition_can_pay_for_one_repair_only(self):
+        limits = dict(station_budgets={"intake": 30}, max_run_tokens=500)
+        (self.root / "anvil.yaml").write_text(json.dumps(dict(efficiency=limits)))
+        report = self.execute([INVALID, INVALID])
+        self.assertEqual(report["exit_status"], "budget_exceeded")
+        self.assertEqual(report["repair_counts"]["intake"], 1)
+        self.assertEqual(report["steps"][2]["budget_outcome"], "refused")
+        self.assertEqual(station_consumption(report["steps"], "intake")["calls"], 2)
+
+    def test_wrong_shape_then_partial_mapping_requires_valid_replacement(self):
+        table = {"surfaces": {FOREST: "ui"}}
+        self.spec.write_text("```anvil-equivalences\n" + json.dumps(table) + "\n```\n")
+        report = self.execute(['{"surfaces":[{}]}', INVALID, VALID, "done"])
+        self.assertEqual(report["repair_counts"]["intake"], 2)
+        self.assertIn(TELEMETRY, report["steps"][1]["validator_error"])
+        self.assertEqual(self.order.risk, "low")
+        self.assertEqual(report["exit_status"], "completed")
+
+    def test_review_exhaustion_never_reaches_writer(self):
+        report = self.execute(["{}"] * 3, ("reviewer-spec", "writer"))
+        self.assertEqual(report["exit_status"], "checks_stopped")
+        self.assertEqual(report["repair_counts"]["reviewer-spec"], 2)
+        self.assertEqual(report["steps"][-1]["status"], "not_run")
+        for step in report["steps"][:3]:
+            self.assertFalse(step["review_valid"])
+            self.assertEqual(step["contract_output"], "{}")
+
+    def test_malformed_intake_cannot_be_repaired_with_empty_object(self):
+        report = self.execute(["{bad", "{}", VALID, "done"])
+        self.assertEqual(report["repair_counts"]["intake"], 2)
+        self.assertIn("Expected a corrected", report["steps"][1]["validator_error"])
+        self.assertEqual(self.order.surfaces, ["ui", "data"])
+
+    def test_fixed_fee_repair_cannot_borrow_from_builder(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            control = Path(tmp)
+            (control / "probe").touch()
+            case = [dict(input="in", expected="out")]
+            policy = dict(probe="probe", anchor="Example", builder_attempts=2,
+                          examples=case, holdouts=case, cap_cents=25,
+                          fixed_fee_cents=dict(intake=5, builder=5),
+                          station_cents=dict(intake=10, builder=15))
+            (control / "wo-gh-1.json").write_text(json.dumps(policy))
+            with patch.dict("os.environ", ANVIL_POLICY_DIR=tmp):
+                report = self.execute([INVALID, INVALID], ("intake", "builder"))
+        self.assertEqual(report["exit_status"], "budget_exceeded")
+        self.assertEqual(report["repair_counts"]["intake"], 1)
+        self.assertEqual(report["outcome"]["order_spent_cents"], {"intake": 10})
+        self.assertEqual(len(self.script.calls), 2)
+
+    def test_bad_table_cannot_override_valid_enum(self):
+        self.spec.write_text("```anvil-equivalences\n" + json.dumps({"risk": {"high": "low"}}) + "\n```")
+        with self.assertRaisesRegex(ValueError, "Invalid equivalence"):
+            self.execute([VALID])
+        self.assertEqual(self.script.calls, [])
