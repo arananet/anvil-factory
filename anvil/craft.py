@@ -167,6 +167,24 @@ def repairs(plan, observations, minimum):
     return _compact_repairs(tasks)
 
 
+def _repairs_key(task):
+    """Group key for repair compaction.
+
+    Facet tasks group by their exact fix payload. Component tasks group
+    by component alone: their payload is the judge's per-state evidence,
+    which differs per sighting while naming the same correction, and
+    Umbral run 6794f69e carried 50 of them (5 components x 10 states,
+    40,635 chars) for 5 distinct corrections.
+    """
+    fixes = task["fixes"]
+    if (str(task.get("dimension", "")).startswith("component/")
+            and len(fixes) == 1 and isinstance(fixes[0], dict)
+            and "component" in fixes[0]):
+        return (task["dimension"], "component", fixes[0]["component"])
+    return (task.get("dimension"), task.get("facet"),
+            json.dumps(fixes, sort_keys=True))
+
+
 def _compact_repairs(tasks):
     """Merge repair tasks that carry the identical fix payload.
 
@@ -185,13 +203,15 @@ def _compact_repairs(tasks):
         if "fixes" not in task:
             merged.append(task)
             continue
-        key = (task.get("dimension"), task.get("facet"),
-               json.dumps(task["fixes"], sort_keys=True))
+        key = _repairs_key(task)
         existing = by_key.get(key)
         if existing is None:
             by_key[key] = task
             merged.append(task)
             continue
+        if task["score"] < existing["score"]:
+            # The worst sighting carries the evidence the builder needs.
+            existing["fixes"] = task["fixes"]
         existing["score"] = min(existing["score"], task["score"])
         existing["target"] = max(existing["target"], task["target"])
         frames = existing.setdefault("frames", [existing["frame"]])
