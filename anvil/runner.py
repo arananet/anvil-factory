@@ -3615,27 +3615,40 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 if interactive and policy.visual:
                     prior_render["repairs"] = craft.repairs(craft_plan, policy.history[-1]["observations"],
                                                            policy.visual.get("minimum", 8))
-                if builder_attempt >= policy.limit or "error" in policy.history[-1]:
+                if "error" in policy.history[-1]:
                     verdict = "gate_failed"
                     stop = {"exit_status": "checks_stopped", "reason": "Independent outcome checks did not pass"}
                     acct.checkpoint(station_id)
                     break
-                inspection_base = builder_snapshot_before
-                pos = idx
-                acct.checkpoint(station_id)
-                continue
+                if builder_attempt >= policy.limit:
+                    # Owner ruling 2026-12-30: at the attempt limit the
+                    # outcome checks stop being a wall. Their result stays
+                    # on the record (policy.passed remains False, so the
+                    # run still cannot deploy) and the line continues to
+                    # the checks gate, the review panel and the human
+                    # gate, which judge the product with the failed
+                    # checks in view. A policy error above still stops
+                    # the run: judging blind is not a product.
+                    step["outcome_checks"] = "not_passed_at_attempt_limit"
+                else:
+                    inspection_base = builder_snapshot_before
+                    pos = idx
+                    acct.checkpoint(station_id)
+                    continue
         if interactive and execute_mode and station_id == "builder" and (not inspection or inspection["remaining"]):
             if policy:
                 policy.passed = False
             if builder_attempt >= iteration_limit:
-                verdict = "gate_failed"
-                stop = {"exit_status": "checks_stopped", "reason": "Builder inspection incomplete at attempt limit"}
+                # Same owner ruling as the outcome checks above: an
+                # incomplete inspection at the attempt limit is recorded
+                # on the step and the line continues to review and the
+                # human gate instead of ending here.
+                step["inspection_incomplete"] = "remaining_at_attempt_limit"
+            else:
+                inspection_base = builder_snapshot_before
+                pos = idx
                 acct.checkpoint(station_id)
-                break
-            inspection_base = builder_snapshot_before
-            pos = idx
-            acct.checkpoint(station_id)
-            continue
+                continue
         if execute_mode and station_id == "builder":
             if policy:
                 if policy.release:
