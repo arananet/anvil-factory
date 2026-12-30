@@ -21,6 +21,15 @@ def usage_pair(usage):
     return a, b
 
 
+class RequestRefused(ValueError):
+    """Safe, pre-dispatch reason. Never include prompt, credentials or provider text."""
+
+
+def request_body(body):
+    """The same serializer must be used for admission and transport."""
+    return json.dumps(body, allow_nan=False).encode("utf-8")
+
+
 def verified_bound(profile, route, model, rates, size):
     """Check an operator-attested provider ceiling against archived receipts.
 
@@ -28,9 +37,11 @@ def verified_bound(profile, route, model, rates, size):
     """
     if (profile.get("route") != route or profile.get("model") != model
             or not str(profile.get("contract_url") or "").startswith("https://")
-            or profile.get("verified") is not True or not profile.get("receipts")
-            or positive(size) > positive(profile["max_request_bytes"])):
+            or profile.get("verified") is not True or not profile.get("receipts")):
         raise ValueError("Missing verified metering contract or request outside scope")
+    maximum = positive(profile["max_request_bytes"])
+    if positive(size) > maximum:
+        raise RequestRefused(f"Request requires {size} bytes, verified maximum {maximum} bytes")
     bound = positive(profile["max_input_tokens"])
     seen = set()
     for row in profile["receipts"]:
@@ -56,6 +67,7 @@ class Ledger:
         self.path = path
         self.rows = []
         self.stop = None
+        self.stop_kind = None
         self.lock = threading.RLock()
         self.identity = identity
         if identity:
@@ -94,7 +106,7 @@ class Ledger:
     def save(self):
         exposure = sum(r["units"] for r in self.rows)
         data = dict(identity=self.identity, partitions=self.parts, meter=self.meter, cap_cents=self.money // UNIT, cap_tokens=self.tokens,
-                    cents_per_million=self.rates, stopped=self.stop,
+                    cents_per_million=self.rates, stopped=self.stop, stop_kind=self.stop_kind,
                     exposure_usd=f"{exposure // (100 * UNIT)}.{exposure % (100 * UNIT):08d}",
                     tokens_reserved_or_used=sum(r["tokens"] for r in self.rows), calls=self.rows)
         tmp = self.path.with_name(self.path.name + ".tmp")
@@ -127,6 +139,7 @@ class Ledger:
                 return self._call(station, positive(input_bound), positive(requested_output),
                                   generate, positive(minimum))
             except Exception:
+                self.stop_kind = self.stop_kind or "metering_failed"
                 self.stop = self.stop or "Reservation or provider usage unverified"
                 self.save()
                 raise
@@ -141,6 +154,7 @@ class Ledger:
         rin, rout = self.rates
         out = min(requested_output, tokens - n, (units - n * rin) // rout)
         if out < minimum:
+            self.stop_kind = "budget_exceeded"
             self.stop = "Insufficient token or dollar partition for " + station
             raise ValueError(self.stop)
         row = dict(station=station, tokens=n+out, units=n*rin+out*rout, status="reserved",
