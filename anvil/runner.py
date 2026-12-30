@@ -12,7 +12,7 @@ from .outcomes import OutcomePolicy, delivery_state
 from .model import WorkOrder, Review
 from .config import (default_model, resolve_model, load_anvil_config, health_config, CHARS_PER_TOKEN,
                      get_station_budget, validate_station_budgets, pipeline_partitions,
-                     station_budget_settings, futile_loop_settings)
+                     station_budget_settings, futile_loop_settings, station_overrides, MODEL_TIER_MAP)
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
@@ -1745,6 +1745,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     # Load price table for cost measurement
     config = load_anvil_config(project / "anvil.yaml")
+    # Only the project can pin a model. Registry defaults may also look
+    # concrete, and provider-specific IDs need not be known to the factory.
+    model_pins = {
+        sid: entry["model"] for sid, entry in station_overrides(config).items()
+        if isinstance(entry, dict) and isinstance(entry.get("model"), str)
+        and entry["model"].strip() and entry["model"] not in MODEL_TIER_MAP
+    }
     limits = efficiency_config(config)
     # What a cache read counts for against every token budget of this run.
     set_cache_read_weight(limits.get("cache_read_weight", 1.0))
@@ -2386,31 +2393,23 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # Model provenance: the configured label is a fact of configuration,
         # recorded in every mode. Executed fields stay null until a runtime
         # actually runs the station (agent-execution S8).
-        configured_model = station.model if station is not None and station.model else default_model(station_id)
-        # Apply routing model overrides if routing selected a specific model for this station
-        if routing_record and station_id in routing_record.selected_models:
-            # R10: routing speaks tier labels; resolve them at hand-off so the
-            # report's configured_model for a routed station is concrete.
-            configured_model = resolve_model(routing_record.selected_models[station_id])
-        # Apply guided designation: guided design stations use the design model from routing policy
-        # For the builder, only apply guided model when working on UI surface
-        if station and station.guided:
-            if station_id == "builder" and "ui" not in work_order.surfaces:
-                pass  # Builder not on UI surface, keep configured model
-            else:
+        if station_id in model_pins:
+            configured_model = model_pins[station_id]
+        else:
+            configured_model = station.model if station and station.model else default_model(station_id)
+            if routing_record and station_id in routing_record.selected_models:
+                configured_model = resolve_model(routing_record.selected_models[station_id])
+            if station and station.guided and (station_id != "builder" or "ui" in work_order.surfaces):
                 configured_model = get_design_model_from_routing()
-        # R10: the model handed to the runtime is always concrete. The report
-        # keeps the configured value (agent-execution S8 records the label for
-        # unrouted stations); the hand-off never carries an unresolved label.
-        if policy and station_id in policy.models and _consumes_model_handoff(executor):
-            from .performance import choose
-            candidates = policy.models[station_id]
-            selected = choose(policy.rows, station_id, candidates)
-            if not selected and station_id in policy.routes and not any(
-                    r["stations"].get(station_id, {}).get("model") in candidates for r in policy.rows):
-                from .benchmark import recommendation
-                selected = recommendation(policy.root, policy.routes[station_id], candidates)
-            configured_model = selected or configured_model
+            if policy and station_id in policy.models and _consumes_model_handoff(executor):
+                from .performance import choose
+                candidates = policy.models[station_id]
+                selected = choose(policy.rows, station_id, candidates)
+                if not selected and station_id in policy.routes and not any(
+                        r["stations"].get(station_id, {}).get("model") in candidates for r in policy.rows):
+                    from .benchmark import recommendation
+                    selected = recommendation(policy.root, policy.routes[station_id], candidates)
+                configured_model = selected or configured_model
         handoff_model = resolve_model(configured_model)
         # R10 (round 4): resolution happens here, once, after every override
         # (registry, project config, routing, guided) has produced the final
