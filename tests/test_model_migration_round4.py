@@ -45,7 +45,7 @@ else:
 '''
 
 
-def drive(tmp, wo_id, routing=None, mutate=None):
+def drive(tmp, wo_id, routing=None, mutate=None, models=None):
     """Run sdlc-default with a fake command runtime. routing is patched in as the
     routing record (tier labels) when given, so the routed branch of run_pipeline runs."""
     proj = Path(tmp) / "proj"
@@ -58,6 +58,15 @@ def drive(tmp, wo_id, routing=None, mutate=None):
                           "command": f"{sys.executable} {script} {{packet}}",
                           "timeout_seconds": 60})
     reg = load_registry(ROOT / "stations")
+    if models:
+        path = proj / "anvil.yaml"
+        config = json.loads(path.read_text())
+        if "*" in models:
+            models = {station: models["*"] for station in reg.ids()}
+        config["stations"] = {key: {"model": value} for key, value in models.items()}
+        path.write_text(json.dumps(config))
+        from anvil.config import apply_overrides
+        apply_overrides(reg, config)
     if mutate:
         mutate(reg)
     pipe = load_pipeline(ROOT / "pipelines" / "sdlc-default.json", known_stations=set(reg.ids()))
@@ -89,6 +98,33 @@ def tier_routing():
 
 
 class TestTierResolutionOnRoutedPath(unittest.TestCase):
+    def test_project_pins_reach_ui_builder_and_every_reviewer(self):
+        # Use real routing and read ANVIL_CONFIGURED_MODEL in a child process.
+        reviewers = {"reviewer-" + role for role in
+                     ("spec", "security", "tests", "architecture", "design", "ux")}
+        required = reviewers | {"intake", "spec-writer", "test-writer", "builder"}
+        with tempfile.TemporaryDirectory() as tmp:
+            report, handed = drive(tmp, "wo-92-ui", models={"*": "gpt-6.3-astra"})
+        self.assertFalse(required - handed.keys(), required - handed.keys())
+        for station, model in handed.items():
+            with self.subTest(station=station):
+                self.assertEqual(model, "gpt-6.3-astra")
+                step = next(s for s in report.steps if s["station"] == station)
+                self.assertEqual(step["configured_model"], model)
+
+    def test_only_concrete_project_values_override_policy(self):
+        from anvil.config import MODEL_TIER_MAP
+        from anvil.routing import MODEL_POLICY
+        # A distinct resolution makes accidental reliance on the shared default visible.
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(
+                MODEL_TIER_MAP, {MODEL_POLICY["designer"]: "design-default"}):
+            _, handed = drive(tmp, "wo-92-mixed", models={
+                "builder": "fast-builder", "reviewer-spec": "provider/custom-v2"})
+        self.assertEqual(handed["builder"], "design-default")
+        self.assertEqual(handed["reviewer-design"], "design-default")
+        self.assertEqual(handed["reviewer-spec"], "provider/custom-v2")
+        self.assertEqual(handed["reviewer-security"], MODEL_TIER_MAP["review-strong"])
+
     def test_routed_reviewers_receive_concrete_model_through_run_pipeline_s8(self):
         """R10/S8: routing selects tier labels; the runtime must be handed a concrete model"""
         with tempfile.TemporaryDirectory() as tmp:
