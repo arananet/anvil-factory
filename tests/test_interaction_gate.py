@@ -238,8 +238,9 @@ for line in packet.read_text().splitlines():
         # pre-review checks gate is the station that stops the run (R2.1).
         h, report = self.execute(inspect=None)
         self.assertEqual(h.calls().count("builder"), 2)
-        builder = steps_of(report, "builder")[-1]
-        self.assertEqual(builder["inspection_incomplete"], "remaining_at_attempt_limit")
+        marked = [b for b in steps_of(report, "builder")
+                  if b.get("inspection_incomplete") == "remaining_at_attempt_limit"]
+        self.assertEqual(len(marked), 1)
         self.assertEqual(report["verdict"], "gate_failed")
         self.assertIn("checks gate", report["termination_reason"])
         self.assertFalse(reviewers_run(h))
