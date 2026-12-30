@@ -1994,6 +1994,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
     equivalences = repair.declarations(project, work_order) if execute_mode else {}
     pending_error = None
+    pending_output = None
     panel_failure = None
     panel_peers = set()
 
@@ -2004,7 +2005,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         For non-budgeted stations, measured/budget/action are 0/0/'none'.
         """
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
-        prompt += repair.feedback(pending_error)
+        prompt += repair.feedback(pending_error, pending_output, station_id)
         if policy:
             prompt += policy.prompt(station_id)
         if station_id in journey.REVIEWERS and required_artifacts:
@@ -2505,7 +2506,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 f"- status: {_sanitize_control_chars(work_order.status)}\n"
             )
             for extra_section in (
-                repair.feedback(pending_error),
+                repair.feedback(pending_error, pending_output, station_id),
                 policy.prompt(station_id) if policy else "",
                 OWNER_RULING_NOTE.strip(),
                 packet_loopback_section(loopback_note, station_id),
@@ -3371,6 +3372,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             step["repair_attempt"] = repairs_used + 1
             step["repair_feedback"] = str(pending_error)
             pending_error = None
+            pending_output = None
         if mappings:
             step["contract_mappings"] = mappings
         if rejection is not None or mappings or "repair_attempt" in step:
@@ -3408,14 +3410,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             if within_attempts and repair.counts(steps).get(station_id, 0) < repair.LIMIT:
                 step["status"] = "contract_rejected"
                 pending_error = str(rejection) or type(rejection).__name__
+                pending_output = contract_output
                 pos = idx
                 acct.checkpoint(station_id)
                 continue
             acct.checkpoint(station_id)
             if station_id == "intake":
-                recorder.flush(steps, current_station=station_id, verdict="failed", loopbacks=loopbacks)
-                # Preserve the original exception type and fail-closed API.
-                raise rejection
+                verdict = "failed"
+                stop = dict(exit_status="checks_stopped",
+                            reason=f"intake contract repair exhausted after {repair.LIMIT} repairs: {rejection}")
+                break
             if station_id.startswith("reviewer"):
                 # Finish collecting independent panel evidence, never forward
                 # the rejected artifact or let a partial panel approve.

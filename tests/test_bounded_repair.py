@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
+from anvil import repair
 from anvil.model import WorkOrder
 from anvil.pipeline import Pipeline
 from anvil.runner import run_pipeline
@@ -45,7 +46,7 @@ class RepairTest(unittest.TestCase):
         self.directory = self.root / "runs/wo-gh-1"
 
     def execute(self, outputs, stations=("intake", "writer")):
-        self.script = Script(outputs)
+        self.script = outputs if isinstance(outputs, Script) else Script(outputs)
         pipeline = Pipeline("test", [dict(station=name) for name in stations])
         run_pipeline(self.root, pipeline, self.order, executor=self.script)
         return self.report()
@@ -65,9 +66,10 @@ class RepairTest(unittest.TestCase):
         self.assertEqual([s["contract_output"] for s in report["steps"][:2]], [INVALID, VALID])
 
     def test_umbral_exhausted_without_mapping(self):
-        with self.assertRaisesRegex(ValueError, "Invalid surface values"):
-            self.execute([INVALID] * 3)
-        report = self.report()
+        report = self.execute([INVALID] * 3)
+        self.assertEqual(report["exit_status"], "checks_stopped")
+        self.assertIn("intake contract repair exhausted", report["termination_reason"])
+        self.assertIn("Invalid surface values", report["termination_reason"])
         self.assertEqual(report["verdict"], "failed")
         self.assertEqual(report["repair_counts"]["intake"], 2)
         self.assertEqual(len(self.script.calls), 3)
@@ -159,3 +161,51 @@ class RepairTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Invalid equivalence"):
             self.execute([VALID])
         self.assertEqual(self.script.calls, [])
+
+    def test_enum_definitions_stay_in_sync_with_intake_prompt(self):
+        prompt = (Path(__file__).resolve().parents[1] / "stations/intake/PROMPT.md").read_text()
+        for error, section in (("Invalid outcome value:", "Outcomes"),
+                               ("Invalid risk value:", "Risk Ratings"),
+                               ("Invalid surface values:", "Surfaces Vocabulary")):
+            with self.subTest(section=section):
+                definitions = prompt.split(f"## {section}\n")[1].split("\n## ")[0].strip()
+                self.assertIn(definitions, repair.feedback(error, "{}", "intake"))
+
+    def test_umbral_facet_repair_needs_definitions_and_verbatim_answer(self):
+        previous = json.dumps(dict(intake_outcome={"outcome": "accepted"}, risk="medium",
+                                   surfaces=["Player movement, jumping and platform collision",
+                                             "Keyboard and touch controls", TELEMETRY]), indent=2)
+        prompt = (Path(__file__).resolve().parents[1] / "stations/intake/PROMPT.md").read_text()
+        vocabulary = prompt.split("## Surfaces Vocabulary\n", 1)[1].split("## Output Format")[0].strip()
+
+        class Facets(Script):
+            def execute(self, packet, station, **kwargs):
+                self.calls.append((station, packet))
+                answer = "done"
+                if station == "intake":
+                    answer = previous
+                    if (vocabulary in packet and previous in packet and "Previous attempt to correct" in packet
+                            and "closest vocabulary entry" in packet and "only vocabulary entries" in packet
+                            and "every other field" in packet and "unchanged" in packet):
+                        answer = json.dumps(dict(json.loads(previous), surfaces=["ui", "data"]))
+                return dict(output=answer, usage=dict(input_tokens=12, output_tokens=3))
+
+        report = self.execute(Facets([]))
+        self.assertEqual([s for s, _ in self.script.calls], ["intake", "intake", "writer"])
+        self.assertNotIn(previous, self.script.calls[-1][1])
+        self.assertEqual(self.order.risk, "medium")
+        self.assertEqual(self.order.surfaces, ["ui", "data"])
+        self.assertEqual(report["repair_counts"]["intake"], 1)
+
+    def test_never_converges_uses_immediately_previous_answer(self):
+        answers = [json.dumps(dict(surfaces=[f"Keyboard and touch controls {i}"])) for i in range(3)]
+        report = self.execute(answers)
+        self.assertEqual(report["verdict"], "failed")
+        self.assertEqual(report["repair_counts"]["intake"], 2)
+        self.assertEqual([s["contract_output"] for s in report["steps"][:3]], answers)
+        self.assertEqual(report["steps"][-1]["status"], "not_run")
+        for i in (1, 2):
+            self.assertIn(answers[i-1], self.script.calls[i][1])
+            self.assertEqual(report["steps"][i]["repair_feedback"], report["steps"][i-1]["validator_error"])
+        self.assertNotIn(answers[0], self.script.calls[2][1])
+        self.assertTrue((self.directory / "report.md").is_file())
