@@ -33,18 +33,28 @@ def _findings(section):
     return values
 
 
+VERDICTS = {"pass": "acceptable", "changes_requested": "needs revision", "fail": "blocking defect"}
+VISUAL = ("reviewer-design", "reviewer-ux")
+SECTIONS = ("quality", "compliance")
+
+
+def dimensions(station):
+    from .excellence import RUBRICS
+    return RUBRICS["visual"] if station == "reviewer-design" else ["controls", "pacing", "usability"]
+
+
 def validate(text, station, required=()):
     obj = decode(text)
     if obj.get("station") != station:
         raise ValueError(f"station must equal {station}")
-    if obj.get("verdict") not in ("pass", "fail", "changes_requested"):
+    if obj.get("verdict") not in tuple(VERDICTS):
         raise ValueError("verdict must be pass, fail or changes_requested")
-    visual = required and station in ("reviewer-design", "reviewer-ux")
+    visual = required and station in VISUAL
     split = visual or "quality" in obj or "compliance" in obj
     findings = [] if split and "findings" not in obj else list(_findings(obj))
     if split:
-        severity = ("pass", "changes_requested", "fail")
-        for key in ("quality", "compliance"):
+        severity = tuple(VERDICTS)
+        for key in SECTIONS:
             section = obj.get(key)
             if not isinstance(section, dict) or section.get("verdict") not in severity:
                 raise ValueError(f"include a valid {key} verdict")
@@ -69,8 +79,7 @@ def validate(text, station, required=()):
             if not isinstance(observation, str) or not observation.strip():
                 raise ValueError("each evidence item needs an observation")
             if visual and path.endswith("-pair.png"):
-                from .excellence import RUBRICS
-                keys = RUBRICS["visual"] if station == "reviewer-design" else ["controls", "pacing", "usability"]
+                keys = dimensions(station)
                 scores = item.get("scores")
                 if not isinstance(scores, dict) or any(type(scores.get(k)) is not int or
                                                        not 0 <= scores[k] <= 10 for k in keys):
@@ -81,6 +90,34 @@ def validate(text, station, required=()):
         if seen != set(required):
             raise ValueError("missing evidence: " + ", ".join(sorted(set(required) - seen)))
     return obj
+
+
+def example(station, required=()):
+    obj = dict(station=station, verdict="pass", findings=[])
+    if required:
+        obj["findings"] = ["Observed the transition"]
+        visual = station in VISUAL
+        if visual:
+            for key in SECTIONS:
+                obj[key] = dict(verdict="pass", findings=[])
+        obj["evidence"] = []
+        for path in required:
+            item = dict(path=path, observation="Visible change")
+            if visual and path.endswith("-pair.png"):
+                item["scores"] = dict.fromkeys(dimensions(station), 8)
+            obj["evidence"].append(item)
+    return obj
+
+
+def statement(station, required=()):
+    text = (f"\nReturn one review JSON object without duplicate fields. station must equal {station}. "
+            f"verdict (least to most severe): {json.dumps(VERDICTS)}. "
+            "findings is an array of nonblank strings. If split, include both "
+            + " and ".join(SECTIONS) + " objects, each with verdict and findings. "
+            "Only split reviews may omit top-level findings. Overall verdict cannot be "
+            "more favorable than either section. Use real observations, never copy example judgments.\n"
+            "Valid skeleton: " + json.dumps(example(station, required), separators=(",", ":")) + "\n")
+    return text + (instruction(required) if required else "")
 
 
 def instruction(paths):

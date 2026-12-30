@@ -31,7 +31,7 @@ document.onclick = e => {
 
 
 class InteractionGate(unittest.TestCase):
-    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False, cite=False, inspect='clean', limit=2):
+    def execute(self, html=HTML, missing=False, tamper=False, prefiled=False, cite=False, inspect='clean', limit=2, repair_journey=False):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         plan = healthy_plan()
@@ -83,6 +83,18 @@ if station == 'builder':
             data['remaining'] = ['Unreadable contrast']
         (run_dir / 'builder.inspection.json').write_text(json.dumps(data))
 """)
+        if repair_journey:
+            fake.write_text(fake.read_text() + """
+if station == 'test-writer':
+    path = project_root / 'tests/wo-game.journey.json'
+    previous = json.dumps({'phases': json.loads(path.read_text())})
+    prompt = packet.read_text()
+    if not all(piece in prompt for piece in (
+            previous, 'Previous attempt to correct', 'Correct only what the validator named',
+            'entry, changed, failure, recovery, complete', 'progress', 'current',
+            'wait_ms', 'touch', 'Valid skeleton', 'Validator error:')):
+        path.write_text(previous)
+""")
         if cite:
             fake.write_text(fake.read_text() + """
 for line in packet.read_text().splitlines():
@@ -110,6 +122,19 @@ for line in packet.read_text().splitlines():
         _, report = h.run("wo-game", description="Product type: game", surfaces=["ui"],
                           anchors=["anchor.png"] if inspect == "fix" else [])
         return h, report
+
+    def test_journey_converges_before_builder(self):
+        with patch("anvil.capture.capture_breakpoints", return_value={"success": True, "captures": []}):
+            h, report = self.execute(repair_journey=True)
+        self.assertIn("builder", h.calls())
+        self.assertEqual(report["repair_counts"]["test-writer"], 1)
+        first, second = steps_of(report, "test-writer")
+        self.assertEqual(first["status"], "contract_rejected")
+        self.assertEqual(second["status"], "executed")
+        packet = "test-writer.packet.md"
+        text = (h.proj / "runs/wo-game" / packet).read_text()
+        self.assertIn(journey.instructions("wo-game"), text)
+        self.assertIn(first["contract_output"], text)
 
     def test_missing_craft_plan_stops_before_builder(self):
         with tempfile.TemporaryDirectory() as tmp:
