@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from anvil import repair
+from anvil import repair, review_contract
 from anvil.model import WorkOrder
 from anvil.pipeline import Pipeline
 from anvil.runner import run_pipeline
@@ -93,7 +93,17 @@ class RepairTest(unittest.TestCase):
     def test_reviewer_revalidates_file(self):
         station = "reviewer-spec"
         good = dict(station=station, verdict="pass", findings=["OK"])
-        report = self.execute([json.dumps(dict(good, verdict="maybe")), json.dumps(good)], (station,))
+        bad = json.dumps(dict(good, verdict="maybe"))
+        statement = review_contract.statement(station)
+
+        class Reviewer(Script):
+            def execute(self, packet, station, **kwargs):
+                self.outputs = iter([json.dumps(good) if all(part in packet for part in
+                    (bad, statement, "Correct only what the validator named", "Validator error:")) else bad])
+                return super().execute(packet, station, **kwargs)
+
+        report = self.execute(Reviewer([]), (station,))
+        self.assertIn(statement, self.script.calls[0][1])
         self.assertEqual(report["repair_counts"][station], 1)
         self.assertTrue(report["steps"][-1]["review_valid"])
         self.assertIn("verdict must be", self.script.calls[1][1])
@@ -192,6 +202,8 @@ class RepairTest(unittest.TestCase):
 
         report = self.execute(Facets([]))
         self.assertEqual([s for s, _ in self.script.calls], ["intake", "intake", "writer"])
+        for _, packet in self.script.calls[:2]:
+            self.assertIn(repair.intake_statement(), packet)
         self.assertNotIn(previous, self.script.calls[-1][1])
         self.assertEqual(self.order.risk, "medium")
         self.assertEqual(self.order.surfaces, ["ui", "data"])

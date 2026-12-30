@@ -8,26 +8,47 @@ PHASES = ("entry", "changed", "failure", "recovery", "complete")
 REVIEWERS = {"reviewer-design", "reviewer-tests", "reviewer-ux"}
 
 
+PROGRESS = {"visible", "source", "current", "total"}
+STATE = {"actions", "visible", "text"}
+HOLD = {"keys", "touch", "ms"}
+INPUTS = {"click": "selector (touch on narrow screens)", "tap": "touch selector", "press": "key"}
+MAX_TEXT, MAX_ACTIONS, MAX_WAIT = 300, 12, 10000
+MIN_HOLD, MAX_HOLD, MAX_CONTROLS = 50, 5000, 3
+
+
+def example():
+    plan = {"entry": "#home"}
+    for phase, control, target, label in (
+        ("changed", "#start", "#playing", "Playing"),
+        ("failure", "#miss", "#lost", "Missed the landing"),
+        ("recovery", "#retry", "#playing", "Playing"),
+        ("complete", "#finish", "#won", "All moons collected"),
+    ):
+        plan[phase] = dict(actions=[{"click": control}], visible=target, text=label)
+    return plan
+
+
 def instructions(order_id):
     return f"""
 ## Mandatory interaction replay
 
-Write tests/{order_id}.journey.json before implementation, alongside the tests.
-Use the filed spec and normal entry point. Use this shape, replacing each
-example with an observable state and the corresponding user actions:
-{{"entry":"#home","changed":{{"actions":[{{"click":"#start"}}],"visible":"#playing","text":"Playing"}},
- "failure":{{"actions":[{{"press":"ArrowLeft"}}],"visible":"#lost","text":"Missed the landing"}},
- "recovery":{{"actions":[{{"click":"#retry"}}],"visible":"#playing","text":"Playing"}},
- "complete":{{"actions":[{{"click":"#finish"}}],"visible":"#won","text":"All moons collected"}}}}
-Use dedicated status labels with exact visible text derived from the objective.
-Failure and completion each require unique labels and targets. Never substitute
-pause or navigation. For simultaneous movement and jump use
-{{"hold":{{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}}}}.
-Each phase accepts 1–12 click, tap, press, hold or wait_ms steps including a real input.
-Use CSS selectors for visible UI. Every target must be hidden or absent before
-its phase. Exercise a genuine mistake and recovery, then finish. Use wait_ms
-(1–10000) to outlast temporary hints. For canvas games use visible status UI.
-Click uses touch on narrow screens. No scripts, internal state or direct scene jumps.
+Write tests/{order_id}.journey.json alongside the tests before implementation.
+Exactly these required top-level keys: {", ".join(PHASES)}. Only optional key:
+progress, an object with exactly {", ".join(sorted(PROGRESS))} (strings).
+Every string is nonblank, at most {MAX_TEXT} characters. entry is a CSS selector.
+All other phases have exactly {", ".join(sorted(STATE))}. visible is a CSS selector,
+text the exact visible status. actions is an array of 1–{MAX_ACTIONS} single-key objects:
+{json.dumps(INPUTS)}, wait_ms (integer 1–{MAX_WAIT}) or hold (simultaneous input).
+hold has exactly {", ".join(sorted(HOLD))}. ms is an integer {MIN_HOLD}–{MAX_HOLD}.
+keys and touch are equal-length arrays of 1–{MAX_CONTROLS} distinct strings each,
+one touch selector per key. Example: {{"hold":{{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}}}}.
+Include real input in each action list. Follow the filed objective from normal entry:
+change state, genuinely fail, recover, then finish. Targets must be hidden before
+their phase. Failure and completion each need a distinct selector and outcome
+(case and whitespace normalized). Never substitute pause, resume or navigation.
+Use visible UI even on canvas. No scripts, internal state or direct scene jumps.
+Replace example selectors, labels and actions. Valid skeleton:
+{json.dumps(example(), separators=(",", ":"))}
 """
 
 
@@ -36,29 +57,29 @@ def validate(plan):
         raise ValueError("expected entry, changed, failure, recovery and complete")
     if "progress" in plan:
         cfg = plan["progress"]
-        if (not isinstance(cfg, dict) or set(cfg) != {"visible", "source", "current", "total"}
+        if (not isinstance(cfg, dict) or set(cfg) != PROGRESS
                 or not all(_text(v) for v in cfg.values())):
             raise ValueError("Invalid progress contract")
     for phase in PHASES:
         state = plan[phase]
         if phase != "entry":
-            if not isinstance(state, dict) or set(state) != {"actions", "visible", "text"} or not _text(state["text"]):
+            if not isinstance(state, dict) or set(state) != STATE or not _text(state["text"]):
                 raise ValueError(f"{phase} needs actions, visible and exact outcome text")
             actions = state["actions"]
-            if not isinstance(actions, list) or not 1 <= len(actions) <= 12:
+            if not isinstance(actions, list) or not 1 <= len(actions) <= MAX_ACTIONS:
                 raise ValueError(f"{phase} needs 1–12 actions")
             inputs = 0
             for action in actions:
                 if not isinstance(action, dict) or len(action) != 1:
                     raise ValueError(f"invalid action in {phase}")
                 op, arg = next(iter(action.items()))
-                if op == "wait_ms" and type(arg) is int and 1 <= arg <= 10000:
+                if op == "wait_ms" and type(arg) is int and 1 <= arg <= MAX_WAIT:
                     continue
                 if op == "hold":
                     validate_hold(arg)
                     inputs += 1
                     continue
-                if op not in ("click", "tap", "press") or not _text(arg):
+                if op not in INPUTS or not _text(arg):
                     raise ValueError(f"invalid input in {phase}")
                 inputs += 1
             if not inputs:
@@ -79,7 +100,7 @@ def validate(plan):
 
 
 def _text(value):
-    return isinstance(value, str) and bool(value.strip()) and len(value) <= 300
+    return isinstance(value, str) and bool(value.strip()) and len(value) <= MAX_TEXT
 
 
 def normalized(text):
@@ -87,13 +108,13 @@ def normalized(text):
 
 
 def validate_hold(arg):
-    if not isinstance(arg, dict) or set(arg) != {"keys", "touch", "ms"}:
+    if not isinstance(arg, dict) or set(arg) != HOLD:
         raise ValueError("hold needs keys, touch and ms")
-    if type(arg["ms"]) is not int or not 50 <= arg["ms"] <= 5000:
+    if type(arg["ms"]) is not int or not MIN_HOLD <= arg["ms"] <= MAX_HOLD:
         raise ValueError("hold must last 50–5000 ms")
     for name in ("keys", "touch"):
         values = arg[name]
-        if (not isinstance(values, list) or not 1 <= len(values) <= 3
+        if (not isinstance(values, list) or not 1 <= len(values) <= MAX_CONTROLS
                 or not all(_text(v) for v in values) or len(set(values)) != len(values)):
             raise ValueError("Expected 1–3 distinct controls")
     if len(arg["keys"]) != len(arg["touch"]):

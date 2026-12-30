@@ -37,6 +37,22 @@ def attempt_limit(settings, order_id, policy):
     return min(limit, policy.limit) if policy else limit
 
 
+OBSERVATIONS = ("frames", "references")
+LISTS = ("gaps", "changes", "remaining")
+
+
+def example(previous):
+    data = dict(source=previous["trace"])
+    for key in OBSERVATIONS:
+        data[key] = dict.fromkeys(previous[key], "observation")
+    for key in LISTS:
+        data[key] = []
+    if previous.get("checks"):
+        data["checks"] = {k: dict(status="pass", evidence="observation", frame=next(iter(data["frames"])))
+                          for k in previous["checks"]}
+    return data
+
+
 def prompt(previous, limit, order_id):
     text = f"\n## Builder inspection (maximum {limit} total builder dispatches)\n"
     if not previous:
@@ -58,6 +74,9 @@ def prompt(previous, limit, order_id):
         "observation. Include gaps, changes and remaining as arrays of specific strings. "
         "Empty arrays are allowed for a clean result. Report any unresolved gaps in remaining. "
         "An unresolved gap needs another attempt. Do not edit evidence.\n"
+        "Use unique keys, nonblank strings and at most 65536 bytes. Gaps require changes or "
+        "remaining items. List changes exactly when files changed. Valid clean skeleton: "
+        + json.dumps(example(previous), separators=(",", ":")) + "\n"
         "Inspection inputs: " + json.dumps(manifest) + "\n"
         "Previous overview: " + previous["overview"] + "\n"
         "Comparison sheets: " + json.dumps(previous["comparisons"]) + "\n"
@@ -75,12 +94,12 @@ def read_inspection(path, previous, changed):
     data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_fields)
     if not isinstance(data, dict) or data.get("source") != previous["trace"]:
         raise ValueError("inspection must cite the previous replay")
-    for key in ("frames", "references"):
+    for key in OBSERVATIONS:
         values = data.get(key)
         if (not isinstance(values, dict) or set(values) != set(previous[key])
                 or not all(isinstance(v, str) and v.strip() for v in values.values())):
             raise ValueError(f"inspection must compare all {key}")
-    for key in ("gaps", "changes", "remaining"):
+    for key in LISTS:
         items = data.get(key)
         if not isinstance(items, list) or not all(isinstance(v, str) and v.strip() for v in items):
             raise ValueError(f"inspection needs a {key} list")
