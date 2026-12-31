@@ -40,9 +40,9 @@ def decision_packet(project, run_id, policy, steps, preview, reviews):
                   diff=diff.stdout[:4000] if diff.returncode == 0 else None, preview=preview,
                   owner_budget_minutes=policy.owner_budget, reviews=reviews,
                   cost_cents=sum(policy.order_spent.values()), domain=policy.domain,
-                  excellence=policy.history[-1]["excellence"], holdouts=policy.history[-1]["holdouts"],
+                  excellence=policy.judged()["excellence"], holdouts=policy.judged()["holdouts"],
                   replay=getattr(policy, "replay", None),
-                  evidence=policy.history[-1]["observations"],
+                  evidence=policy.judged()["observations"],
                   stations=[s["station"] for s in steps if s.get("status") == "executed"])
     atomic(base, packet)
     return packet

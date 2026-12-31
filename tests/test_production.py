@@ -53,6 +53,23 @@ class Production(unittest.TestCase):
             preflight(self.policy(), stages, True, None)
         self.assertFalse((self.root / "charges.sqlite").exists())
 
+    def test_one_sizing_answers_everyone(self):
+        from anvil.production import dispatches, published
+        visual = dict(batch_frames=True, free=False)
+        config = dict(self.cfg, visual=visual, builder_attempts=6,
+                      fixed_fee_cents={"builder": 3, "reviewer-tests": 1, "visual_judge": 2},
+                      station_cents={"builder": 18, "reviewer-tests": 2, "visual_judge": 16}, cap_cents=36)
+        self.assertEqual(dispatches(config), {"builder": 6, "reviewer-tests": 1, "visual_judge": 8})
+        self.assertEqual(dispatches(dict(config, visual=dict(free=True)), (), [{}, {}])["visual_judge"], 80)
+        policy = self.policy(**{k: config[k] for k in config if k != "visual"})
+        policy.visual = visual
+        plan, warnings = published(policy, ["builder", "checks-gate", "reviewer-tests"], max_loopbacks=2)
+        self.assertEqual(plan["builder"], dict(dispatches=6, fee_cents=3, required_cents=18,
+                                               partition_cents=18, funded=True))
+        self.assertTrue(plan["visual_judge"]["funded"])
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("reviewer-tests is funded for 2 dispatches, fewer than the 3 rounds", warnings[0])
+
     def test_mechanism(self):
         validate_change(dict(metric="delivery_rate", improvement=.1, verify="next ten orders"))
         with self.assertRaises(ValueError):

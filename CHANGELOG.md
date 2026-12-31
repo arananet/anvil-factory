@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Recovery from the last valid state (decision 0021)
+
+- A revision that fails the replay is discarded. The next attempt starts from the last build that passed, with the failure as feedback, and the checks gate receives the best verified build of the run instead of the last one tried.
+- A dispatch lost to infrastructure is repeated once. A runtime states it in its usage sidecar as `failure`. Executor errors now keep the start and the end of stderr.
+- Builder attempts are planned: part of the total is held for corrections the checks or the panel request (`envelope.correction_reserve`).
+- A reviewer that never answered is a gap in the panel, not a verdict. It is asked once more, and a run whose panel stays incomplete ends as `panel_incomplete`. See the report field `panel`.
+- One function sizes an order (`anvil.production.dispatches`). `preflight`, the visual budget, the report's `envelope.funding` and operator brokers read it.
+- A dispatch total without per-attempt usage is attributed to its attempts, so `require_usage` works behind a metering broker (#89).
+- `anvil.metering`: `ProviderLost` keeps the full reservation and stops with `infrastructure`, which only the controller can release. Every other stop stays final and now says why.
+- Spec: .openspec/specs/last-valid-state/spec.md. Tests: tests/test_last_valid_state.py, tests/test_metering.py, tests/test_production.py. Docs: docs/EXECUTION.md, docs/INTERACTION-GATE.md.
+
 ### Bounded contract repair
 
 - Stations can correct a rejected structured output twice within their existing budgets. The run report records original outputs, errors, corrections and per-station counts. See the [project equivalence format](.openspec/specs/bounded-repair/spec.md#project-declaration).

@@ -25,6 +25,15 @@ class RequestRefused(ValueError):
     """Safe, pre-dispatch reason. Never include prompt, credentials or provider text."""
 
 
+class ProviderLost(ValueError):
+    """The provider or the network lost a request. The reservation stays spent.
+
+    Raise it from generate only when a repeat could succeed: a transient
+    status, a broken connection, an answer without its final usage. The text
+    is public, so it names a status or an error type and nothing else.
+    """
+
+
 def request_body(body):
     """The same serializer must be used for admission and transport."""
     return json.dumps(body, allow_nan=False).encode("utf-8")
@@ -56,6 +65,8 @@ def verified_bound(profile, route, model, rates, size):
 
 
 class Ledger:
+    MAX_LOST = 4  # lost requests an order survives, each at its full reservation
+
     def __init__(self, tokens, cents, rates, parts, path, meter, *, resume=False, identity=None):
         self.meter = meter
         self.tokens = positive(tokens)
@@ -68,6 +79,7 @@ class Ledger:
         self.rows = []
         self.stop = None
         self.stop_kind = None
+        self.lost = []
         self.lock = threading.RLock()
         self.identity = identity
         if identity:
@@ -83,7 +95,15 @@ class Ledger:
                     or data["partitions"] != parts or data["cap_tokens"] != tokens
                     or data["cap_cents"] != cents or data["cents_per_million"] != list(self.rates)):
                 raise ValueError("Stopped or incompatible ledger")
+            self.lost = list(data.get("lost", []))
             for row in data["calls"]:
+                if row["status"] == "reserved" and row.get("lost") and row["station"] in parts:
+                    # Never settled, but known and charged at its attested maximum.
+                    n, out = positive(row["input_bound"]), positive(row["output_bound"])
+                    if row["tokens"] != n + out or row["units"] != n * rates[0] + out * rates[1]:
+                        raise ValueError("Lost request does not hold its full reservation")
+                    self.rows.append(row)
+                    continue
                 if row["status"] != "settled":
                     raise ValueError("Unsettled usage requires reconciliation")
                 a, b = usage_pair(dict(input_tokens=row["input_tokens"], output_tokens=row["output_tokens"],
@@ -106,7 +126,7 @@ class Ledger:
     def save(self):
         exposure = sum(r["units"] for r in self.rows)
         data = dict(identity=self.identity, partitions=self.parts, meter=self.meter, cap_cents=self.money // UNIT, cap_tokens=self.tokens,
-                    cents_per_million=self.rates, stopped=self.stop, stop_kind=self.stop_kind,
+                    cents_per_million=self.rates, stopped=self.stop, stop_kind=self.stop_kind, lost=self.lost,
                     exposure_usd=f"{exposure // (100 * UNIT)}.{exposure % (100 * UNIT):08d}",
                     tokens_reserved_or_used=sum(r["tokens"] for r in self.rows), calls=self.rows)
         tmp = self.path.with_name(self.path.name + ".tmp")
@@ -138,11 +158,35 @@ class Ledger:
             try:
                 return self._call(station, positive(input_bound), positive(requested_output),
                                   generate, positive(minimum))
-            except Exception:
+            except ProviderLost as exc:
+                self.rows[-1]["lost"] = str(exc)
+                self.lose(station, str(exc))
+                raise
+            except Exception as exc:
                 self.stop_kind = self.stop_kind or "metering_failed"
-                self.stop = self.stop or "Reservation or provider usage unverified"
+                self.stop = self.stop or f"Reservation or provider usage unverified ({type(exc).__name__})"
                 self.save()
                 raise
+
+    def lose(self, station, reason):
+        """Stop on a lost dispatch. The controller may open one more with release."""
+        self.lost.append(dict(station=station, reason=reason))
+        self.stop_kind = "infrastructure"
+        self.stop = f"{station}: {reason}"
+        self.save()
+
+    def release(self):
+        """Lift an infrastructure stop. Every other stop stays, and so does its cost."""
+        with self.lock:
+            if self.stop_kind == "infrastructure" and len(self.lost) <= self.MAX_LOST:
+                self.stop = self.stop_kind = None
+                self.save()
+            return not self.stop
+
+    def usage_bound(self, rows):
+        """What these requests used at most: measured, or their reservation."""
+        return dict(input_tokens=sum(r.get("input_tokens", r["input_bound"]) for r in rows),
+                    output_tokens=sum(r.get("output_tokens", r["output_bound"]) for r in rows))
 
     def _call(self, station, n, requested_output, generate, minimum):
         part = self.parts[station]
@@ -166,6 +210,9 @@ class Ledger:
         if a > n or b > out:
             row.update(status="provider_bound_violation", tokens=max(a+b, n+out),
                        units=max(row["units"], a*rin+b*rout), input_tokens=a, output_tokens=b)
+            self.stop_kind = "provider_bound_violation"
+            self.stop = (f"{station}: the provider reported {a} input and {b} output tokens, "
+                         f"over the attested {n} and {out}")
             raise ValueError("Provider exceeded reservation")
         row.update(status="settled", tokens=a+b, units=a*rin+b*rout, input_tokens=a, output_tokens=b)
         self.save()

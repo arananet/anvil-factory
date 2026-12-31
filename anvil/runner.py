@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from .checkpoint import Builds, outcome_score
 from .controls import bind_runtime, recover, store_boundary
 from .outcomes import OutcomePolicy, delivery_state
 from .model import WorkOrder, Review
@@ -21,7 +22,7 @@ from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
 from .approver import aggregate, needs_human, aggregate_explained, needs_human_explained, matched_risk_hints, RISK_SCAN_ORDER
-from .executor import ExecutorError
+from .executor import ExecutorError, infrastructure_failure
 from .routing import route_reviewers, write_routing_record, render_routing_section, routing_swimlane_summary
 from .cost import load_price_table, calculate_cost, build_cost_section
 from .knowledge import (
@@ -710,6 +711,8 @@ class RunReport:
     cost_stations: dict = None
     # stop-futile-loops R2.2, R5.3: set only on runs ended by one of its stops.
     owner_rulings: list = None
+    # Reviewers that infrastructure took from the panel. Never a verdict.
+    panel: dict = None
     next_human_action: str = None
     outcome: dict = None
     # Issue #103: the stop envelope computed before the first station ran.
@@ -752,7 +755,7 @@ class RunReport:
         if self.health:
             result["health"] = self.health
         for key in ("checkpoint", "exit_status", "termination_reason", "budget_death",
-                    "budgets", "completeness", "owner_rulings", "next_human_action", "envelope"):
+                    "budgets", "completeness", "owner_rulings", "next_human_action", "envelope", "panel"):
             if getattr(self, key) is not None:
                 result[key] = getattr(self, key)
 
@@ -764,7 +767,7 @@ class RunReport:
 # second run to write its paperwork.
 EXIT_STATUSES = ("completed", "budget_exceeded", "station_timeout", "turn_limit",
                  "checks_stopped", "intake_stopped", "runtime_refused", "error", "signal",
-                 "owner_ruling_needed", "no_progress", "checks_stuck")
+                 "owner_ruling_needed", "no_progress", "checks_stuck", "panel_incomplete")
 
 # Stop futile loops (spec stop-futile-loops R5): exits that end a run whose
 # next round could not change the outcome, each with the next human action.
@@ -775,6 +778,9 @@ NEXT_HUMAN_ACTIONS = {
                    "is buildable as filed; amend the order or its guardrails before running the line again.",
     "checks_stuck": "Inspect the repeated failing lines in the termination reason and decide whether a "
                     "protected test or the order must change before running the line again.",
+    "panel_incomplete": "Read the panel section of this report: a reviewer never produced a verdict because of an "
+                        "infrastructure failure. Restore the runtime and run the panel again, or judge the product "
+                        "without that review.",
 }
 STOP_REASON_LIMIT = 2000
 OWNER_RULING_NOTE = (
@@ -913,6 +919,17 @@ def _station_stop(step, steps, limits):
                     "reason": f"the model runtime refused station {sid}: {refusal}; "
                               "no later station was called"}
     return None
+
+
+def _same_failure(first, second):
+    """Whether two replay errors say the same once times and sizes are ignored."""
+    return re.sub(r"\d+", "#", first) == re.sub(r"\d+", "#", second)
+
+
+def _build_step(steps):
+    """The step that holds the evidence of the product as it stands: the last
+    builder attempt, or the kept build restored after it."""
+    return next((s for s in reversed(steps) if s["station"] in ("builder", "build-restored")), {})
 
 
 class RunAccounting:
@@ -1689,12 +1706,15 @@ def _stop_envelope(settings, order_id, policy, limits, partitions, max_loopbacks
     except (ValueError, TypeError) as exc:
         attempts = None
         warnings.append(f"builder attempt limit could not be resolved before the run: {exc}")
+    reserve = iteration.correction_reserve(attempts, max_loopbacks)
     if attempts is not None and attempts < max_loopbacks + 2:
         warnings.append(
             f"builder attempts ({attempts}) are shared between the first pass and loopback "
             f"corrections; with up to {max_loopbacks} loopbacks the plan cannot serve a "
             "correction round for every loopback")
     return {"builder_attempts": attempts, "max_loopbacks": max_loopbacks,
+            "correction_reserve": reserve,
+            "first_pass_attempts": attempts - reserve if attempts is not None else None,
             "max_agent_calls": limits.get("max_agent_calls"),
             "max_run_tokens": limits.get("max_run_tokens"),
             "max_packet_tokens": limits.get("max_packet_tokens"),
@@ -1711,6 +1731,9 @@ def _envelope_section(envelope):
     if envelope.get("builder_attempts") is not None:
         facts.append(f"builder attempts for this order: {envelope['builder_attempts']} total, "
                      "shared between the first pass and any loopback correction")
+        if envelope.get("correction_reserve"):
+            facts.append(f"first pass: {envelope['first_pass_attempts']} attempts, with "
+                         f"{envelope['correction_reserve']} reserved for corrections the checks or the panel request")
     if envelope.get("max_loopbacks") is not None:
         facts.append(f"loopbacks: at most {envelope['max_loopbacks']}")
     if envelope.get("max_agent_calls"):
@@ -1724,7 +1747,7 @@ def _envelope_section(envelope):
     if not facts:
         return ""
     text = "\n## Operating envelope (plan within these limits)\n" + ". ".join(facts) + ".\n"
-    text += ("Size the work to this envelope from the first attempt and hold a reserve for the "
+    text += ("Size the work to this envelope from the first attempt. The runner holds the reserve for the "
              "correction round the review panel is expected to request.\n")
     for warning in envelope.get("warnings") or []:
         text += f"Envelope warning: {warning}.\n"
@@ -1969,6 +1992,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     journey_plan = None
     prior_render = None
     replay_failure = None
+    builds = None              # kept builds that passed the replay (decision 0021)
+    current_build = None       # the kept build of the attempt in progress
+    findings_round = 0         # grows when checks or reviewers ask for a correction
+    judged_builds = set()      # attempts the checks gate or the panel already answered
+    attempt_start = None       # the product as the attempt in progress received it
+    infra_redispatched = set()      # stations whose last dispatch was already a second try
+    panel_lost = {}            # reviewers of the current round that infrastructure took away
+    attempts_total = (envelope["builder_attempts"] or (policy.limit if policy else None)
+                      if policy or interactive else None)
     planned = interactive and "spec-writer" in order
     craft_file = run_dir / "craft.json"
     craft_plan = None
@@ -1991,6 +2023,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if isinstance(plans, dict):
             journey_plan = plans.get(work_order.id)
         journey_file = f"tests/{work_order.id}.journey.json"
+        if execute_mode:
+            root = serving.get("static_root") if isinstance(serving, dict) else None
+            builds = Builds(project, (root,) if isinstance(root, str) and root else ())
+
+    if policy:
+        from .production import published
+        # For the report and the operator. The packets carry attempts, not fees.
+        stations_funded, short = published(policy, order, serving if interactive else None, max_loopbacks)
+        envelope["funding"] = {"stations": stations_funded, "warnings": short}
 
     # Snapshot initial files at run start for non-git changed file tracking
     # Directories where new files are always considered "changed" (spec S3)
@@ -2169,6 +2210,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     # loopback can really send the work back (S1), and a resumed run can
     # re-enter after the human gate (S4).
     pos = 0
+    resumed_build = None   # the kept build a recovered run starts from
     tdd_red = None         # True/False once the red check ran, None when it did not
     loopback_note = None   # feedback handed to the stations of the next attempt
     approval = None        # human approval applied to this (resumed) run
@@ -2188,6 +2230,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             measures = saved.get("measures", {})
             replay_failure = saved.get("replay_failure")
             builder_attempt = saved.get("builder_attempt", builder_attempt)
+            # An attempt always starts from the last valid build, so the tree
+            # the boundary was bound to is that build.
+            resumed_build = saved.get("last_build")
         built_at = saved["built_at"]
     elif resume:
         prev = resume.get("report") or {}
@@ -2198,7 +2243,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             raise ValueError("Cannot resume: the previous run never reached its approval gate")
         steps = prev_steps[:cut + 1]
         if interactive and execute_mode:
-            latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
+            latest = _build_step(steps)
             if not journey.verify_evidence(run_dir, latest.get("interaction_gate", {})):
                 raise ValueError("Cannot resume without a passed interaction replay")
         pos = order.index(gate_station) + 1
@@ -2303,6 +2348,91 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                           f"{station_id} {partition}); its {dispatch} dispatch was refused with zero model calls",
                 "budget_death": death}
 
+    def attempts_allowed(inspected=True):
+        """Builder dispatches this round may reach. Later rounds release the
+        reserve one by one. A build nobody has inspected yet may use it: a
+        correction round has no value without a valid first pass."""
+        if attempts_total is None:
+            return None
+        if not inspected:
+            return attempts_total
+        best = builds.best() if builds else None
+        if best and best.attempt in judged_builds:
+            # Without a better build this round ends the run, so there is no
+            # later correction to hold attempts for.
+            return attempts_total
+        return attempts_total - max(0, envelope["correction_reserve"] - loopbacks)
+
+    def keep_build(step):
+        """The attempt in progress passed the replay: it is the new last valid state."""
+        nonlocal current_build
+        current_build = builds.keep(
+            builder_attempt, findings_round, builds.snapshot(), (output_file, inspection_file),
+            dict(gate=step["interaction_gate"], artifacts=list(step["artifacts"]), prior_render=prior_render,
+                 required_artifacts=required_artifacts, journey_prompt=journey_prompt, overview=overview,
+                 delta=set(builder_delta or ()), attempt_delta=set(builder_attempt_delta or ()),
+                 report_source=builder_report_source,
+                 rendered=policy.rendered if policy else None, outcome=None))
+
+    def back_to_last_build(step, reason):
+        """Discard a rejected attempt. The next one starts from the last valid build."""
+        build = builds.last() if builds else None
+        if build is None or not journey.verify_evidence(run_dir, build.state["gate"]):
+            return False
+        step["discarded"] = {"reason": reason, "restored_attempt": build.attempt,
+                             "restored_files": builds.restore(build.tree)}
+        return True
+
+    def hand_over_best(reason):
+        """The builder cannot continue: the best verified build of the run goes on.
+
+        Returns None without a valid build. Otherwise the line continues at
+        the next station, or carries the stop when that build was already
+        judged in an earlier round and judging it again could change nothing.
+        """
+        nonlocal prior_render, required_artifacts, journey_prompt, overview, builder_delta
+        nonlocal builder_attempt_delta, builder_report_source, inspection_base
+        nonlocal tree_before_attempt, replay_failure, current_build, verdict
+        build = builds.best() if builds else None
+        # Tampered evidence of any kept build is an integrity stop, not a recovery.
+        if build is None or not all(journey.verify_evidence(run_dir, b.state["gate"]) for b in builds.kept):
+            return None
+        restored = builds.reinstate(build)
+        kept = build.state
+        prior_render, required_artifacts = kept["prior_render"], kept["required_artifacts"]
+        journey_prompt, overview = kept["journey_prompt"], kept["overview"]
+        builder_delta, builder_attempt_delta = set(kept["delta"]), set(kept["attempt_delta"])
+        builder_report_source = kept["report_source"]
+        inspection_base = tree_before_attempt = replay_failure = None
+        current_build = build
+        if policy:
+            policy.rendered = kept["rendered"]
+            if policy.visual:
+                policy.replay = dict(config=serving, plan=journey_plan)
+            policy.passed = build.outcome_passed
+            policy.select(kept["outcome"])
+            if policy.release:
+                from .operations import artifact
+                policy.graded_tree = artifact(project)
+            policy.boundary.unlink(missing_ok=True)
+        steps.append({"station": "build-restored", "status": "completed",
+                      "detail": f"{reason}. The line continues with attempt {build.attempt}, the best build of "
+                                f"this run that passed the replay",
+                      "reason": reason, "restored_attempt": build.attempt, "restored_files": restored,
+                      "outcome_checks": "passed" if build.outcome_passed else "not_passed",
+                      "duration_ms": 0, "cost": None, "artifacts": list(kept["artifacts"]),
+                      "configured_model": None, "executed_model": None, "executor": None,
+                      "interaction_gate": kept["gate"]})
+        warnings.append(f"{reason}. Builder attempt {build.attempt} is the product under review.")
+        if build.attempt in judged_builds and futile["stop_on_no_progress"]:
+            source = loopback_note["from_station"]
+            verdict = answered_verdict or "failed"
+            return {"stop": {"exit_status": "no_progress",
+                             "reason": _bounded(f"no build after the loopback from {source} passed the replay "
+                                                f"({reason}); attempt {build.attempt}, already judged before that "
+                                                f"loopback, was restored and is the product for the human gate")}}
+        return {"stop": None}
+
     stop = None  # {"exit_status", "reason", "budget_death"?} once the line stops early (R2.2)
 
     while pos < len(order):
@@ -2366,10 +2496,12 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                         initial_files=sorted(initial_files), intake=work_order.intake_outcome,
                                         inspection_base=inspection_base, attempts=policy.history, built_at=built_at,
                                         prior_render=prior_render, frozen_refs=frozen_refs, craft_plan=craft_plan, measures=measures,
-                                        replay_failure=replay_failure, builder_attempt=builder_attempt))
+                                        replay_failure=replay_failure, builder_attempt=builder_attempt,
+                                        last_build=(builds.last().record() if builds and builds.last()
+                                                    and builds.snapshot() == builds.last().tree else None)))
         if execute_mode and interactive and (
                 station_id in journey.REVIEWERS or station_id in ("approver", "deployer", "publisher")):
-            latest = next((s for s in reversed(steps) if s["station"] == "builder"), {})
+            latest = _build_step(steps)
             if not journey.verify_evidence(run_dir, latest.get("interaction_gate", {})):
                 verdict = "gate_failed"
                 stop = {"exit_status": "checks_stopped", "reason": "Missing or changed interaction evidence"}
@@ -2430,6 +2562,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             if station_id in partitions and precall_done != station_id:
                 dispatch = "loopback" if any(s.get("station") == station_id for s in steps) else "first"
                 refused = precall(station_id, "repair" if pending_error else dispatch)
+                if refused and station_id == "builder":
+                    pending_error = pending_output = None
+                    handed = hand_over_best("The builder token partition is exhausted")
+                    if handed and not handed["stop"]:
+                        acct.checkpoint(station_id)
+                        continue
+                    if handed:
+                        stop = handed["stop"]
+                        acct.checkpoint(station_id)
+                        break
                 if refused:
                     verdict = "budget_exceeded"
                     stop = refused
@@ -2512,6 +2654,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         step_telemetry = {}
         step_timeout = None
         step_ceiling = None
+        infrastructure = None  # why the runtime, not the station, failed
         deferred_verifier = None
         deferred_pre_deploy_gate = None
         deferred_health_step = None
@@ -2713,6 +2856,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 except ExecutorError as exc:
                     status = "failed"
                     detail = f"Executor failed: {exc}"
+                    infrastructure = infrastructure_failure(exc)
+                    if station_id.startswith("reviewer") and not infrastructure:
+                        # A reviewer that produced no verdict is a hole in the
+                        # panel whatever its runtime could say about the cause.
+                        infrastructure = _bounded(f"the runtime ended without a review: {exc}")[:500]
                     artifact = str(packet)
                     step_executor, step_executed_model = _executor_provenance(executor)
                     step_usage = exc.result.get("usage")
@@ -3092,6 +3240,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if interactive:
                         inspection_file = run_dir / "builder.inspection.json"
                         inspection_file.unlink(missing_ok=True)
+                        attempt_start = builds.snapshot()
+                        if resumed_build:
+                            builds.adopt(resumed_build, attempt_start)
+                            resumed_build = None
+                        current_build = None
                     dispatch_base = snapshot_files(project)
                     builder_snapshot_before = inspection_base if inspection_base is not None else dispatch_base
                     builder_attempt_delta = set()
@@ -3129,6 +3282,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 if policy:
                     fee = policy.charge(station_id)
                     if fee is None:
+                        if station_id == "builder":
+                            builder_attempt -= 1
+                            handed = hand_over_best("No funded USD dispatch is left for the builder")
+                            if handed:
+                                stop = handed["stop"]
+                                acct.checkpoint(station_id)
+                                if stop:
+                                    break
+                                continue
                         verdict = "budget_exceeded"
                         stop = {"exit_status": verdict, "reason": f"No funded USD dispatch for {station_id}"}
                         acct.checkpoint(station_id)
@@ -3277,6 +3439,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 except ExecutorError as exc:
                     status = "failed"
                     detail = f"Executor failed: {exc}"
+                    infrastructure = infrastructure_failure(exc)
+                    if station_id.startswith("reviewer") and not infrastructure:
+                        # A reviewer that produced no verdict is a hole in the
+                        # panel whatever its runtime could say about the cause.
+                        infrastructure = _bounded(f"the runtime ended without a review: {exc}")[:500]
                     artifact = str(packet)
                     step_executor, step_executed_model = _executor_provenance(executor)
                     step_usage = exc.result.get("usage")
@@ -3359,7 +3526,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             step["gateway_cents" if policy.metered else "fixed_fee_cents"] = fee
         if step_telemetry:
             step["attempts"] = step_telemetry.get("attempts") or []
-            step["usage_complete"] = bool(step_telemetry.get("complete"))
+            # A sidecar that only totals its dispatch is complete when it has a total.
+            step["usage_complete"] = bool(step_telemetry.get("complete", normalize_usage(step_usage) is not None))
+        if infrastructure:
+            step["infrastructure_failure"] = infrastructure
         if step_timeout:
             step["timeout"] = step_timeout
         if step_ceiling:
@@ -3448,6 +3618,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     status = "failed"
                     stop = dict(exit_status="checks_stopped", reason=f"Invalid craft plan: {exc}")
 
+        dispatch_repair = pending_error, pending_output
         if pending_error is not None:
             step["repair_attempt"] = repairs_used + 1
             step["repair_feedback"] = str(pending_error)
@@ -3471,6 +3642,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 (project / journey_file).unlink(missing_ok=True)
         steps.append(step)
         acct.in_flight = None
+        if builds and station_id == "builder" and attempt_start is not None:
+            builds.note_changes(attempt_start)
 
         # S5: Track interface stations' measured tokens for report total
         if station_id in astra_bound_stations and measured_tokens > 0:
@@ -3508,9 +3681,44 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 panel_peers = {sid for stage in pipeline.stages if station_id in stage.get("parallel", ())
                                for sid in stage["parallel"] if sid.startswith("reviewer")}
                 continue
+            if station_id == "builder":
+                # The rejected output is not used. A build that was valid before it still is.
+                handed = hand_over_best(f"The builder contract was rejected: {rejection}")
+                if handed:
+                    stop = handed["stop"]
+                    acct.checkpoint(station_id)
+                    if stop:
+                        break
+                    continue
             verdict = "gate_failed"
             stop = dict(exit_status="checks_stopped", reason=f"{station_id} contract rejected: {rejection}")
             break
+
+        # One more try of a dispatch the runtime lost. The station said nothing
+        # about the product, so nothing it left behind is kept.
+        if infrastructure and execute_mode and not _station_stop(step, steps, limits):
+            room = attempts_total is None or station_id != "builder" or builder_attempt < attempts_total
+            if (station_id not in infra_redispatched and room and not budget_reason(steps, limits)
+                    and (not policy or policy.funded(station_id))
+                    and (station_id not in partitions or precall_decision(
+                        steps, station_id, partitions[station_id],
+                        bool(limits.get("require_usage")))["decision"] != "refuse")):
+                infra_redispatched.add(station_id)
+                step["infrastructure_redispatch"] = True
+                if builds and station_id == "builder":
+                    builds.restore(attempt_start)
+                    inspection_base = builder_snapshot_before
+                artifact_failures.pop(station_id, None)
+                uncounted_reasons.pop(station_id, None)
+                pending_error, pending_output = dispatch_repair
+                pos = idx
+                acct.checkpoint(station_id)
+                continue
+            if station_id.startswith("reviewer"):
+                panel_lost[station_id] = infrastructure
+                uncounted_reasons[station_id] = f"infrastructure failure: {infrastructure}"
+        elif step_executor is not None:
+            infra_redispatched.discard(station_id)
 
         if "repair_attempt" in step and status != "executed":
             stop = _station_stop(step, steps, limits) or dict(exit_status="error", reason=detail)
@@ -3528,6 +3736,20 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # Never turn a failed builder into a source-only interactive review.
         if interactive and execute_mode and station_id == "builder":
             stop = _station_stop(step, steps, limits)
+            # The run's own limits and a runtime that refuses every call end
+            # the run. What only ends the builder does not end the product.
+            if (stop and stop["exit_status"] in ("station_timeout", "turn_limit")
+                    or stop and (stop.get("budget_death") or {}).get("limit") == "station_budget"
+                    or not stop and status != "executed"):
+                handed = hand_over_best(stop["reason"] if stop else
+                                        f"Builder attempt {builder_attempt} did not complete: "
+                                        f"{infrastructure or _bounded(detail)[:300]}")
+                if handed:
+                    stop = handed["stop"]
+                    acct.checkpoint(station_id)
+                    if stop:
+                        break
+                    continue
             if stop:
                 verdict = "budget_exceeded" if stop["exit_status"] == "budget_exceeded" else "failed"
                 acct.checkpoint(station_id)
@@ -3535,6 +3757,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             if status != "executed":
                 verdict = "gate_failed"
                 stop = {"exit_status": "checks_stopped", "reason": "No successful build to replay"}
+                if infrastructure:
+                    stop["reason"] += f": infrastructure failure, {infrastructure}"
                 acct.checkpoint(station_id)
                 break
 
@@ -3546,6 +3770,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 directory = run_dir / f"journey-{uuid.uuid4().hex}"
                 cycle = {"attempt": builder_attempt, "limit": iteration_limit}
                 step["builder_iteration"] = cycle
+                # Until the replay starts, a failure is a broken contract or
+                # changed evidence. Those stop the run; they are never recovered.
+                product_at_fault = False
                 try:
                     if planned and craft.read_plan(craft_file, frozen_refs, components) != craft_plan:
                         raise ValueError("Builder modified the filed craft plan")
@@ -3561,9 +3788,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     if prior_render:
                         if inspection is None:
                             raise ValueError("missing or invalid builder.inspection.json")
+                        product_at_fault = True
                         if prior_render.get("repairs") and not changed:
                             raise ValueError("Outstanding corrections require a product change")
                         cycle["inspection"] = inspection
+                    product_at_fault = True
                     capture_result, traces = journey.capture(project, directory, serving, journey_plan,
                                                             explorer=policy if policy and policy.explorer else None)
                     if policy and policy.visual:
@@ -3582,6 +3811,35 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     # loop exists for. Harness configuration failures carry no
                     # page error and still stop the run.
                     product_page_error = "page error" in str(exc)
+                    if product_at_fault and builds.last():
+                        # A valid build exists, so this attempt is discarded
+                        # whole. The next one corrects the failure from there.
+                        reason = f"Attempt {builder_attempt} failed the replay: {str(exc)[:300]}"
+                        # The same failure from the same build, with the first one
+                        # as feedback: a third try is the loop nobody wants to pay.
+                        repeated = bool(futile["stop_on_no_progress"] and replay_failure
+                                        and _same_failure(replay_failure["error"], str(exc)[:1200]))
+                        if repeated:
+                            reason += ", the same failure as the attempt before"
+                        if (builder_attempt < attempts_allowed() and not repeated
+                                and back_to_last_build(step, reason)):
+                            replay_failure = {"error": str(exc)[:1200], "frames": partial,
+                                              "rejected_files": sorted(builder_attempt_delta)[:50],
+                                              "restored": f"The product is back at attempt {builds.last().attempt}, "
+                                                          "which passed the replay. Make the correction again "
+                                                          "without causing this failure."}
+                            cycle["repair"] = replay_failure
+                            inspection_base = builder_snapshot_before
+                            pos = idx
+                            acct.checkpoint(station_id)
+                            continue
+                        handed = hand_over_best(reason)
+                        if handed:
+                            stop = handed["stop"]
+                            acct.checkpoint(station_id)
+                            if stop:
+                                break
+                            continue
                     # A repaired first replay still needs an inspection dispatch.
                     needed = 1 if prior_render else 2
                     if ((partial or product_page_error) and not (directory / "trace.json").exists()
@@ -3618,6 +3876,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 journey_prompt = ("## Interaction evidence\nInspect the input trace and paired frames. "
                                   "Report discontinuities and recovery failures.\n" +
                                   "\n".join(required_artifacts))
+                keep_build(step)
             else:
                 capture_result = capture_breakpoints(project, evidence_dir)
 
@@ -3686,7 +3945,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 acct.checkpoint(station_id)
                 break
             report_text = output_file.read_text(encoding="utf-8", errors="replace")
-            if not policy.inspect(report_text, capture_result.get("captures", []) if capture_result["success"] else []):
+            outcome_passed = policy.inspect(
+                report_text, capture_result.get("captures", []) if capture_result["success"] else [])
+            if current_build:
+                current_build.outcome_passed = outcome_passed
+                current_build.score = outcome_score(policy.history[-1])
+                current_build.state["outcome"] = len(policy.history) - 1
+            if not outcome_passed:
                 if interactive and policy.visual:
                     prior_render["repairs"] = craft.repairs(craft_plan, policy.history[-1]["observations"],
                                                            policy.visual.get("minimum", 8))
@@ -3695,7 +3960,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     stop = {"exit_status": "checks_stopped", "reason": "Independent outcome checks did not pass"}
                     acct.checkpoint(station_id)
                     break
-                if builder_attempt >= policy.limit:
+                first_look = not inspection if interactive else len(policy.history) < 2
+                if builder_attempt >= min(policy.limit, attempts_allowed(not first_look)):
                     # Owner ruling 2026-12-30: at the attempt limit the
                     # outcome checks stop being a wall. Their result stays
                     # on the record (policy.passed remains False, so the
@@ -3710,10 +3976,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     pos = idx
                     acct.checkpoint(station_id)
                     continue
+        if current_build and station_id == "builder":
+            current_build.inspected = bool(inspection and not inspection["remaining"])
+            current_build.outcome_passed &= current_build.inspected
         if interactive and execute_mode and station_id == "builder" and (not inspection or inspection["remaining"]):
             if policy:
                 policy.passed = False
-            if builder_attempt >= iteration_limit:
+            if builder_attempt >= min(iteration_limit, attempts_allowed(bool(inspection))):
                 # Same owner ruling as the outcome checks above: an
                 # incomplete inspection at the attempt limit is recorded
                 # on the step and the line continues to review and the
@@ -3723,6 +3992,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 inspection_base = builder_snapshot_before
                 pos = idx
                 acct.checkpoint(station_id)
+                continue
+        if current_build and station_id == "builder" and builds.best() is not current_build:
+            # The attempts ran out on a build worse than an earlier one of this round.
+            handed = hand_over_best(f"Attempt {builder_attempt} passed the replay but attempt "
+                                    f"{builds.best().attempt} did better in the independent checks")
+            if handed:
+                stop = handed["stop"]
+                acct.checkpoint(station_id)
+                if stop:
+                    break
                 continue
         if execute_mode and station_id == "builder":
             if policy:
@@ -3768,6 +4047,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             acct.checkpoint(station_id)
             break
         looped_back = False
+        outcome_only = False  # the loopback answers the independent checks, not a finding
         # Loopback after checks-gate failure (S2)
         if station_id == "checks-gate" and gate_failed and loopbacks < max_loopbacks:
             loopbacks += 1
@@ -3800,6 +4080,19 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                           "duration_ms": 0.0, "cost": None, "artifacts": [],
                           "configured_model": None, "executed_model": None, "executor": None})
             rewind = (return_to, reason, "approver", list(run_findings))
+        # The panel accepts the product and the independent checks do not. The
+        # reserve exists for exactly this correction, so it is not left unused.
+        elif (execute_mode and station_id == "approver" and policy and not policy.passed and policy.history
+              and "error" not in policy.history[-1] and verdict == "approved" and loopbacks < max_loopbacks
+              and builder_attempt < attempts_total):
+            loopbacks += 1
+            outcome_only = True
+            reason = "The review panel accepts the product but the independent outcome checks did not pass"
+            steps.append({"station": station_id, "status": "loopback", "return_to": "builder",
+                          "detail": f"Loopback to builder: {reason}", "reason": reason,
+                          "duration_ms": 0.0, "cost": None, "artifacts": [],
+                          "configured_model": None, "executed_model": None, "executor": None})
+            rewind = ("builder", reason, "approver", [reason])
         # Autonomous line S1: a loopback really sends the work back. The
         # line re-enters at the return station with the findings in the
         # packets of the next attempt; the attempt being replaced is archived.
@@ -3821,6 +4114,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 precall_done = target
             if target is not None:
                 held = budget_reason(steps, limits)
+                if not held and attempts_total is not None and builder_attempt >= attempts_total:
+                    held = f"The {attempts_total} builder attempts of this order are used"
                 if not held and limits.get("max_agent_calls"):
                     needed = 0
                     for sid in order[order.index(target):idx]:
@@ -3847,17 +4142,25 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                  "from_station": rewind[2], "return_to": target,
                                  "reason": rewind[1], "findings": rewind[3]}
                 pos = order.index(target)
+                if current_build:
+                    judged_builds.add(current_build.attempt)
+                if not outcome_only:
+                    findings_round += 1
                 gate_failed = False
                 completeness_failed = False
                 if target != "builder":
-                    # The spec changes: every review is asked again.
+                    # The spec changes: every review is asked again, and
+                    # earlier builds were verified against another contract.
                     carried_reviews = {}
+                    if builds:
+                        builds.forget()
                 elif carry_passed and rewind[2] == "approver":
                     for kept in run_reviews:
                         if kept.verdict == "pass" and not kept.owner_ruling and kept.station not in carried_reviews:
                             carried_reviews[kept.station] = (kept, max(1, builder_attempt))
                 run_reviews, run_findings = [], []
                 uncounted_reasons, artifact_failures = {}, {}
+                panel_lost.clear()
                 # The verdict this attempt answers, kept for a no_progress stop.
                 answered_verdict = verdict or ("gate_failed" if rewind[2] == "checks-gate" else "changes_requested")
                 verdict = ""
@@ -3880,6 +4183,22 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     if panel_failure and not stop:
         verdict = "failed" if run_reviews else "no_reviews"
         stop = dict(exit_status="checks_stopped", reason=panel_failure)
+    panel = None
+    if execute_mode and (panel_lost or panel_failure):
+        lost = dict(panel_lost)
+        if panel_failure:
+            sid = panel_failure.split(" ", 1)[0]
+            lost.setdefault(sid, panel_failure)
+        panel = {"complete": False, "lost": [{"station": sid, "reason": why,
+                                              "dispatches": sum(s.get("station") == sid and bool(s.get("review_dispatch"))
+                                                                for s in steps)}
+                                             for sid, why in sorted(lost.items())]}
+        warnings.append("The review panel is incomplete and says nothing about the product for: "
+                        + "; ".join(f"{item['station']} ({item['reason']})" for item in panel["lost"]))
+        if not stop:
+            stop = {"exit_status": "panel_incomplete",
+                    "reason": _bounded("review panel incomplete after a second dispatch: "
+                                       + "; ".join(f"{item['station']}: {item['reason']}" for item in panel["lost"]))}
     recorder.flush(steps, verdict=verdict, loopbacks=loopbacks)
     if not verdict:
         verdict = "packet_ready"
@@ -4004,7 +4323,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                        cost_stations=cost_stations_view(steps),
                        outcome=policy.summary() if policy else None, built_at=built_at,
                        envelope=envelope,
-                       owner_rulings=stop_rulings, next_human_action=next_human_action)
+                       panel=panel, owner_rulings=stop_rulings, next_human_action=next_human_action)
     # The completed record is the last checkpoint plus the verdict, decision
     # and exit fields (R1.3); a failed write keeps that checkpoint (R2.5).
     acct.completed = write_report_atomic(run_dir, report.to_dict())

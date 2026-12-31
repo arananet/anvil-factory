@@ -206,6 +206,23 @@ dispatch in the order budget. No inspection can authorize extra spend.
    including anchor and before/after pairs. Pixel changes alone do not
    establish quality. Reviewers must still check the result independently.
 
+### When an attempt fails
+
+The runner keeps every build that passes the replay (decision 0021).
+
+- A later attempt that fails the replay is discarded and the product returns
+  to the last build that passed. The next packet carries the failure. The step
+  records `discarded` with the reason and the restored attempt.
+- When no attempt is left, or the builder times out, runs out of partition or
+  is lost, the best kept build goes on to the checks gate. The report shows a
+  `build-restored` step that names the attempt.
+- The same replay failure twice in a row ends the builder's turn.
+- One attempt per possible loopback is reserved for corrections, and the first
+  pass keeps at least two. See `correction_reserve` and `first_pass_attempts`
+  in the report's `envelope`. With `builder_attempts` at 3 or less the reserve
+  is one attempt or none, so allow more when you expect a correction round.
+- Changed evidence or an invalid inspection still stops the run.
+
 Each builder step records `builder_iteration` in report.json. The report
 includes the attempt number, limit, file changes, inspection and comparison
 paths. Compare owner rejections, review rounds and dollars per delivered

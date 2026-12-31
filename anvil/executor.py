@@ -16,15 +16,51 @@ ledger; HTTP executors return response usage. The runner calculates cost
 only when the corresponding sourced prices are configured.
 """
 
+import http.client
 import json
 import os
+import re
 import shlex
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from .telemetry import normalize_usage
 from .config import STATION_TIMEOUT_ENV, effective_executor_timeout, parse_station_timeout
+
+
+# Answers of a gateway or provider that say "not now", never "not this".
+TRANSIENT_HTTP = {408, 425, 429, 500, 502, 503, 504, 529}
+_API_STATUS = re.compile(r"\bapi_error_status=(\d{3})\b")
+REASON_LIMIT = 500
+
+
+def infrastructure_failure(exc):
+    """Why the runtime lost this dispatch, or None when the station failed.
+
+    A runtime states it in its usage sidecar, as failure {"kind":
+    "infrastructure", "reason": text}. Without that, only a transient status
+    the runtime reported counts. An unexplained failure is never guessed.
+    """
+    result = getattr(exc, "result", None) or {}
+    failure = result.get("failure") or (result.get("telemetry") or {}).get("failure")
+    if isinstance(failure, dict):
+        if failure.get("kind") == "infrastructure":
+            return str(failure.get("reason") or "the runtime gave no reason")[:REASON_LIMIT]
+        return None
+    found = _API_STATUS.search(str(exc))
+    if found and int(found.group(1)) in TRANSIENT_HTTP:
+        return f"the model runtime answered HTTP {found.group(1)}"
+    return None
+
+
+def excerpt(text):
+    """The start and the end of a failure output. A traceback names its cause last."""
+    text = text.strip()
+    if len(text) <= 2 * REASON_LIMIT:
+        return text
+    return text[:REASON_LIMIT] + "\n[...]\n" + text[-REASON_LIMIT:]
 
 
 class ExecutorError(RuntimeError):
@@ -207,8 +243,11 @@ class CommandExecutor:
                 "reason": f"command executor timeout of {self.timeout}s reached"})
             raise ExecutorError(f"command executor timed out after {self.timeout}s", found)
         if proc.returncode != 0:
-            detail = (proc.stderr or proc.stdout or "").strip()[:500]
-            raise ExecutorError(f"command executor exited {proc.returncode}: {detail}", evidence())
+            found = evidence()
+            failure = (found.get("telemetry") or {}).get("failure")
+            stated = f"{failure['reason']}; " if isinstance(failure, dict) and failure.get("reason") else ""
+            raise ExecutorError(f"command executor exited {proc.returncode}: {stated}"
+                                f"{excerpt(proc.stderr or proc.stdout or '')}", found)
         output = proc.stdout or ""
         # A template may redirect into {output} itself; prefer the file then.
         if output_path is not None:
@@ -255,7 +294,11 @@ class HttpExecutor:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 body = resp.read().decode("utf-8", errors="replace")
         except Exception as exc:
-            raise ExecutorError(f"http executor request failed: {exc}")
+            code = getattr(exc, "code", None)
+            lost = (code in TRANSIENT_HTTP if isinstance(exc, urllib.error.HTTPError)
+                    else isinstance(exc, (OSError, http.client.HTTPException)))
+            raise ExecutorError(f"http executor request failed: {exc}",
+                                {"failure": {"kind": "infrastructure", "reason": str(exc)}} if lost else None)
         try:
             parsed = json.loads(body)
         except json.JSONDecodeError:

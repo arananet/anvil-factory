@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from anvil.metering import Ledger, RequestRefused, request_body, usage_pair, verified_bound
+from anvil.metering import Ledger, ProviderLost, RequestRefused, request_body, usage_pair, verified_bound
 
 
 class MeterTests(unittest.TestCase):
@@ -37,6 +37,40 @@ class MeterTests(unittest.TestCase):
             self.m.reserve_call("b", 1, 1, self.fail)
         with self.assertRaises(FileExistsError):
             Ledger(10, 1, (1, 1), {"a": 10}, self.path, "test")
+
+    def test_a_lost_request_is_paid_in_full_and_released_only_by_the_controller(self):
+        def lose(limit):
+            raise ProviderLost("HTTP 503")
+        args = (1000, 1, (100, 200), {"a": 500, "b": 500}, self.path.with_name("lost"), "test")
+        m = Ledger(*args, identity="run")
+        with self.assertRaises(ProviderLost):
+            m.reserve_call("a", 10, 20, lose)
+        self.assertEqual((m.stop_kind, m.stop), ("infrastructure", "a: HTTP 503"))
+        self.assertEqual((m.rows[0]["status"], m.rows[0]["tokens"]), ("reserved", 30))
+        self.assertEqual(m.usage_bound(m.rows), dict(input_tokens=10, output_tokens=20))
+        with self.assertRaises(ValueError):
+            m.reserve_call("a", 10, 20, self.fail)
+        self.assertTrue(m.release())
+        m.reserve_call("a", 10, 20, lambda limit: ("ok", self.usage))
+        self.assertEqual(sum(r["tokens"] for r in m.rows), 55)
+        m.guard.close()
+        again = Ledger(*args, identity="run", resume=True)
+        self.addCleanup(again.guard.close)
+        self.assertEqual((again.rows, again.lost), (m.rows, m.lost))
+        for _ in range(Ledger.MAX_LOST - 1):
+            with self.assertRaises(ProviderLost):
+                again.reserve_call("b", 10, 20, lose)
+            self.assertTrue(again.release())
+        with self.assertRaises(ProviderLost):
+            again.reserve_call("b", 10, 20, lose)
+        self.assertFalse(again.release(), "a runtime that keeps losing requests ends the order")
+
+    def test_other_stops_are_never_released_and_say_why(self):
+        with self.assertRaises(ValueError):
+            self.m.reserve_call("a", 9, 20, lambda limit: ("ok", self.usage))
+        self.assertEqual(self.m.stop_kind, "provider_bound_violation")
+        self.assertIn("a: the provider reported 10 input", self.m.stop)
+        self.assertFalse(self.m.release())
 
     def test_token_cap_and_violation(self):
         m = Ledger(20, 1, (1, 1), {"a": 20}, self.path.with_name("other"), "test")

@@ -170,7 +170,8 @@ so a killed run's record is never overwritten.
   waiting_info, or a knowledge pack that does not load), `runtime_refused`
   (the model runtime answered a station with HTTP 401, 402 or 403: bad
   credentials, no billing balance or no access), `owner_ruling_needed`,
-  `no_progress` and `checks_stuck` (the three stops below), `error` (an
+  `no_progress` and `checks_stuck` (the three stops below), `panel_incomplete`
+  (a reviewer never answered, see the next section), `error` (an
   uncaught exception: its type and message) and `signal` (`SIGTERM` or
   `SIGINT`).
 - Three deterministic stops end a run whose next attempt cannot change the
@@ -206,6 +207,46 @@ and `anvil.runner.render_swimlane(report)` render it from report.json alone,
 and `anvil resume` names its exit status instead of resuming. For SIGKILL or a
 lost host the last checkpoint is the record. Reports written before this
 change carry none of these keys and render as before.
+
+### Recovery and infrastructure failures
+
+Decision 0021, spec last-valid-state. The builder side is described in
+[builder inspection](INTERACTION-GATE.md#builder-inspection-before-review).
+
+A runtime that lost a dispatch says so in its usage sidecar
+(`<station>.output.md.usage.json`, schema `anvil/usage@1`):
+
+```json
+{
+  "schema": "anvil/usage@1",
+  "usage": {"input_tokens": 30000, "output_tokens": 1536},
+  "complete": true,
+  "usage_basis": "reservation",
+  "attempts": [{"status": "infrastructure", "reason": "provider HTTP 503"}],
+  "failure": {"kind": "infrastructure", "reason": "provider HTTP 503"}
+}
+```
+
+- `failure.kind` is `infrastructure` when a repeat could succeed, and
+  `station` for everything else. Without `failure`, only a transient
+  `api_error_status` (408, 425, 429, 500, 502, 503, 504, 529) counts.
+- The runner repeats that dispatch once with the same packet, inside the
+  station, call, token and money limits. The step carries
+  `infrastructure_failure` and `infrastructure_redispatch`.
+- `usage_basis: "reservation"` marks a request whose real usage is unknown.
+  The numbers are the reserved maximum, so budgets never undercount.
+- When a sidecar gives a total and its attempts state no usage, the total is
+  attributed to them. `require_usage` therefore works behind a broker that
+  meters the whole dispatch.
+- A reviewer that ends without a review is asked once more. If it is lost
+  again, `panel` in report.json names it and the reason, and the run ends as
+  `panel_incomplete`. It is never recorded as a rejection of the product.
+
+`envelope.funding` in report.json states, per station, the dispatches the
+order needs, the fee, the partition and whether it is funded. The number comes
+from `anvil.production.dispatches`, and an operator's broker should call that
+function instead of computing its own. A reviewer partition too small for every
+round the run allows is a warning there, not a stop.
 
 ### Live progress sinks
 

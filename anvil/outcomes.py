@@ -115,6 +115,20 @@ class OutcomePolicy:
                     self.order_spent = self._spent(db)
         self.history = []
         self.passed = False
+        self.selected = None  # index of the attempt a restored build was judged in
+
+    def select(self, index):
+        """The product under review was judged in this attempt, not in the last one."""
+        self.selected = index
+
+    def judged(self):
+        return self.history[-1 if self.selected is None else self.selected]
+
+    def funded(self, station):
+        """Whether one more dispatch fits, without charging it."""
+        fee = self.fees.get(station)
+        return (fee is not None and sum(self.order_spent.values()) + fee <= self.cap
+                and self.order_spent.get(station, 0) + fee <= self.partitions[station])
 
     def check_assessment_budget(self):
         for station, config in (("visual_judge", self.visual), ("explorer", self.explorer),
@@ -175,6 +189,7 @@ class OutcomePolicy:
 
     def inspect(self, builder_report, captures=()):
         self.passed = False
+        self.selected = None
         record = {"attempt": len(self.history) + 1, "observations": [],
                   "builder_report": builder_report[:4000], "excellence": "pending", "holdouts": "pending"}
         self.history.append(record)

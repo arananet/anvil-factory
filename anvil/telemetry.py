@@ -219,13 +219,30 @@ class UsageRecorder:
         return not cap or usage is None or budget_tokens(usage) < int(cap)
 
 
+def attributed(step):
+    """The attempts of a step, with a dispatch total assigned when only that exists.
+
+    A runtime behind a meter reports one total for its dispatch and none per
+    attempt (issue #89). The total covers all of them, so the last attempt
+    carries it and the others carry zero. Attempts that state their own usage,
+    or that it is missing, are never overwritten.
+    """
+    attempts = step["attempts"]
+    total = normalize_usage(step.get("usage"))
+    if (total is None or step.get("usage_complete") is False
+            or any(normalize_usage(a.get("usage")) is not None or "usage_complete" in a for a in attempts)):
+        return attempts
+    empty = {"input_tokens": 0, "output_tokens": 0}
+    return [dict(a, usage=total if i == len(attempts) - 1 else empty) for i, a in enumerate(attempts)]
+
+
 def summarize_steps(steps):
     """Count attempts rather than successful handoffs; omit deterministic work."""
     calls = []
     deterministic = {"approver", "triage-human", "checks-gate", "verifier", "health-check", "loopback"}
     for step in steps:
         if step.get("attempts"):
-            for attempt in step["attempts"]:
+            for attempt in attributed(step):
                 calls.append(dict(attempt, station=step.get("station"),
                                   model=step.get("executed_model") or attempt.get("model") or "unreported"))
         elif (step.get("status") in {"executed", "failed", "timed_out", "contract_rejected"}

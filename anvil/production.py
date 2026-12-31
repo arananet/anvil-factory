@@ -5,6 +5,10 @@ import os
 from . import iteration
 
 
+ASSESSORS = ("visual_judge", "explorer", "preference")
+DETERMINISTIC = {"checks-gate", "approver", "triage-human", "deployer", "observer"}
+
+
 def required():
     return os.environ.get("ANVIL_PRODUCTION") == "1"
 
@@ -16,6 +20,48 @@ def validate_change(change):
             or not 0 < change["improvement"] < float("inf")
             or not isinstance(change.get("verify"), str) or not change["verify"].strip()):
         raise ValueError("Declare a measurable outcome improvement and a real-run verification plan")
+
+
+def dispatches(config, stations=None, sizes=None, attempts=None):
+    """How many paid dispatches each station of an order needs. The only place
+    that decides it: preflight, the visual budget, the published envelope and
+    an operator's broker all read this number (issue #103)."""
+    from .capture import DEFAULT_BREAKPOINTS
+    from .journey import PHASES
+    attempts = attempts or config["builder_attempts"]
+    if stations is None:
+        stations = [s for s in config["fixed_fee_cents"] if s not in ASSESSORS]
+    counts = {name: attempts if name == "builder" else 1 for name in stations}
+    visual = config.get("visual")
+    if visual:
+        # Every build is judged, and again before approval and at release.
+        rounds = attempts + 2
+        sizes = DEFAULT_BREAKPOINTS if sizes is None else sizes
+        counts["visual_judge"] = rounds * (1 if visual.get("batch_frames") is True else len(PHASES) * len(sizes))
+        if config.get("preference"):
+            counts["preference"] = 2 * rounds
+        if config.get("explorer"):
+            counts["explorer"] = (config["explorer"]["steps"] + 1) * len(sizes) * rounds
+    return counts
+
+
+def shape(policy):
+    """What sizes an order, read from a loaded policy."""
+    return dict(builder_attempts=policy.limit, visual=policy.visual, explorer=policy.explorer,
+                preference=policy.preference)
+
+
+def funding(fees, partitions, counts, spent=None):
+    """Compare what each station needs with what its partition holds."""
+    result = {}
+    for name, calls in counts.items():
+        if name in ASSESSORS and name not in fees:
+            continue  # attested free by the operator, checked by check_assessment_budget
+        fee, held = fees.get(name), partitions.get(name, 0)
+        needed = None if fee is None else fee * calls + (spent or {}).get(name, 0)
+        result[name] = dict(dispatches=calls, fee_cents=fee, required_cents=needed, partition_cents=held,
+                            funded=needed is not None and needed <= held)
+    return result
 
 
 def preflight(policy, stages, interactive, order, recovering=False):
@@ -54,30 +100,37 @@ def preflight(policy, stages, interactive, order, recovering=False):
         if not path.resolve().is_relative_to(policy.root) or not path.is_file() or not os.access(path, os.X_OK):
             raise ValueError("Missing trusted operator executable")
     policy.check_assessment_budget()
-    deterministic = {"checks-gate", "approver", "triage-human", "deployer", "observer"}
-    for name in set(stages) - deterministic:
-        calls = policy.limit if name == "builder" else 1
-        spent = policy.order_spent.get(name, 0)
-        if name not in policy.fees or policy.partitions[name] < policy.fees[name] * calls + (0 if recovering else spent):
+    plan = funding(policy.fees, policy.partitions, dispatches(shape(policy), set(stages) - DETERMINISTIC),
+                   None if recovering else policy.order_spent)
+    for name in set(stages) - DETERMINISTIC:
+        if not plan[name]["funded"]:
             raise ValueError("Insufficient production partition for " + name)
 
 
 def visual_budget(policy, serving):
     from .capture import DEFAULT_BREAKPOINTS
-    from .journey import PHASES
     if not isinstance(serving, dict) or not (serving.get("static_root") or serving.get("serve_command")):
         raise ValueError("Production needs a runnable preview")
     sizes = serving.get("breakpoints", DEFAULT_BREAKPOINTS)
     if not any(all(size[k] == policy.visual[k] for k in ("width", "height")) for size in sizes):
         raise ValueError("No configured viewport matches the reference")
-    # Fund each attempt plus rechecks before approval and at release.
-    rounds = policy.limit + 2
-    calls = 1 if policy.visual.get("batch_frames") is True else len(PHASES) * len(sizes)
-    counts = {"visual_judge": calls * rounds}
-    if policy.preference:
-        counts["preference"] = 2 * rounds
-    if policy.explorer:
-        counts["explorer"] = (policy.explorer["steps"] + 1) * len(sizes) * rounds
-    for station, count in counts.items():
-        if station in policy.fees and count * policy.fees[station] > policy.partitions[station]:
+    counts = {k: v for k, v in dispatches(shape(policy), (), sizes).items() if k in ASSESSORS}
+    for station, item in funding(policy.fees, policy.partitions, counts).items():
+        if not item["funded"]:
             raise ValueError("Insufficient evaluation budget for " + station)
+
+
+def published(policy, stages, serving=None, max_loopbacks=0):
+    """The same plan for the run's envelope, with what a correction round adds."""
+    sizes = serving.get("breakpoints") if isinstance(serving, dict) else None
+    plan = funding(policy.fees, policy.partitions, dispatches(shape(policy), set(stages) - DETERMINISTIC, sizes))
+    warnings = []
+    for name, item in sorted(plan.items()):
+        if name.startswith("reviewer") and item["fee_cents"]:
+            item["affordable_dispatches"] = item["partition_cents"] // item["fee_cents"]
+            if item["affordable_dispatches"] < 1 + max_loopbacks:
+                warnings.append(f"{name} is funded for {item['affordable_dispatches']} dispatches, fewer than the "
+                                f"{1 + max_loopbacks} rounds this run allows")
+        elif not item["funded"]:
+            warnings.append(f"{name} needs {item['dispatches']} dispatches and its partition does not hold them")
+    return plan, warnings

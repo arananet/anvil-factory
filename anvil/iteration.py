@@ -37,6 +37,14 @@ def attempt_limit(settings, order_id, policy):
     return min(limit, policy.limit) if policy else limit
 
 
+def correction_reserve(total, max_loopbacks):
+    """Attempts held for the corrections the checks or the panel request.
+
+    The first pass keeps at least two: build the journey, then inspect it.
+    """
+    return 0 if total is None else max(0, min(max_loopbacks, total - 2))
+
+
 OBSERVATIONS = ("frames", "references")
 LISTS = ("gaps", "changes", "remaining")
 
