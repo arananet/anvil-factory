@@ -247,6 +247,52 @@ class LastValidState(unittest.TestCase):
         self.assertNotIn("reviewer-tests", [r["station"] for r in report["decision"]["approver"]["reviews_counted"]])
         self.assertTrue(any("panel is incomplete" in w for w in report["warnings"]))
 
+    def test_an_answer_cut_at_its_limit_is_named_and_not_paid_again(self):
+        cut = dict(exit=1, sidecar=dict(attempts=[dict(status="failed")], failure=dict(
+            kind="output_limit", reason="the answer reached the limit of 1536 output tokens")))
+        h, report = self.line({"builder": [dict(page="v1"), dict(page="v2")], "reviewer-tests": [cut]})
+        self.assertEqual(h.calls().count("reviewer-tests"), 1, "the same request gets the same cut")
+        self.assertEqual(report["exit_status"], "panel_incomplete")
+        self.assertIn("1536 output tokens", report["panel"]["lost"][0]["reason"])
+        self.assertNotIn("infrastructure failure", report["decision"]["approver"].get("reason", ""))
+        self.assertIn("output limit", report["next_human_action"])
+
+    def test_reviewers_receive_what_the_controller_executed(self):
+        h, report = self.line({"builder": [dict(page="v1"), dict(page="v2")]})
+        run_dir = h.proj / "runs" / WO
+        gate = (run_dir / "checks-gate.pre-review.output.md").read_text().strip().splitlines()[0]
+        for station in ("reviewer-spec", "reviewer-tests", "reviewer-ux"):
+            packet = (run_dir / f"{station}.packet.md").read_text()
+            self.assertIn("## Executed evidence", packet)
+            self.assertIn("    " + gate, packet)
+        self.assertIn("test_gaps", (run_dir / "reviewer-tests.packet.md").read_text())
+        self.assertNotIn("## Executed evidence", (h.plan_dir / "packet-1.md").read_text())
+
+    def test_a_large_order_holds_two_attempts_per_correction(self):
+        h, report = self.line({"builder": [dict(page=f"v{n}", remaining=["contrast"]) for n in range(1, 12)],
+                               "reviewer-spec": [dict(verdict="changes_requested")]}, limit=9)
+        attempts = [s.get("attempt", 1) for s in steps_of(report, "builder") if s["status"] == "executed"]
+        self.assertEqual(attempts, [1] * 5 + [2] * 2 + [3] * 2)
+        self.assertEqual(report["envelope"]["correction_reserve"], 4)
+
+    def test_every_finding_of_a_full_panel_reaches_the_builder(self):
+        from anvil.runner import FEEDBACK_FINDINGS, _SPEC_MISSING, packet_loopback_section
+        note = dict(attempt=2, max_attempts=3, from_station="approver", return_to="builder", reason="r",
+                    findings=[f"finding {n}." for n in range(FEEDBACK_FINDINGS + 3)])
+        text = packet_loopback_section(note, "builder")
+        self.assertIn("- finding 35.", text)
+        self.assertIn("3 more findings", text)
+        for finding in ("The specific frame is missing", "Missing touch control, spec R3"):
+            self.assertIsNone(_SPEC_MISSING.search(finding))
+        for finding in ("The spec is missing", "missing spec for the retry"):
+            self.assertIsNotNone(_SPEC_MISSING.search(finding))
+
+    def test_the_same_failure_is_recognised_whatever_the_page_reports(self):
+        from anvil.runner import _same_failure
+        one, two = (f"complete: Timeout {n}{journey.DIAGNOSIS}telemetry {t}" for n, t in ((5000, "true"), (5001, "false")))
+        self.assertTrue(_same_failure(one, two))
+        self.assertFalse(_same_failure(one, "changed: Timeout 5000"))
+
     def test_changed_evidence_is_never_recovered(self):
         real = journey.verify_evidence
         with patch("anvil.journey.verify_evidence", lambda run, gate: False):

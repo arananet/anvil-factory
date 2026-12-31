@@ -122,6 +122,62 @@ def validate_hold(arg):
         raise ValueError("Provide a touch equivalent for each held key")
 
 
+def modality(op, width):
+    """The input the replay really dispatches for an action at this width."""
+    if op == "wait_ms":
+        return None
+    if op == "tap" or width <= 600 and op in ("click", "hold"):
+        return "touch"
+    return "pointer" if op == "click" else "keyboard"
+
+
+class UndeliveredInput(ValueError):
+    """The browser could not deliver a click or a tap in time."""
+
+
+# Reads what the page says about itself when a replay fails. Scalars only.
+TELEMETRY = """source => {
+    const data = window[source] || {};
+    return {values: Object.fromEntries(Object.entries(data)
+        .filter(([, v]) => ["number", "boolean"].includes(typeof v)).slice(0, 20))};
+}"""
+FRAME_TIME = """() => new Promise(done => {
+    let last = performance.now(), times = [];
+    const next = now => {
+        times.push(now - last);
+        last = now;
+        times.length < 10 ? requestAnimationFrame(next) :
+            done({ms: Math.round(times.reduce((a, b) => a + b) / times.length)});
+    };
+    requestAnimationFrame(next);
+    setTimeout(() => done({}), 3000);
+})"""
+
+
+DIAGNOSIS = "\nDiagnosis: "
+
+
+def ask(page, expression, arg=None):
+    """Evaluate with a deadline. page.evaluate has none, and a page that never
+    yields would hold the whole run."""
+    return page.wait_for_function(expression, arg=arg, timeout=4000).json_value()
+
+
+def diagnosis(page, plan):
+    """Facts for the next attempt: live telemetry and the time of a frame."""
+    facts = []
+    try:
+        if plan.get("progress"):
+            values = ask(page, TELEMETRY, plan["progress"]["source"])["values"]
+            facts.append("telemetry at the failure " + json.dumps(values))
+        frame = ask(page, FRAME_TIME).get("ms")
+        facts.append("ten frames took over 3 s, rendering keeps the main thread busy" if frame is None
+                     else f"average frame {frame} ms")
+    except Exception as exc:
+        facts.append(f"the page did not answer within 4 s ({type(exc).__name__}), its main thread is blocked")
+    return "; ".join(facts)[:600]
+
+
 def hold(page, width, arg):
     validate_hold(arg)
     if width > 600:
@@ -198,8 +254,22 @@ def observe(page, plan, phase, history):
 
 
 def replay(url, width, height, directory, plan, explorer=None):
+    """Replay the filed journey. An input the browser could not deliver is
+    tried once more from a fresh page: that costs seconds, not a dispatch."""
+    try:
+        return _replay(url, width, height, directory, plan, explorer)
+    except UndeliveredInput as first:
+        try:
+            records = _replay(url, width, height, directory, plan, explorer)
+        except UndeliveredInput as second:
+            raise ValueError(f"{second} (twice in a row)") from second
+        records[0]["replayed_after"] = str(first)[:600]
+        return records
+
+
+def _replay(url, width, height, directory, plan, explorer=None):
     validate(plan)
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import Error, TimeoutError, sync_playwright
     from PIL import Image, ImageChops
 
     def origin(address):
@@ -239,11 +309,18 @@ def replay(url, width, height, directory, plan, explorer=None):
                     hold(page, width, arg)
                 elif op == "press":
                     page.keyboard.press(arg)
-                elif op == "tap" or width <= 600:
-                    page.locator("css=" + arg).tap()
                 else:
-                    page.locator("css=" + arg).click()
-            target.wait_for(state="visible")
+                    control = page.locator("css=" + arg)
+                    try:
+                        control.tap() if modality(op, width) == "touch" else control.click()
+                    except TimeoutError as exc:
+                        # Playwright's own log: the control was ready, the page never took the input.
+                        kind = UndeliveredInput if "element is visible" in str(exc) else ValueError
+                        raise kind(f"{phase}: {str(exc)[:700]}{DIAGNOSIS}{diagnosis(page, plan)}") from exc
+            try:
+                target.wait_for(state="visible")
+            except Error as exc:
+                raise ValueError(f"{phase}: {str(exc)[:700]}{DIAGNOSIS}{diagnosis(page, plan)}") from exc
             raw = page.screenshot(animations="disabled")
             if errors or not target.is_visible() or origin(page.url) != origin(url):
                 raise ValueError(f"{phase} unstable or page error: {errors[:1]}")
@@ -252,7 +329,8 @@ def replay(url, width, height, directory, plan, explorer=None):
                 raise ValueError(f"{phase} blank or wrong-sized frame")
             name = f"{width}x{height}-{phase}.png"
             (directory / name).write_bytes(raw)
-            record = {"phase": phase, "actions": actions, "visible": selector, "frame": name}
+            record = {"phase": phase, "actions": actions, "visible": selector, "frame": name,
+                      "dispatched": [modality(next(iter(a)), width) for a in actions]}
             if previous is not None:
                 diff = ImageChops.difference(previous, frame).getbbox()
                 if not diff:

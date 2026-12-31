@@ -217,10 +217,11 @@ The runner keeps every build that passes the replay (decision 0021).
   is lost, the best kept build goes on to the checks gate. The report shows a
   `build-restored` step that names the attempt.
 - The same replay failure twice in a row ends the builder's turn.
-- One attempt per possible loopback is reserved for corrections, and the first
-  pass keeps at least two. See `correction_reserve` and `first_pass_attempts`
-  in the report's `envelope`. With `builder_attempts` at 3 or less the reserve
-  is one attempt or none, so allow more when you expect a correction round.
+- One attempt per possible loopback is reserved for corrections, two when the
+  first pass still keeps four, and the first pass keeps at least two. See
+  `correction_reserve` and `first_pass_attempts` in the report's `envelope`.
+  With `builder_attempts` at 3 or less the reserve is one attempt or none, so
+  allow more when you expect a correction round.
 - Changed evidence or an invalid inspection still stops the run.
 
 Each builder step records `builder_iteration` in report.json. The report

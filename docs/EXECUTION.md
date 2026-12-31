@@ -227,6 +227,9 @@ A runtime that lost a dispatch says so in its usage sidecar
 }
 ```
 
+- `failure.kind` is `output_limit` when the answer was cut at the output limit
+  of the station. ANVIL does not repeat it, because the same request gets the
+  same cut. Raise the limit.
 - `failure.kind` is `infrastructure` when a repeat could succeed, and
   `station` for everything else. Without `failure`, only a transient
   `api_error_status` (408, 425, 429, 500, 502, 503, 504, 529) counts.

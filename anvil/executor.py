@@ -55,6 +55,16 @@ def infrastructure_failure(exc):
     return None
 
 
+def output_limit(exc):
+    """Why an answer was cut at the station's output limit, or None. The same
+    request gets the same cut, so it is never dispatched again unchanged."""
+    result = getattr(exc, "result", None) or {}
+    failure = result.get("failure") or (result.get("telemetry") or {}).get("failure")
+    if isinstance(failure, dict) and failure.get("kind") == "output_limit":
+        return str(failure.get("reason") or "the answer reached the output limit")[:REASON_LIMIT]
+    return None
+
+
 def excerpt(text):
     """The start and the end of a failure output. A traceback names its cause last."""
     text = text.strip()

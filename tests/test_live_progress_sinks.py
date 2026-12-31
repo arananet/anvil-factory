@@ -426,6 +426,8 @@ class SinkFailures(unittest.TestCase):
             volatile = {k for k in set(base_a) | set(base_b) if base_a.get(k) != base_b.get(k)}
             # Wall clock figures are volatile even when two baselines happen to agree on them.
             volatile |= {k for k in set(base_a) | set(base_b) if TIMING_KEY_RE.search(k.rsplit("/", 1)[-1])}
+            # Reviewer packets quote the output of the checks, which states its own run time.
+            volatile |= {k for k in set(base_a) | set(base_b) if k.endswith("/measured_tokens")}
             project = make_project(tmp, name="sinkrun")
             with github_env(GITHUB_REPOSITORY=REPO, GH_TOKEN="ghs_test_token_s3", GITHUB_API_URL=sink.url):
                 run = run_line(project, "wo-gh-901")

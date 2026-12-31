@@ -22,7 +22,7 @@ from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
 from .approver import aggregate, needs_human, aggregate_explained, needs_human_explained, matched_risk_hints, RISK_SCAN_ORDER
-from .executor import ExecutorError, infrastructure_failure
+from .executor import ExecutorError, infrastructure_failure, output_limit
 from .routing import route_reviewers, write_routing_record, render_routing_section, routing_swimlane_summary
 from .cost import load_price_table, calculate_cost, build_cost_section
 from .knowledge import (
@@ -778,9 +778,9 @@ NEXT_HUMAN_ACTIONS = {
                    "is buildable as filed; amend the order or its guardrails before running the line again.",
     "checks_stuck": "Inspect the repeated failing lines in the termination reason and decide whether a "
                     "protected test or the order must change before running the line again.",
-    "panel_incomplete": "Read the panel section of this report: a reviewer never produced a verdict because of an "
-                        "infrastructure failure. Restore the runtime and run the panel again, or judge the product "
-                        "without that review.",
+    "panel_incomplete": "Read the panel section of this report: a reviewer never produced a verdict. Restore the "
+                        "runtime, or raise the station's output limit if its answer was cut, and run the panel "
+                        "again, or judge the product without that review.",
 }
 STOP_REASON_LIMIT = 2000
 OWNER_RULING_NOTE = (
@@ -921,9 +921,17 @@ def _station_stop(step, steps, limits):
     return None
 
 
+# The spec itself is missing, not "a specific frame is missing". Going back to
+# the spec-writer forgets every verified build, so the words must be adjacent.
+_SPEC_MISSING = re.compile(r"\bmissing (?:the |a |from the )?(?:canonical )?spec(?:ification)?\b"
+                           r"|\bspec(?:ification)? (?:file )?(?:is |was )?missing\b", re.I)
+
+
 def _same_failure(first, second):
-    """Whether two replay errors say the same once times and sizes are ignored."""
-    return re.sub(r"\d+", "#", first) == re.sub(r"\d+", "#", second)
+    """Whether two replay errors say the same once times, sizes and the page's
+    own telemetry are ignored."""
+    first, second = (re.sub(r"\d+", "#", text.split(journey.DIAGNOSIS)[0]) for text in (first, second))
+    return first == second
 
 
 def _build_step(steps):
@@ -1557,11 +1565,49 @@ def packet_loopback_section(note, station_id):
         lines.append(f"The previous attempt was sent back by {note['from_station']} to {note['return_to']}. "
                      f"Resolve every finding below. Keep what already passed; do not start over.")
     lines += ["", f"Reason: {_sanitize_control_chars(str(note.get('reason', '')))[:1000]}", ""]
-    for finding in list(note.get("findings") or [])[:20]:
+    findings = list(note.get("findings") or [])
+    for finding in findings[:FEEDBACK_FINDINGS]:
         text = _sanitize_control_chars(str(finding)).strip()[:1500]
         if text:
             lines.append("- " + text.replace("\n", "\n  "))
+    if len(findings) > FEEDBACK_FINDINGS:
+        lines.append(f"- {len(findings) - FEEDBACK_FINDINGS} more findings are in the archived reviews of that attempt.")
     return "\n".join(lines).rstrip()
+
+
+# A panel of four roles with split verdicts files about thirty. At twenty the
+# last reviewer's findings never reached the builder.
+FEEDBACK_FINDINGS = 60
+EVIDENCE_LIMIT = 6000
+
+
+def packet_executed_evidence_section(run_dir, station_id, interactive):
+    """What the controller itself ran, for reviewers that cannot run anything."""
+    if not station_id.startswith("reviewer"):
+        return ""
+    gate = Path(run_dir) / "checks-gate.pre-review.output.md"
+    if not gate.is_file():
+        return ""
+    output = _sanitize_control_chars(gate.read_text(encoding="utf-8", errors="replace")).strip()
+    if len(output) > EVIDENCE_LIMIT:
+        output = output[:EVIDENCE_LIMIT // 2] + "\n[...]\n" + output[-EVIDENCE_LIMIT // 2:]
+    lines = ["## Executed evidence", "",
+             "The controller, not the builder, ran the project checks on the exact files under review. Count this "
+             "output as executed results. That you cannot run a browser or a command yourself is not a defect "
+             "of the product: name it as a limit of the review, and base the verdict on defects that the "
+             "source or the evidence shows. Contradictory or failing evidence is still a finding."]
+    if interactive:
+        lines.append("The controller also replayed the filed journey at every declared viewport. In its trace, "
+                     "dispatched states the real input of each action: touch, pointer or keyboard. Rendering is "
+                     "judged by the design and UX reviewers, who receive the frames.")
+    if station_id == "reviewer-tests":
+        lines.append("The builder cannot edit test files. Request changes when the product fails a requirement, or "
+                     "when a scenario of the spec has no executed evidence at all: no check, replay or probe. List "
+                     "any other weakness of the test files in the optional field test_gaps, an array of strings. "
+                     "The report shows it to the owner and it does not send the product back.")
+    # Indented, so that check output can never open or close a section.
+    lines += [""] + ["    " + line for line in output.splitlines()]
+    return "\n".join(lines)
 
 
 def _packet_text(station_id, prompt, work_order, steps, learnings_section="", design_section="", rendered_evidence_section="", knowledge_section="", quality_charter_section="", anchor_section="", practices_section="",
@@ -2184,6 +2230,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             feedback_section = ("## TDD red check\n\nThe project checks passed before the builder ran: the new "
                                 "tests did not fail first. Verify that the tests exercise the new behavior and "
                                 "would fail without the change.\n\n" + feedback_section).strip()
+        evidence = packet_executed_evidence_section(run_dir, station_id, interactive) if execute_mode else ""
+        if evidence:
+            feedback_section = (evidence + "\n\n" + feedback_section).strip()
         if feedback_section:
             run_context_section = (run_context_section + "\n\n" + feedback_section).strip()
 
@@ -2361,7 +2410,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             # Without a better build this round ends the run, so there is no
             # later correction to hold attempts for.
             return attempts_total
-        return attempts_total - max(0, envelope["correction_reserve"] - loopbacks)
+        released = loopbacks * iteration.attempts_per_loopback(attempts_total, max_loopbacks)
+        return attempts_total - max(0, envelope["correction_reserve"] - released)
 
     def keep_build(step):
         """The attempt in progress passed the replay: it is the new last valid state."""
@@ -2655,6 +2705,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         step_timeout = None
         step_ceiling = None
         infrastructure = None  # why the runtime, not the station, failed
+        truncated = None       # why an answer was cut at its output limit
         deferred_verifier = None
         deferred_pre_deploy_gate = None
         deferred_health_step = None
@@ -2857,6 +2908,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     status = "failed"
                     detail = f"Executor failed: {exc}"
                     infrastructure = infrastructure_failure(exc)
+                    truncated = output_limit(exc)
+                    if station_id.startswith("reviewer") and truncated:
+                        infrastructure = truncated
                     if station_id.startswith("reviewer") and not infrastructure:
                         # A reviewer that produced no verdict is a hole in the
                         # panel whatever its runtime could say about the cause.
@@ -3365,6 +3419,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                                 if required:
                                     extra_envelope["review_evidence"] = obj["evidence"]
                                 review = Review.from_dict(obj)
+                                if obj.get("test_gaps"):
+                                    extra_envelope["test_gaps"] = obj["test_gaps"]
+                                    warnings.append("Test files, for the owner: " + _bounded(" ".join(obj["test_gaps"])))
                             except (ValueError, RecursionError) as exc:
                                 invalid_reason = str(exc)
                                 if not review_file.is_symlink():
@@ -3440,6 +3497,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     status = "failed"
                     detail = f"Executor failed: {exc}"
                     infrastructure = infrastructure_failure(exc)
+                    truncated = output_limit(exc)
+                    if station_id.startswith("reviewer") and truncated:
+                        infrastructure = truncated
                     if station_id.startswith("reviewer") and not infrastructure:
                         # A reviewer that produced no verdict is a hole in the
                         # panel whatever its runtime could say about the cause.
@@ -3698,7 +3758,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         # about the product, so nothing it left behind is kept.
         if infrastructure and execute_mode and not _station_stop(step, steps, limits):
             room = attempts_total is None or station_id != "builder" or builder_attempt < attempts_total
-            if (station_id not in infra_redispatched and room and not budget_reason(steps, limits)
+            if (station_id not in infra_redispatched and not truncated and room and not budget_reason(steps, limits)
                     and (not policy or policy.funded(station_id))
                     and (station_id not in partitions or precall_decision(
                         steps, station_id, partitions[station_id],
@@ -3716,7 +3776,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 continue
             if station_id.startswith("reviewer"):
                 panel_lost[station_id] = infrastructure
-                uncounted_reasons[station_id] = f"infrastructure failure: {infrastructure}"
+                uncounted_reasons[station_id] = (f"answer cut at its output limit: {truncated}" if truncated
+                                                 else f"infrastructure failure: {infrastructure}")
         elif step_executor is not None:
             infra_redispatched.discard(station_id)
 
@@ -4073,7 +4134,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         elif station_id == "approver" and verdict in {"rejected", "changes_requested"} and loopbacks < max_loopbacks:
             loopbacks += 1
             # Spec failures return to spec-writer, implementation failures to builder.
-            return_to = "spec-writer" if any("spec" in str(f).lower() and "missing" in str(f).lower() for f in run_findings) else "builder"
+            return_to = "spec-writer" if any(_SPEC_MISSING.search(str(f)) for f in run_findings) else "builder"
             reason = "; ".join(run_findings) if run_findings else f"Approver verdict: {verdict}"
             steps.append({"station": station_id, "status": "loopback", "return_to": return_to,
                           "detail": f"Loopback to {return_to}: {reason}", "reason": reason,
@@ -4197,7 +4258,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                         + "; ".join(f"{item['station']} ({item['reason']})" for item in panel["lost"]))
         if not stop:
             stop = {"exit_status": "panel_incomplete",
-                    "reason": _bounded("review panel incomplete after a second dispatch: "
+                    "reason": _bounded("review panel incomplete: "
                                        + "; ".join(f"{item['station']}: {item['reason']}" for item in panel["lost"]))}
     recorder.flush(steps, verdict=verdict, loopbacks=loopbacks)
     if not verdict:

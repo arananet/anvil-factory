@@ -13,6 +13,16 @@
 - `anvil.metering`: `ProviderLost` keeps the full reservation and stops with `infrastructure`, which only the controller can release. Every other stop stays final and now says why.
 - Spec: .openspec/specs/last-valid-state/spec.md. Tests: tests/test_last_valid_state.py, tests/test_metering.py, tests/test_production.py. Docs: docs/EXECUTION.md, docs/INTERACTION-GATE.md.
 
+### Corrections that reach the station that can make them
+
+- Loopback feedback carries up to 60 findings. At 20, the last reviewer of a full panel was dropped.
+- Reviewers receive `Executed evidence`, the output of the checks gate, and the trace states in `dispatched` the real input of each action. Not being able to run a browser is a limit of the review, not a finding.
+- `reviewer-tests` lists weaknesses of the test files, which the builder cannot edit, in `test_gaps`. They become report warnings. It still requests changes when the product fails or a scenario has no executed evidence.
+- A runtime can state a failure of kind `output_limit`. The same request is not paid again and the report names the limit.
+- A click or tap the browser could not deliver is replayed once from a fresh page before it costs a builder attempt. A failed replay reports the page's telemetry and frame time to the next attempt.
+- Orders with room for it hold two builder attempts per loopback.
+- A finding sends the work back to the spec-writer only when it says the spec is missing, not whenever both words appear.
+
 ### Bounded contract repair
 
 - Stations can correct a rejected structured output twice within their existing budgets. The run report records original outputs, errors, corrections and per-station counts. See the [project equivalence format](.openspec/specs/bounded-repair/spec.md#project-declaration).

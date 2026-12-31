@@ -208,6 +208,61 @@ for line in packet.read_text().splitlines():
         self.assertFalse(reviewers_run(h))
         self.assertIn("playing", steps_of(report, "builder")[0]["interaction_gate"]["reason"])
 
+    def replay_page(self, page, width=900):
+        import functools
+        import http.server
+        import threading
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        (root / "index.html").write_text(page)
+        (root / "out").mkdir()
+
+        class Quiet(http.server.SimpleHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=tmp.name))
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return journey.replay(f"http://127.0.0.1:{server.server_port}/index.html", width, 640, root / "out", scenario())
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_trace_states_the_input_really_dispatched(self):
+        self.assertEqual({m for r in self.replay_page(HTML) for m in r["dispatched"]}, {"pointer"})
+        self.assertEqual({m for r in self.replay_page(HTML, 390) for m in r["dispatched"]}, {"touch"})
+        self.assertEqual(journey.modality("hold", 900), "keyboard")
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_an_undelivered_click_is_replayed_once_and_then_explained(self):
+        real, calls = journey._replay, []
+
+        def flaky(*args):
+            calls.append(1)
+            if len(calls) == 1:
+                raise journey.UndeliveredInput("changed: Timeout 5000ms exceeded")
+            return real(*args)
+
+        with patch("anvil.journey._replay", flaky):
+            records = self.replay_page(HTML)
+        self.assertIn("Timeout", records[0]["replayed_after"])
+        with self.assertRaises(ValueError) as caught:
+            self.replay_page(HTML.replace("retry:'playing'", "retry:'lost'"))
+        self.assertIn("average frame", str(caught.exception))
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_a_blocked_page_is_named_and_cannot_hold_the_run(self):
+        import time
+        block = ("<script>addEventListener('mousedown',()=>{const end=performance.now()+30000;"
+                 "while(performance.now()<end);})</script>")
+        started = time.monotonic()
+        with self.assertRaises(ValueError) as caught:
+            self.replay_page(HTML + block)
+        self.assertLess(time.monotonic() - started, 40)
+        self.assertIn("twice in a row", str(caught.exception))
+        self.assertIn("main thread is blocked", str(caught.exception))
+
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_css_state_alone_cannot_substitute_for_changed_pixels(self):
         html = HTML.replace(

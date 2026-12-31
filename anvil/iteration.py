@@ -41,8 +41,14 @@ def correction_reserve(total, max_loopbacks):
     """Attempts held for the corrections the checks or the panel request.
 
     The first pass keeps at least two: build the journey, then inspect it.
+    A larger order holds two per loopback, so that one correction that breaks
+    the replay does not end the round that asked for it.
     """
-    return 0 if total is None else max(0, min(max_loopbacks, total - 2))
+    return 0 if total is None else max(0, min(max_loopbacks * attempts_per_loopback(total, max_loopbacks), total - 2))
+
+
+def attempts_per_loopback(total, max_loopbacks):
+    return 2 if total is not None and total - 2 * max_loopbacks >= 4 else 1
 
 
 OBSERVATIONS = ("frames", "references")

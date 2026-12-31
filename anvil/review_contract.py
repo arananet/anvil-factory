@@ -62,6 +62,9 @@ def validate(text, station, required=()):
                 raise ValueError(f"overall verdict cannot be more favorable than {key}")
             findings.extend(_findings(section))
     obj["findings"] = findings
+    gaps = obj.get("test_gaps", [])
+    if not isinstance(gaps, list) or any(not isinstance(g, str) or not g.strip() for g in gaps):
+        raise ValueError("test_gaps must be an array of nonblank strings")
     if required:
         if not findings:
             raise ValueError("describe the observed interaction in findings")
