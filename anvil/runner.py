@@ -3576,9 +3576,15 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 except (ValueError, OSError, TypeError, KeyError, RecursionError, ImportError) as exc:
                     step["interaction_gate"] = {"passed": False, "reason": str(exc)}
                     partial = sorted(str(p.relative_to(project)) for p in directory.glob("*.png"))
+                    # A page that errors before its first frame leaves no partial
+                    # frames, but a browser page error is the product's own defect
+                    # (a script syntax error, say) and is exactly what the repair
+                    # loop exists for. Harness configuration failures carry no
+                    # page error and still stop the run.
+                    product_page_error = "page error" in str(exc)
                     # A repaired first replay still needs an inspection dispatch.
                     needed = 1 if prior_render else 2
-                    if (partial and not (directory / "trace.json").exists()
+                    if ((partial or product_page_error) and not (directory / "trace.json").exists()
                             and builder_attempt + needed <= iteration_limit):
                         replay_failure = {"error": str(exc)[:1200], "frames": partial}
                         cycle["repair"] = replay_failure

@@ -64,7 +64,7 @@ if station == 'builder':
             flag.touch()
         if flag.exists():
             site = project_root / 'site/index.html'
-            site.write_text(site.read_text().replace("retry:'lost'", "retry:'playing'"))
+            site.write_text(site.read_text().replace("retry:'lost'", "retry:'playing'").replace("'playing' oops", "'playing'"))
     for line in packet.read_text().splitlines():
         if not line.startswith('Inspection inputs: '):
             continue
@@ -258,6 +258,16 @@ for line in packet.read_text().splitlines():
         self.assertEqual(builder["inspection_incomplete"], "remaining_at_attempt_limit")
         self.assertIn("Unreadable contrast",
                       json.dumps(builder["builder_iteration"]["inspection"]["remaining"]))
+
+    @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
+    def test_page_error_without_frames_repairs_instead_of_stopping(self):
+        broken = HTML.replace("retry:'playing'", "retry:'playing' oops")
+        h, report = self.execute(broken, inspect="repair", limit=3, cite=True)
+        attempts = steps_of(report, "builder")
+        self.assertGreaterEqual(len(attempts), 2)
+        self.assertIn("repair", attempts[0]["builder_iteration"])
+        self.assertTrue(attempts[1]["interaction_gate"]["passed"])
+        self.assertTrue(reviewers_run(h))
 
     @unittest.skipUnless(os.getenv("ANVIL_BROWSER_TESTS"), "needs Chromium and local HTTP")
     def test_repair_then_inspect_before_review(self):
