@@ -145,6 +145,7 @@ class Screens(unittest.TestCase):
         self.assertEqual(lenient["disagreements"][0]["id"], "r1")
 
 
+@unittest.skipUnless(Image, "visual extra unavailable")
 class Verdict(unittest.TestCase):
     line = lvs.LastValidState.line
 
