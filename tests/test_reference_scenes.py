@@ -140,6 +140,8 @@ class Motion(unittest.TestCase):
     def test_telemetry_that_points_nowhere_is_named(self):
         with self.assertRaisesRegex(ValueError, "feet of the figure"):
             journey.motion(self.url, self.root, self.root, dict(self.cfg, x="missing"))
+        with self.assertRaisesRegex(ValueError, "window.app.begin is missing"):
+            journey.motion(self.url, self.root, self.root, dict(self.cfg, start="begin"))
         with self.assertRaises(ValueError):
             journey.validate_motion(dict(self.cfg, poses=[]))
 

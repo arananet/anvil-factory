@@ -383,7 +383,7 @@ def motion(url, project, directory, cfg):
     same moments of the reference.
     """
     from PIL import Image
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import TimeoutError, sync_playwright
 
     validate_motion(cfg)
     width, height = cfg["viewport"]
@@ -395,7 +395,11 @@ def motion(url, project, directory, cfg):
         page.set_default_timeout(5000)
         page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url)[:2] == urlsplit(url)[:2] else r.abort())
         page.goto(url, wait_until="domcontentloaded", timeout=15000)
-        page.wait_for_function("([s, f]) => typeof window[s]?.[f] === 'function'", arg=[cfg["source"], cfg["start"]])
+        try:
+            page.wait_for_function("([s, f]) => typeof window[s]?.[f] === 'function'",
+                                   arg=[cfg["source"], cfg["start"]])
+        except TimeoutError as exc:
+            raise ValueError(f"window.{cfg['source']}.{cfg['start']} is missing, the character cannot be filmed") from exc
         page.evaluate("([s, f]) => { window[s][f](); }", [cfg["source"], cfg["start"]])
         page.wait_for_timeout(800)
         for pose in cfg["poses"]:
