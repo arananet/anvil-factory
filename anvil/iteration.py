@@ -1,6 +1,7 @@
 """Builder inspection of runner-rendered work before independent review."""
 import hashlib
 import json
+import re
 from pathlib import Path
 
 from . import journey
@@ -17,7 +18,7 @@ def references(project, order):
     if not names:
         folder = project / "design" / "reference"
         names = [str(p.relative_to(project)) for p in sorted(folder.glob("*"))
-                 if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+                 if p.suffix.lower() in IMAGES]
     result = {}
     for name in names:
         path = (project / name).resolve(strict=True)
@@ -25,6 +26,51 @@ def references(project, order):
             raise ValueError("invalid reference path")
         result[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     return result
+
+
+IMAGES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def scenes(project):
+    """A reference per viewport and phase: design/reference/scenes/1280x800-entry.jpg.
+
+    One image cannot judge a title, a fight and an ending. Files for other
+    moments may stay in the folder, they are not graded.
+    """
+    folder = project / "design" / "reference" / "scenes"
+    result = {}
+    for path in sorted(folder.glob("*")):
+        size, _, phase = path.stem.partition("-")
+        if path.suffix.lower() not in IMAGES or phase not in journey.PHASES:
+            continue
+        if path.is_symlink() or not re.fullmatch(r"[1-9][0-9]*x[1-9][0-9]*", size) or f"{size}/{phase}" in result:
+            raise ValueError(f"Invalid or repeated reference scene {path.name}")
+        result[f"{size}/{phase}"] = str(path.relative_to(project))
+    return result
+
+
+def scene_sheet(project, directory, trial, found):
+    """Every phase of a viewport beside its reference scene, reference first."""
+    from PIL import Image
+
+    width, height = trial["viewport"]
+    pairs = [(found[f"{width}x{height}/{s['phase']}"], directory / s["frame"]) for s in trial["states"]
+             if f"{width}x{height}/{s['phase']}" in found]
+    if not pairs:
+        return None
+    tall = height > width
+    w = 256 if tall else 640
+    h = round(height * w / width)
+    sheet = Image.new("RGB", (w * len(pairs), h * 2) if tall else (w * 2, h * len(pairs)), "white")
+    for i, pair in enumerate(pairs):
+        for side, source in enumerate(pair):
+            with Image.open(project / source) as image:
+                if image.size != (width, height):
+                    raise ValueError(f"Scene {source} is not {width}x{height}")
+                sheet.paste(image.convert("RGB").resize((w, h)), (i * w, side * h) if tall else (side * w, i * h))
+    target = directory / f"scenes-{width}x{height}.png"
+    sheet.save(target)
+    return target
 
 
 def attempt_limit(settings, order_id, policy):
@@ -94,6 +140,10 @@ def prompt(previous, limit, order_id):
         "Inspection inputs: " + json.dumps(manifest) + "\n"
         "Previous overview: " + previous["overview"] + "\n"
         "Comparison sheets: " + json.dumps(previous["comparisons"]) + "\n"
+        "A sheet named scenes- shows each phase beside its own reference scene, reference first "
+        "(on the left, or on top when the screen is tall). Close the largest difference in every pair.\n"
+        "scenes-motion.png, when listed, shows the character moment by moment, the reference above and yours "
+        "below: compare how cloth, hair, legs and weapon react to rest, running, jumping and striking.\n"
         "Inspect largest brightness deviations (cells 1-9, row-major, render minus reference) "
         "and edge density. Explain intentional differences. These measurements are advisory. "
         + json.dumps(previous.get("diagnostics", [])) + "\n"
@@ -132,12 +182,16 @@ def comparisons(project, directory, traces, refs, previous):
     from PIL import Image, ImageOps
 
     frames, pairs = [], []
+    found = scenes(project)
     for trial in traces:
         state = next(s for s in trial["states"] if s["phase"] == "changed")
         path = directory / state["frame"]
         frames.append(str(path.relative_to(project)))
-        sources = [(f"anchor-{i}", project / name) for i, name in enumerate(refs)
-                   if Path(name).suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"}]
+        sheet = scene_sheet(project, directory, trial, found)
+        if sheet:
+            pairs.append(str(sheet.relative_to(project)))
+        sources = [] if sheet else [(f"anchor-{i}", project / name) for i, name in enumerate(refs)
+                                    if Path(name).suffix.lower() in IMAGES]
         if previous and "trace" in previous:
             sources.append(("before", (project / previous["trace"]).parent / path.name))
         for tag, source in sources:
@@ -149,6 +203,9 @@ def comparisons(project, directory, traces, refs, previous):
                     sheet.paste(tile, (x + (800-tile.width)//2, (600-tile.height)//2))
                 sheet.save(target)
             pairs.append(str(target.relative_to(project)))
+    moving = directory / "scenes-motion.png"
+    if moving.is_file():
+        pairs.append(str(moving.relative_to(project)))
     return frames, pairs
 
 

@@ -77,7 +77,7 @@ use simultaneous touches at control centers. Wider screens use key down/up.
 
 Choose selectors that identify meaningful visible states. Canvas projects
 can expose visible HUD controls or status text. Each phase after entry takes
-1–12 actions with at least one input. Use CSS selectors for click or tap,
+1–24 actions with at least one input. Use CSS selectors for click or tap,
 Playwright key names for press, and 1–10000 milliseconds for wait_ms. Click
 uses tap at widths up to 600 pixels. The runner does not execute supplied JS.
 Use a delayed action to exercise expiring cues where relevant.

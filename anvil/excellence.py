@@ -257,6 +257,12 @@ def grade_states(policy, directory, traces):
                 raise ValueError("Duplicate visual state")
             ids.append(identity)
             config = dict(cfg, viewport=(w, h), phase=phase)
+            if cfg.get("scenes"):
+                # Each frame answers to its own moment of the reference, never to another one.
+                scene = cfg["scenes"].get(identity)
+                if not scene:
+                    raise ValueError(f"No reference scene for {identity}")
+                config.update(reference=scene["reference"], sha256=scene["sha256"], width=w, height=h)
             capture = dict(path=directory / frame["frame"], width=w, height=h)
             if batch is None:
                 reserve()
@@ -264,7 +270,12 @@ def grade_states(policy, directory, traces):
                                          len(policy.history), **({"batch": batch} if batch is not None else {})))
     if batch is not None:
         reserve()
-        verdicts = adapter(policy.root, cfg["judge"], {"frames": dict(zip(ids, batch))})
+        question = {"frames": dict(zip(ids, batch))}
+        moving = directory / "scenes-motion.png"
+        if moving.is_file():
+            import base64
+            question["motion"] = base64.b64encode(moving.read_bytes()).decode("ascii")
+        verdicts = adapter(policy.root, cfg["judge"], question)
         if not isinstance(verdicts, dict) or set(verdicts) != set(ids):
             raise ValueError("Judge must return each frame exactly once")
         for identity, result in zip(ids, results):

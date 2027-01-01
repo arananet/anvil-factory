@@ -89,9 +89,12 @@ def preflight(policy, stages, interactive, order, recovering=False):
         visual = policy.visual
         image = (policy.root / visual["reference"]).resolve(strict=True)
         refs = iteration.references(policy.project, order)
-        if (not image.is_relative_to(policy.root) or visual.get("sha256") not in refs.values()
+        scenes = {key: hashlib.sha256((policy.project / name).read_bytes()).hexdigest()
+                  for key, name in iteration.scenes(policy.project).items()}
+        if (not image.is_relative_to(policy.root) or visual.get("sha256") not in {*refs.values(), *scenes.values()}
                 or hashlib.sha256(image.read_bytes()).hexdigest() != visual["sha256"]):
             raise ValueError("Builder and judge must share the frozen anchor")
+        agree_scenes(policy, scenes)
         standard.require_agreement(policy.project, order, refs)
         programs.append(policy.root / visual["judge"])
     for config, key in ((policy.explorer, "adapter"), (policy.preference, "judge")):
@@ -108,6 +111,17 @@ def preflight(policy, stages, interactive, order, recovering=False):
             raise ValueError("Insufficient production partition for " + name)
 
 
+def agree_scenes(policy, scenes):
+    """The builder sees the same scenes the judge compares with, no more and no fewer."""
+    private = policy.visual.get("scenes") or {}
+    if {key: item.get("sha256") for key, item in private.items()} != scenes:
+        raise ValueError("Builder and judge must share every reference scene")
+    for item in private.values():
+        image = (policy.root / item["reference"]).resolve(strict=True)
+        if not image.is_relative_to(policy.root) or hashlib.sha256(image.read_bytes()).hexdigest() != item["sha256"]:
+            raise ValueError("Reference scene changed after filing")
+
+
 def visual_budget(policy, serving):
     from .capture import DEFAULT_BREAKPOINTS
     if not isinstance(serving, dict) or not (serving.get("static_root") or serving.get("serve_command")):
@@ -115,6 +129,10 @@ def visual_budget(policy, serving):
     sizes = serving.get("breakpoints", DEFAULT_BREAKPOINTS)
     if not any(all(size[k] == policy.visual[k] for k in ("width", "height")) for size in sizes):
         raise ValueError("No configured viewport matches the reference")
+    if policy.visual.get("scenes"):
+        from .journey import PHASES
+        if set(policy.visual["scenes"]) != {f"{s['width']}x{s['height']}/{p}" for s in sizes for p in PHASES}:
+            raise ValueError("Every viewport and phase needs its reference scene")
     counts = {k: v for k, v in dispatches(shape(policy), (), sizes).items() if k in ASSESSORS}
     for station, item in funding(policy.fees, policy.partitions, counts).items():
         if not item["funded"]:

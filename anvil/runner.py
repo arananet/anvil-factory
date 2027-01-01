@@ -4293,7 +4293,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         graded["trace"] = prior_render["trace"]
         try:
             frames = standard.captured(project, prior_render["trace"])
-            picture = standard.sheet(frames, [project / name for name in frozen_refs or {}], run_dir / "quality.png")
+            picture = standard.sheet(frames, [project / name for name in frozen_refs or {}], run_dir / "quality.png",
+                                     scenes={key: project / name for key, name in iteration.scenes(project).items()})
             graded["picture"] = str(picture.relative_to(project)) if picture else None
             graded["changed_since_accepted"] = standard.changed_since_accepted(project, work_order.id, frames)
         except (OSError, ValueError, KeyError, ImportError) as exc:

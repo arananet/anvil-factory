@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### A reference for every moment (decision 0024)
+
+- `design/reference/scenes/1280x800-entry.jpg` and its siblings: the judge, the builder and the visual reviewers compare each phase with its own scene.
+- `servable.motion`: close crops of the character at rest, running, jumping and striking, under the same moments of the reference.
+- A journey phase takes up to 24 actions instead of 12.
+- Tests: tests/test_reference_scenes.py.
+
 ### Rehearsal before spending (decision 0023)
 
 - Operators rehearse the whole line with the last good product before the first paid call.

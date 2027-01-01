@@ -12,7 +12,7 @@ PROGRESS = {"visible", "source", "current", "total"}
 STATE = {"actions", "visible", "text"}
 HOLD = {"keys", "touch", "ms"}
 INPUTS = {"click": "selector (touch on narrow screens)", "tap": "touch selector", "press": "key"}
-MAX_TEXT, MAX_ACTIONS, MAX_WAIT = 300, 12, 10000
+MAX_TEXT, MAX_ACTIONS, MAX_WAIT = 300, 24, 10000
 MIN_HOLD, MAX_HOLD, MAX_CONTROLS = 50, 5000, 3
 
 
@@ -68,7 +68,7 @@ def validate(plan):
                 raise ValueError(f"{phase} needs actions, visible and exact outcome text")
             actions = state["actions"]
             if not isinstance(actions, list) or not 1 <= len(actions) <= MAX_ACTIONS:
-                raise ValueError(f"{phase} needs 1–12 actions")
+                raise ValueError(f"{phase} needs 1–{MAX_ACTIONS} actions")
             inputs = 0
             for action in actions:
                 if not isinstance(action, dict) or len(action) != 1:
@@ -353,6 +353,81 @@ def _replay(url, width, height, directory, plan, explorer=None):
         return records
 
 
+MOTION = {"viewport", "source", "start", "x", "y", "size", "poses", "reference"}
+CELL, COLUMNS = 180, 5
+
+
+def validate_motion(cfg):
+    if not isinstance(cfg, dict) or set(cfg) != MOTION:
+        raise ValueError("motion needs " + ", ".join(sorted(MOTION)))
+    if not all(_text(cfg[k]) for k in ("source", "start", "x", "y", "reference")):
+        raise ValueError("motion needs telemetry names and a reference")
+    poses = cfg["poses"]
+    if (not isinstance(poses, list) or not 1 <= len(poses) <= 8 or type(cfg["size"]) is not int
+            or not 24 <= cfg["size"] <= 400):
+        raise ValueError("motion needs 1 to 8 poses and a size of 24 to 400 pixels")
+    for pose in poses:
+        if (not isinstance(pose, dict) or set(pose) != {"keys", "frames", "ms"}
+                or not isinstance(pose["keys"], list) or not all(_text(k) for k in pose["keys"])
+                or type(pose["frames"]) is not int or not 1 <= pose["frames"] <= 10
+                or type(pose["ms"]) is not int or not 16 <= pose["ms"] <= 2000):
+            raise ValueError("a pose needs keys, frames and ms")
+    if sum(p["frames"] for p in poses) > 20:
+        raise ValueError("motion takes at most 20 frames")
+
+
+def motion(url, project, directory, cfg):
+    """How the character moves. Still screens cannot show a cape that never does.
+
+    Close crops around the point the page reports, one per moment, under the
+    same moments of the reference.
+    """
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+
+    validate_motion(cfg)
+    width, height = cfg["viewport"]
+    size, cells = cfg["size"], []
+    with sync_playwright() as runtime:
+        browser = runtime.chromium.launch()
+        page = browser.new_page(viewport=dict(width=width, height=height), device_scale_factor=3,
+                                service_workers="block")
+        page.set_default_timeout(5000)
+        page.route("**/*", lambda r: r.continue_() if urlsplit(r.request.url)[:2] == urlsplit(url)[:2] else r.abort())
+        page.goto(url, wait_until="domcontentloaded", timeout=15000)
+        page.wait_for_function("([s, f]) => typeof window[s]?.[f] === 'function'", arg=[cfg["source"], cfg["start"]])
+        page.evaluate("([s, f]) => { window[s][f](); }", [cfg["source"], cfg["start"]])
+        page.wait_for_timeout(800)
+        for pose in cfg["poses"]:
+            for key in pose["keys"]:
+                page.keyboard.down(key)
+            try:
+                for _ in range(pose["frames"]):
+                    page.wait_for_timeout(pose["ms"])
+                    x, y = page.evaluate("([s, x, y]) => [window[s][x], window[s][y]]",
+                                         [cfg["source"], cfg["x"], cfg["y"]])
+                    if any(type(n) not in (int, float) for n in (x, y)) or not (0 <= x <= width and 0 <= y <= height):
+                        raise ValueError(f"{cfg['source']}.{cfg['x']} and {cfg['y']} must be the feet of the figure "
+                                         f"in CSS pixels of the window, got {x} and {y}")
+                    left = min(max(0, x - size * .6), width - size)
+                    top = min(max(0, y - size * .81), height - size)
+                    raw = page.screenshot(clip=dict(x=left, y=top, width=size, height=size))
+                    cells.append(Image.open(BytesIO(raw)).convert("RGB").resize((CELL, CELL)))
+            finally:
+                for key in reversed(pose["keys"]):
+                    page.keyboard.up(key)
+        browser.close()
+    with Image.open(project / cfg["reference"]) as image:
+        rows = -(-len(cells) // COLUMNS)
+        if image.size != (CELL * COLUMNS, CELL * rows):
+            raise ValueError("The motion reference must use the same grid as the capture")
+        sheet = Image.new("RGB", (CELL * COLUMNS, CELL * rows * 2), "white")
+        sheet.paste(image.convert("RGB"), (0, 0))
+    for i, cell in enumerate(cells):
+        sheet.paste(cell, (i % COLUMNS * CELL, (rows + i // COLUMNS) * CELL))
+    sheet.save(directory / "scenes-motion.png")
+
+
 def capture(project, directory, config, plan, explorer=None):
     from .capture import capture_breakpoints, DEFAULT_BREAKPOINTS
 
@@ -377,6 +452,8 @@ def capture(project, directory, config, plan, explorer=None):
             records = replay(url, width, height, directory, plan, explorer)
         except Exception as exc:
             raise ValueError(f"{width}x{height}: {exc}") from exc
+        if config.get("motion") and config["motion"].get("viewport") == [width, height]:
+            motion(url, project, directory, config["motion"])
         traces.append({"viewport": [width, height], "states": records})
         output.write_bytes((directory / records[0]["frame"]).read_bytes())
 

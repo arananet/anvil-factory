@@ -194,7 +194,7 @@ def captured(project, trace):
             for w, h in [trial["viewport"]] for state in trial["states"]}
 
 
-def sheet(frames, references, target, height=720):
+def sheet(frames, references, target, height=720, scenes=None):
     """What was delivered, every phase at every size, beside what was asked for."""
     from PIL import Image, ImageDraw, ImageOps
     rows = {}
@@ -204,9 +204,15 @@ def sheet(frames, references, target, height=720):
         return None
     lead = [("reference", path) for path in references if Path(path).suffix.lower() in IMAGES][:2]
     lines = []
+    shown = []
     for items in rows.values():
+        # With a scene per moment, the row above is the reference in the same order.
+        asked = [(f"reference {name}", scenes[name.replace("-", "/", 1)]) for name, _ in items
+                 if name.replace("-", "/", 1) in (scenes or {})]
+        shown.extend([asked, items] if asked else [[*lead, *items]])
+    for items in shown:
         tiles = []
-        for name, path in [*lead, *items]:
+        for name, path in items:
             with Image.open(path) as image:
                 tiles.append((name, ImageOps.contain(image.convert("RGB"), (1000, height))))
         lines.append(tiles)
