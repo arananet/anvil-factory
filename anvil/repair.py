@@ -42,7 +42,20 @@ def declarations(project, order):
     return table
 
 
-def intake(text, order, table, mappings):
+APPROVED_SCOPE = ("The owner approved the whole scope of this order. Its size is not a reason to cut it: "
+                  "rescoped is not available. Answer accepted, rejected for a harmful purpose, or waiting_info "
+                  "when a fact is missing that no later station can read in the project.")
+
+
+def approved_scope(settings, order_id):
+    """`approved_scope` in anvil.yaml names the orders whose size the owner already decided."""
+    orders = settings.get("approved_scope", [])
+    if not isinstance(orders, list) or not all(isinstance(o, str) and o.strip() for o in orders):
+        raise ValueError("approved_scope must be a list of work order ids")
+    return order_id in orders
+
+
+def intake(text, order, table, mappings, approved=False):
     # Legacy executors may emit a prose acknowledgement without an intake object.
     if text.lstrip().startswith("["):
         raise ValueError("Expected an intake object")
@@ -76,6 +89,8 @@ def intake(text, order, table, mappings):
             outcome["outcome"] = mapped("intake_outcome.outcome", outcome["outcome"])
         if not outcome:
             raise ValueError("intake_outcome must have 'outcome' field")
+        if approved and outcome.get("outcome") == "rescoped":
+            raise ValueError(APPROVED_SCOPE)
     # Run the exact assignment validators without partially mutating the filed order.
     candidate = copy(order)
     for key in ("intake_outcome", "risk", "surfaces"):
@@ -139,8 +154,9 @@ The work order status will become `waiting_info`, the runner will stop after int
 }
 
 
-def intake_statement():
-    return (f"\nIntake JSON. intake_outcome.outcome: {sorted(INTAKE_OUTCOMES)}. "
+def intake_statement(approved=False):
+    return ((f"\n{APPROVED_SCOPE}\n" if approved else "") +
+            f"\nIntake JSON. intake_outcome.outcome: {sorted(INTAKE_OUTCOMES - ({'rescoped'} if approved else set()))}. "
             f"risk: {sorted(RISK_LEVELS)} or null. surfaces: array from {sorted(SURFACES)}.\n"
             + "\n".join(definition for _, definition in _INTAKE_ENUMS.values())
             + '\nValid skeleton: {"intake_outcome":{"outcome":"accepted"},"risk":"low","surfaces":["ui"]}\n')

@@ -2159,6 +2159,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     budgeted_stations = {"builder", "writer", "media-producer", "brief-writer", "reviewer-design"}
 
     equivalences = repair.declarations(project, work_order) if execute_mode else {}
+    scope_approved = repair.approved_scope(resolve_base_ref_config(project, base_ref, "anvil.yaml") or {}, work_order.id)
     pending_error = None
     pending_output = None
     panel_failure = None
@@ -2183,7 +2184,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         """
         prompt = station.prompt if station and station.prompt else f"Station {station_id}: carry out your role for this work order."
         if station_id == "intake":
-            prompt += contract_section(repair.intake)
+            prompt += contract_section(repair.intake, scope_approved)
         if station_id.startswith("reviewer"):
             prompt += review_section(station_id)
         if policy:
@@ -2858,7 +2859,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
 
                     contract_output = output_text
                     try:
-                        intake_data, normalized = repair.intake(output_text, work_order, equivalences, mappings)
+                        intake_data, normalized = repair.intake(output_text, work_order, equivalences, mappings, scope_approved)
                         if pending_error is not None and not intake_data.keys() & {"surfaces", "risk", "intake_outcome"}:
                             raise ValueError("Expected a corrected intake object")
                     except (ValueError, TypeError, RecursionError) as exc:

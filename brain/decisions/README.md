@@ -4,6 +4,7 @@ Numbered standing decisions for this project. Stations read the brain as context
 
 - 0001, Composable stations: pipelines are composed from reusable stations, each defined once in stations/. Status: accepted.
 - 0002, Headless Blender for modeled 3D assets: headless Blender with deterministic build scripts is a standing production tool for modeled 3D assets, scenes and renders. Adopted 2026-10-31.
+- 0025, The owner decides the size: intake cannot cut an order listed in `approved_scope`. Adopted 2027-01-01.
 - 0024, A reference for every moment: each frame of the journey is graded against its own scene of the reference. Adopted 2027-01-01.
 - 0023, Rehearse before spending: the operator runs the whole line without a model before the first paid call. Adopted 2027-01-01.
 - 0022, Quality without supervision: the reference rules, stalled attempts end, a panel pass never covers a failed grade and unmeasured quality is said. Adopted 2027-01-01.

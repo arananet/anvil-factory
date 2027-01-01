@@ -65,6 +65,34 @@ class RepairTest(unittest.TestCase):
         self.assertEqual(station_consumption(report["steps"], "intake")["consumed"], 30)
         self.assertEqual([s["contract_output"] for s in report["steps"][:2]], [INVALID, VALID])
 
+    def approve(self):
+        path = self.root / "anvil.yaml"
+        path.write_text(json.dumps(dict(json.loads(path.read_text()), approved_scope=["wo-gh-1"])))
+
+    def test_intake_cannot_cut_a_scope_the_owner_approved(self):
+        """Umbral run 53192717959 asked for a whole game and intake kept one screen."""
+        cut = json.dumps(dict(intake_outcome=dict(outcome="rescoped", rescoped_description="One screen",
+                                                  reasons=["Too many features"]), risk="medium", surfaces=["ui"]))
+        self.assertEqual(self.execute([cut, "done"])["repair_counts"]["intake"], 0)
+        self.assertEqual(self.order.intake_outcome["outcome"], "rescoped")
+        self.order = WorkOrder("wo-gh-1", "feature", "Umbral", spec_path="spec.md")
+        self.approve()
+        report = self.execute([cut, VALID[:-1] + ', "intake_outcome": {"outcome": "accepted"}}', "done"])
+        self.assertEqual(report["exit_status"], "completed")
+        self.assertEqual(self.order.intake_outcome["outcome"], "accepted")
+        self.assertIn(repair.APPROVED_SCOPE, self.script.calls[0][1])
+        self.assertNotIn("One screen", self.script.calls[2][1])
+        report = self.execute([cut] * 3)
+        self.assertEqual([c[0] for c in self.script.calls], ["intake"] * 3)
+        self.assertEqual(report["exit_status"], "checks_stopped")
+
+    def test_an_approved_scope_can_still_be_refused(self):
+        self.approve()
+        self.execute([json.dumps(dict(intake_outcome=dict(outcome="rejected", reasons=["Deceptive"])))])
+        self.assertEqual(self.order.status, "rejected")
+        with self.assertRaises(ValueError):
+            repair.approved_scope(dict(approved_scope="wo-gh-1"), "wo-gh-1")
+
     def test_umbral_exhausted_without_mapping(self):
         report = self.execute([INVALID] * 3)
         self.assertEqual(report["exit_status"], "checks_stopped")

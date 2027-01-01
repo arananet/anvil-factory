@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### The owner decides the size (decision 0025)
+
+- `approved_scope` in `anvil.yaml` lists the orders intake may accept, refuse or question, but not cut.
+- Tests: tests/test_bounded_repair.py.
+
 ### A reference for every moment (decision 0024)
 
 - `design/reference/scenes/1280x800-entry.jpg` and its siblings: the judge, the builder and the visual reviewers compare each phase with its own scene.
