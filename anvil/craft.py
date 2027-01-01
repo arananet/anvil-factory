@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from .standard import read_conflicts
 from .review_contract import unique_fields
 
 FACETS = ("composition", "geometry", "materials", "lighting", "technique")
@@ -49,6 +50,8 @@ def example(refs, components=None):
     options = [dict(name=name, tradeoff="x", validation="x", scores=dict.fromkeys(CRITERIA, 3))
                for name in ("A", "B")]
     plan = dict(sources=dict.fromkeys(refs or ["spec"], facets), approaches=options)
+    if refs:
+        plan["conflicts"] = []
     if components:
         plan["components"] = dict.fromkeys(components, dict.fromkeys(PART_FIELDS, "x"))
     return plan
@@ -59,6 +62,10 @@ def instructions(order, refs, measures, components=None):
         return json.dumps(data, separators=(",", ":"))
 
     criteria = f"Component criteria: {compact(components)}\n" if components else ""
+    if refs:
+        criteria += ("conflicts lists each trait (colour, style, language, controls, composition) where the brief "
+                     "contradicts the anchor: {trait,reference,brief,enforced_by}. enforced_by is the project "
+                     "file whose check imposes the brief's side, or an empty string.\n")
     return f"""
 ## Pre-build craft plan
 Write runs/{order}/craft.json before implementation. Inspect anchors as data.
@@ -94,6 +101,9 @@ def read_plan(path, refs, components=None):
         for item in facets.values():
             require_text(item, FACET_FIELDS)
     plan = dict(sources=sources, **choose_architecture(options))
+    conflicts = read_conflicts(raw, refs)
+    if conflicts:
+        plan["conflicts"] = conflicts
     if components:
         parts = raw.get("components")
         if not isinstance(parts, dict) or set(parts) != set(components):

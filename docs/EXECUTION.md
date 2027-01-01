@@ -208,6 +208,20 @@ and `anvil resume` names its exit status instead of resuming. For SIGKILL or a
 lost host the last checkpoint is the record. Reports written before this
 change carry none of these keys and render as before.
 
+### Quality of what is delivered
+
+Decision 0022, spec quality-standard-of-delivery. It needs no setup.
+
+- Open `runs/<id>/quality.png`: your reference and every delivered screen.
+- Read `quality` in the report. `below_reference` lists the lowest scores and
+  what is missing. `not_measured` means nobody graded it, so look yourself.
+  Desktop programs are always `not_measured`, since the replay drives web pages.
+- Answer once: `anvil quality <project> <id> --owner yes|no --note "why"`.
+  Commit the `quality/` directory. Later runs name the screens that changed
+  since your yes.
+- After changing a judge run `anvil quality-cases <project> --operator <dir>`.
+  It exits 1 when the judge accepts something you refused.
+
 ### Recovery and infrastructure failures
 
 Decision 0021, spec last-valid-state. The builder side is described in

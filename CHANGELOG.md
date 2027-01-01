@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Quality without supervision (decision 0022)
+
+- The verdict `below_reference`: a panel pass never covers a failed independent grade. A human can accept it with `--override`.
+- Two graded attempts without improvement make the builder change technique. A third ends the run before the panel is paid.
+- The brief and the reference are compared before building. The reference rules by default (`reference_authority`), and the owner is asked only when a project check enforces the other side.
+- The report field `quality` says met, below_reference, not_measured or not_applicable. Visible work nobody graded now waits for a human.
+- `quality.png` shows the reference and every delivered screen. `anvil quality` records the owner's answer and `anvil quality-cases` checks the judge against those answers.
+- Spec: .openspec/specs/quality-standard-of-delivery/spec.md. Tests: tests/test_standard.py.
+
 ### Recovery from the last valid state (decision 0021)
 
 - A revision that fails the replay is discarded. The next attempt starts from the last build that passed, with the failure as feedback, and the checks gate receives the best verified build of the run instead of the last one tried.

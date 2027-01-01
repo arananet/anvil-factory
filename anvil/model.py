@@ -166,6 +166,9 @@ class WorkOrder:
     # full (exact substring, no abbreviation). Empty means only existence and
     # non-emptiness of the report are checked.
     required_literals: list = field(default_factory=list)
+    # Which side rules where the brief and the reference disagree. Empty means
+    # the reference, except for contradictions found before the first call.
+    reference_authority: str = ""
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -186,6 +189,8 @@ class WorkOrder:
             if deliverable:  # Skip empty strings
                 validate_relative_path(deliverable, "deliverable_set path")
         _validate_required_literals(self.required_literals)
+        if self.reference_authority not in ("", "reference", "brief"):
+            raise ValueError("reference_authority must be reference or brief")
     
     def __setattr__(self, name, value):
         # Validate fields on assignment to catch runtime modifications
@@ -226,7 +231,8 @@ class WorkOrder:
                    identity_reference=identity_reference,
                    identity_traits=list(data.get("identity_traits", [])),
                    deliverable_set=deliverable_set,
-                   required_literals=data.get("required_literals") or [])
+                   required_literals=data.get("required_literals") or [],
+                   reference_authority=data.get("reference_authority") or "")
     def to_dict(self):
         result = {"id": self.id, "kind": self.kind, "title": self.title, "source": self.source,
                 "description": self.description, "risk_hints": list(self.risk_hints), "status": self.status,
@@ -238,6 +244,8 @@ class WorkOrder:
         result["surfaces"] = list(self.surfaces) if self.surfaces else []
         if self.knowledge_pack:
             result["knowledge_pack"] = self.knowledge_pack
+        if self.reference_authority:
+            result["reference_authority"] = self.reference_authority
         # Quality standard fields
         if self.anchors:
             result["anchors"] = list(self.anchors)

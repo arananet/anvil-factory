@@ -2,7 +2,7 @@
 import hashlib
 import os
 
-from . import iteration
+from . import iteration, standard
 
 
 ASSESSORS = ("visual_judge", "explorer", "preference")
@@ -92,6 +92,7 @@ def preflight(policy, stages, interactive, order, recovering=False):
         if (not image.is_relative_to(policy.root) or visual.get("sha256") not in refs.values()
                 or hashlib.sha256(image.read_bytes()).hexdigest() != visual["sha256"]):
             raise ValueError("Builder and judge must share the frozen anchor")
+        standard.require_agreement(policy.project, order, refs)
         programs.append(policy.root / visual["judge"])
     for config, key in ((policy.explorer, "adapter"), (policy.preference, "judge")):
         if config:

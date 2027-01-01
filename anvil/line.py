@@ -37,7 +37,7 @@ EXIT_INTAKE_STOPPED = 4
 # reviewer. The override set needs the explicit --override flag: the line
 # said no and a human takes responsibility for saying yes.
 APPROVABLE = {"approved", "human_required"}
-APPROVABLE_WITH_OVERRIDE = {"rejected", "changes_requested", "no_reviews"}
+APPROVABLE_WITH_OVERRIDE = {"rejected", "changes_requested", "no_reviews", "below_reference"}
 BAD_DEPLOYS = {"deploy_failed", "deployed_unverified", "deployed_and_unhealthy"}
 PIPELINE_LABEL = re.compile(r"^pipeline:([a-z0-9][a-z0-9-]*)$")
 

@@ -42,7 +42,7 @@ class InteractionGate(unittest.TestCase):
         options = [dict(name=name, tradeoff="memory vs latency", validation="measure frame time",
                         scores=dict.fromkeys(CRITERIA, value)) for name, value in [("canvas", 4), ("svg", 3)]]
         plan["spec-writer"] = {"files": {"craft.json": json.dumps(
-            dict(sources={source: facets}, approaches=options))}}
+            dict(sources={source: facets}, approaches=options, conflicts=[]))}}
         name = "tests/wo-game.journey.json"
         if not missing and not prefiled:
             plan["test-writer"] = {"project_files": {name: json.dumps(scenario())}}

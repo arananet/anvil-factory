@@ -20,7 +20,7 @@ class ComponentComparison(unittest.TestCase):
         option = dict(name="sprites", scores=dict.fromkeys(craft.CRITERIA, 4),
                       tradeoff="memory", validation="profile")
         data = dict(sources={"ink": dict.fromkeys(craft.FACETS, item)},
-                    approaches=[option, dict(option, name="canvas")])
+                    approaches=[option, dict(option, name="canvas")], conflicts=[])
         path = self.root/"plan"
         path.write_text(json.dumps(data))
         with self.assertRaises(ValueError):

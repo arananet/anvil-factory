@@ -226,10 +226,9 @@ class LastValidState(unittest.TestCase):
 
         h, report = self.line({"builder": [dict(page=f"v{n}") for n in range(1, 7)]}, policy={}, grade=grade)
         self.assertEqual(steps_of(report, "build-restored")[0]["restored_attempt"], 2)
-        self.assertEqual(h.calls().count("builder"), 6,
-                         "the panel accepts it and the outcome checks do not, so the reserve is used")
+        self.assertEqual(h.calls().count("builder"), 5, "three attempts in a row without improvement end the run")
         self.assertEqual(self.page(h), "v2", "a correction that scores lower does not replace it")
-        self.assertEqual(report["exit_status"], "no_progress")
+        self.assertEqual(report["exit_status"], "below_reference")
         self.assertFalse(report["outcome"]["passed"], "a failed outcome never becomes a pass by restoring it")
 
     def test_a_reviewer_lost_twice_is_a_hole_in_the_panel_not_a_verdict(self):

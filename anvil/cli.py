@@ -76,6 +76,14 @@ def main(argv=None):
     p.add_argument("--by", required=True)
     p.add_argument("--minutes", type=int, required=True)
     p.add_argument("--reason", choices=("quality", "scope", "cost"), required=True)
+    p = sub.add_parser("quality", help="record whether the delivered product is what you asked for")
+    p.add_argument("project", type=Path)
+    p.add_argument("order")
+    p.add_argument("--owner", choices=("yes", "no"), required=True)
+    p.add_argument("--note", default="")
+    p = sub.add_parser("quality-cases", help="check that the judge agrees with the recorded answers")
+    p.add_argument("project", type=Path)
+    p.add_argument("--operator", type=Path, help="ask this operator's judge again, one call per case")
     p = sub.add_parser("portfolio")
     p.add_argument("projects", nargs="+", type=Path)
     p.add_argument("--html", type=Path)
@@ -106,6 +114,25 @@ def main(argv=None):
         from .operations import reject
         print(json.dumps(reject(args.project, args.order, args.by, args.minutes, args.reason)))
         return 0
+    if args.cmd == "quality":
+        from .standard import save_answer
+        try:
+            print("\n".join(save_answer(args.project.resolve(), args.order, args.owner == "yes", args.note)))
+            return 0
+        except (ValueError, OSError) as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
+    if args.cmd == "quality-cases":
+        from . import standard
+        project = args.project.resolve()
+
+        def ask(case):
+            from .outcomes import OutcomePolicy
+            return standard.regrade(project, OutcomePolicy(project, args.operator.resolve(),
+                                                           case["work_order_id"]))(case)
+        result = standard.check_cases(project / "quality" / "cases", ask if args.operator else None)
+        print(json.dumps(result, indent=2))
+        return 1 if result["false_positive"] else 0
     if args.cmd == "portfolio":
         from .operations import portfolio, dashboard
         import time

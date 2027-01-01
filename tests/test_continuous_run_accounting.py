@@ -404,7 +404,8 @@ class CheckpointTests(unittest.TestCase):
             self.assertTrue(final.get("termination_reason"))
             self.assertEqual(final["steps"], last["steps"])
             # human_required mirrors decision.human_gate.required, part of the decision section
-            allowed = {"verdict", "decision", "human_required", "exit_status", "termination_reason"}
+            allowed = {"verdict", "decision", "human_required", "exit_status", "termination_reason",
+                       "quality"}  # the answer on the finished product (decision 0022)
             for key in set(final) | set(last):
                 if key not in allowed:
                     self.assertEqual(final.get(key), last.get(key), f"{key} changed after the last checkpoint")

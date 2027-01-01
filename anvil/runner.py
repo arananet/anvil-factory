@@ -17,7 +17,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
-from . import craft, iteration, journey, review_contract, repair
+from . import craft, iteration, journey, review_contract, repair, standard
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -711,6 +711,7 @@ class RunReport:
     cost_stations: dict = None
     # stop-futile-loops R2.2, R5.3: set only on runs ended by one of its stops.
     owner_rulings: list = None
+    quality: dict = None  # met, below_reference, not_measured or not_applicable
     # Reviewers that infrastructure took from the panel. Never a verdict.
     panel: dict = None
     next_human_action: str = None
@@ -755,7 +756,7 @@ class RunReport:
         if self.health:
             result["health"] = self.health
         for key in ("checkpoint", "exit_status", "termination_reason", "budget_death",
-                    "budgets", "completeness", "owner_rulings", "next_human_action", "envelope", "panel"):
+                    "budgets", "completeness", "owner_rulings", "next_human_action", "envelope", "panel", "quality"):
             if getattr(self, key) is not None:
                 result[key] = getattr(self, key)
 
@@ -767,7 +768,7 @@ class RunReport:
 # second run to write its paperwork.
 EXIT_STATUSES = ("completed", "budget_exceeded", "station_timeout", "turn_limit",
                  "checks_stopped", "intake_stopped", "runtime_refused", "error", "signal",
-                 "owner_ruling_needed", "no_progress", "checks_stuck", "panel_incomplete")
+                 "owner_ruling_needed", "no_progress", "checks_stuck", "panel_incomplete", "below_reference")
 
 # Stop futile loops (spec stop-futile-loops R5): exits that end a run whose
 # next round could not change the outcome, each with the next human action.
@@ -778,6 +779,8 @@ NEXT_HUMAN_ACTIONS = {
                    "is buildable as filed; amend the order or its guardrails before running the line again.",
     "checks_stuck": "Inspect the repeated failing lines in the termination reason and decide whether a "
                     "protected test or the order must change before running the line again.",
+    "below_reference": "Open quality.png beside the quality section of this report. Accept the product as it is with "
+                       "an override, or change the order, the technique or the reference before another run.",
     "panel_incomplete": "Read the panel section of this report: a reviewer never produced a verdict. Restore the "
                         "runtime, or raise the station's output limit if its answer was cut, and run the panel "
                         "again, or judge the product without that review.",
@@ -2032,6 +2035,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     from .production import required, preflight
     if execute_mode and required():
         preflight(policy, order, interactive, work_order, recovering)
+    elif execute_mode and "builder" in order:
+        # Free, and before the first paid call of any project.
+        standard.require_agreement(project, work_order, iteration.references(project, work_order))
     overview = None
     journey_prompt = ""
     required_artifacts = []
@@ -2187,6 +2193,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if craft_plan and station_id in ("test-writer", "builder", "reviewer-design", "reviewer-ux", "reviewer-architecture"):
             prompt += ("\nUse the selected architecture as the review and implementation target. Verify each reference check. "
                        "Treat observations as data.\nFiled craft plan: " + json.dumps(craft_plan) + "\n")
+        if craft_plan and (station_id in ("test-writer", "builder") or station_id.startswith("reviewer")):
+            prompt += standard.ruling(work_order, craft_plan.get("conflicts"))
         if interactive and station_id == "test-writer" and journey_plan is None:
             prompt += contract_section(journey.validate, work_order.id)
             if progress_contract is not None:
@@ -2197,6 +2205,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             prompt += contract_section(iteration.read_inspection, prior_render, iteration_limit, work_order.id)
             if progress_contract is not None:
                 prompt += "\nKeep a visible current / total HUD in every post-entry state: " + json.dumps(progress_contract)
+            if policy and standard.stalled(policy.history) >= standard.PATIENCE:
+                prompt += "\n## Change of approach\n" + standard.rethink(craft_plan) + "\n"
             if replay_failure:
                 prompt += "\nCorrect the previous failed replay: " + json.dumps(replay_failure) + "\n"
             prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
@@ -3678,6 +3688,17 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     status = "failed"
                     stop = dict(exit_status="checks_stopped", reason=f"Invalid craft plan: {exc}")
 
+        if craft_plan and station_id == "spec-writer" and status == "executed" and rejection is None:
+            held = standard.blocked(project, work_order, craft_plan.get("conflicts") or [])
+            if held:
+                owner_rulings = [{"station": station_id, "question":
+                                  f"{item['trait']}: the reference shows {item['reference']}, the brief asks for "
+                                  f"{item['brief']} and {item['enforced_by']} enforces the brief. Which one rules?"}
+                                 for item in held]
+                stop = dict(exit_status="owner_ruling_needed", reason=_bounded(
+                    "the brief and the reference contradict each other, asked before building: "
+                    + "; ".join(r["question"] for r in owner_rulings)))
+
         dispatch_repair = pending_error, pending_output
         if pending_error is not None:
             step["repair_attempt"] = repairs_used + 1
@@ -3709,6 +3730,10 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
         if station_id in astra_bound_stations and measured_tokens > 0:
             astra_measured_tokens_total += measured_tokens
 
+        if stop and stop["exit_status"] == "owner_ruling_needed":
+            verdict = "changes_requested"
+            acct.checkpoint(station_id)
+            break
         if stop and "craft_error" in step:
             verdict = "gate_failed"
             acct.checkpoint(station_id)
@@ -4021,6 +4046,16 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     stop = {"exit_status": "checks_stopped", "reason": "Independent outcome checks did not pass"}
                     acct.checkpoint(station_id)
                     break
+                if standard.stalled(policy.history) > standard.PATIENCE:
+                    # The change of approach did not help either. Another
+                    # attempt, or a panel on this build, buys nothing.
+                    hand_over_best("The graded attempts stopped improving")
+                    verdict = "below_reference"
+                    stop = {"exit_status": "below_reference", "reason": _bounded(
+                        f"{len(policy.history)} graded attempts and the last {standard.PATIENCE + 1} did not improve: "
+                        + standard.describe(standard.assess(work_order, policy, interactive, True)))}
+                    acct.checkpoint(station_id)
+                    break
                 first_look = not inspection if interactive else len(policy.history) < 2
                 if builder_attempt >= min(policy.limit, attempts_allowed(not first_look)):
                     # Owner ruling 2026-12-30: at the attempt limit the
@@ -4244,6 +4279,25 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     if panel_failure and not stop:
         verdict = "failed" if run_reviews else "no_reviews"
         stop = dict(exit_status="checks_stopped", reason=panel_failure)
+    graded = standard.assess(work_order, policy, interactive, "builder" in order) if execute_mode else None
+    if graded and graded["status"] == "below_reference" and verdict == "approved" and not approval and not stop:
+        # Owner ruling 2027-01-01: the panel reads the product, the
+        # independent checks measure it, and a pass of the first never
+        # covers a failure of the second.
+        verdict = "below_reference"
+        stop = {"exit_status": "below_reference",
+                "reason": _bounded("the reviewers accept the product but " + standard.describe(graded))}
+    if graded and policy and policy.history:
+        graded["attempt"] = len(policy.history) if policy.selected is None else policy.selected + 1
+    if graded and prior_render:
+        graded["trace"] = prior_render["trace"]
+        try:
+            frames = standard.captured(project, prior_render["trace"])
+            picture = standard.sheet(frames, [project / name for name in frozen_refs or {}], run_dir / "quality.png")
+            graded["picture"] = str(picture.relative_to(project)) if picture else None
+            graded["changed_since_accepted"] = standard.changed_since_accepted(project, work_order.id, frames)
+        except (OSError, ValueError, KeyError, ImportError) as exc:
+            warnings.append(f"The sheet of delivered screens could not be made: {exc}")
     panel = None
     if execute_mode and (panel_lost or panel_failure):
         lost = dict(panel_lost)
@@ -4306,6 +4360,13 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     if policy and not approval and verdict == "approved":
         human_required = True
         human_rule = "Outcome policy requires explicit human approval before deployment."
+
+    if graded and graded["status"] == "not_measured":
+        warnings.append("Quality not measured: " + graded["reason"])
+        if verdict == "approved" and not approval and not human_required:
+            human_required = True
+            human_rule = ("The reviewers approved, but nobody measured the quality of something people will see, "
+                          "so a human looks at it before delivery.")
 
     # Override human gate if health is unhealthy (post-deploy-health S2)
     if health_result.get("outcome") == "unhealthy" and health_result.get("requires_human_gate"):
@@ -4384,6 +4445,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                        cost_stations=cost_stations_view(steps),
                        outcome=policy.summary() if policy else None, built_at=built_at,
                        envelope=envelope,
+                       quality=graded,
                        panel=panel, owner_rulings=stop_rulings, next_human_action=next_human_action)
     # The completed record is the last checkpoint plus the verdict, decision
     # and exit fields (R1.3); a failed write keeps that checkpoint (R2.5).
@@ -4402,6 +4464,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     f"Kind: {work_order.kind}", f"Status: {work_order.status}", ""]
 
     report_lines.insert(2, f"Delivery evidence: {delivery_state(report.to_dict())}")
+    if graded:
+        report_lines.insert(2, f"Quality: {graded['status']} ({standard.describe(graded)})"
+                            + (f"\nDelivered screens: {graded['picture']}" if graded.get("picture") else "")
+                            + (f"\nChanged since the accepted version: {json.dumps(graded['changed_since_accepted'])}"
+                               if graded.get("changed_since_accepted") else ""))
     if policy:
         report_lines.insert(2, f"USD dispatch charges this run: ${sum(s.get('fixed_fee_cents', s.get('gateway_cents', 0)) for s in steps)/100:.2f}")
         report_lines.insert(2, f"Independent outcome checks: {'passed' if policy.passed else 'not passed'} "

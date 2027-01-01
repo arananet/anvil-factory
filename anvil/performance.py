@@ -73,7 +73,8 @@ def history(root):
         row["quality_rejected"] = state.get("reason") == "quality"
         row["production"] = list(state.get("actions", {}).values())
         row.update(settled="delivered" in state or row["verdict"] in
-                   {"failed", "gate_failed", "budget_exceeded", "rejected", "changes_requested"},
+                   {"failed", "gate_failed", "budget_exceeded", "rejected", "changes_requested",
+                    "below_reference"},
                    delivered=state.get("delivered") is True and row["passed"],
                    gate=state.get("gate_seconds"), owner=state.get("owner_minutes"))
         rows.append(row)
