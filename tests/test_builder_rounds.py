@@ -159,7 +159,10 @@ class LookTests(unittest.TestCase):
             self.assertEqual(view["moments"][0]["near_black"], 1)
             self.assertEqual(view["moments"][1]["changed_since_previous"], 1)
             self.assertTrue((project / report["sheets"][0]).is_file())
-            self.assertEqual(look.look(project, "wo-1", moments=(0.1,))["look"], 2)
+            proc = subprocess.run([sys.executable, "-m", "anvil.cli", "look", ".", "--order", "wo-1", "--at", "0.1"],
+                                  cwd=project, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertEqual(json.loads(proc.stdout)["look"], 2)
 
 
 if __name__ == "__main__":

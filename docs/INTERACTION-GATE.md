@@ -75,6 +75,19 @@ Use `{"hold":{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}
 to hold up to three controls simultaneously for 50–5000 ms. Narrow screens
 use simultaneous touches at control centers. Wider screens use key down/up.
 
+End a phase with `play` when its outcome depends on position, aim, rhythm,
+chance or waiting. Each turn runs the first rule whose `when` selector is
+visible. The last rule has no `when`. It repeats until the phase shows its
+filed text, for at most `max_ms` (1000 to 180000). Inputs and waits inside it
+last at most 1000 ms and vary a little with a fixed seed.
+
+```json
+{"play":{"rules":[
+  {"when":"#hint:has-text(\"jump\")","do":[{"hold":{"keys":["Space"],"touch":["#jump"],"ms":200}}]},
+  {"do":[{"hold":{"keys":["ArrowRight"],"touch":["#right"],"ms":400}}]}],
+ "max_ms":60000}}
+```
+
 Choose selectors that identify meaningful visible states. Canvas projects
 can expose visible HUD controls or status text. Each phase after entry takes
 1–24 actions with at least one input. Use CSS selectors for click or tap,

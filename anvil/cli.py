@@ -103,6 +103,8 @@ def main(argv=None):
     p = sub.add_parser("benchmark")
     p.add_argument("config", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "look":
+        return look.command(args)
     if args.cmd == "benchmark":
         from .benchmark import benchmark
         report = benchmark(args.config.parent, json.loads(args.config.read_text()))

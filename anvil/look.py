@@ -159,8 +159,32 @@ def look(project, order, sizes=None, moments=(1, 4, 10), steps=(), burst=0, ever
     return report
 
 
+def rehearse(project, order):
+    """Play the filed journey as the runner will, so the builder learns the result without spending a delivery."""
+    from . import journey
+    from .capture import load_servable_config
+    project = Path(project).resolve()
+    plan = project / "tests" / f"{order}.journey.json"
+    if not plan.is_file():
+        raise ValueError(f"no journey at {plan.relative_to(project)}")
+    root = project / "runs" / order / "looks"
+    root.mkdir(parents=True, exist_ok=True)
+    folder = root / f"journey-{1 + len(list(root.glob('journey-*'))):03d}"
+    try:
+        _, traces = journey.capture(project, folder, load_servable_config(project),
+                                    json.loads(plan.read_text(encoding="utf-8")))
+    except ValueError as exc:
+        return {"passed": False, "error": str(exc), "frames": str(folder.relative_to(project))}
+    return {"passed": True, "error": None, "frames": str(folder.relative_to(project)),
+            "sizes": ["x".join(map(str, t["viewport"])) for t in traces]}
+
+
 def command(args):
     try:
+        if args.journey:
+            found = rehearse(args.project, args.order)
+            print(json.dumps(found, indent=1))
+            return 0 if found["passed"] else 1
         crop = None
         if args.crop:
             crop = dict(zip(("x", "y", "width", "height"), map(int, args.crop.split(","))))
@@ -178,6 +202,7 @@ def register(sub):
     p = sub.add_parser("look", help="open the product, capture several moments of it and measure them")
     p.add_argument("project")
     p.add_argument("--order", default="local", help="work order id: frames go to runs/<order>/looks/")
+    p.add_argument("--journey", action="store_true", help="play tests/<order>.journey.json as the runner will")
     p.add_argument("--at", default="1,4,10", help="seconds after load to capture, comma separated")
     p.add_argument("--do", action="append", default=[], metavar="SECONDS:ACTION:VALUE",
                    help="click|tap SELECTOR, press KEY, hold KEY+KEY/MS or eval JS at that second; repeatable")
@@ -202,7 +227,8 @@ def packet_section(order, factory, servable=True):
 It opens the product at each size, saves the frames and one sheet per size under runs/{order}/looks/, and prints page
 errors, brightness, how much each moment changed and frame time. Open the sheets and the frames as images. Options:
 --do SECONDS:press|hold|click|tap|eval:VALUE to use it, --burst 12 for movement, --crop X,Y,W,H for detail, --query for
-page parameters, --sizes, --help. Write your own scripts when you need to measure something else."""
+page parameters, --sizes, --help. With --journey it plays tests/{order}.journey.json, when there is one, exactly as the
+runner will after you deliver: run it yourself first. Write your own scripts when you need to measure something else."""
     else:
         see = f"""See your own work by using the product the way its user does: start the program, run the command, call the
 service, import the library, open the window on a virtual display and capture it. Use real input, wrong input and a

@@ -1,7 +1,9 @@
 """Runner-owned browser replay for interactive submissions."""
 from io import BytesIO
 import json
+import random
 import re
+import time
 from urllib.parse import urlsplit
 
 PHASES = ("entry", "changed", "failure", "recovery", "complete")
@@ -12,6 +14,9 @@ PROGRESS = {"visible", "source", "current", "total"}
 STATE = {"actions", "visible", "text"}
 HOLD = {"keys", "touch", "ms"}
 INPUTS = {"click": "selector (touch on narrow screens)", "tap": "touch selector", "press": "key"}
+# play: inputs chosen by what is on the screen, again and again, until the phase shows its outcome.
+PLAY = {"rules", "max_ms"}
+MAX_RULES, MAX_RULE_ACTIONS, MAX_TURN, MIN_PLAY, MAX_PLAY = 12, 6, 1000, 1000, 180000
 MAX_TEXT, MAX_ACTIONS, MAX_WAIT = 300, 24, 10000
 MIN_HOLD, MAX_HOLD, MAX_CONTROLS = 50, 5000, 3
 
@@ -26,6 +31,12 @@ def example():
     ):
         plan[phase] = dict(actions=[{"click": control}], visible=target, text=label)
     return plan
+
+
+def play_example():
+    return {"play": {"rules": [
+        {"when": "#danger", "do": [{"hold": {"keys": ["Space"], "touch": ["#jump"], "ms": 200}}]},
+        {"do": [{"hold": {"keys": ["ArrowRight"], "touch": ["#right"], "ms": 400}}]}], "max_ms": 60000}}
 
 
 def instructions(order_id):
@@ -45,6 +56,14 @@ text the exact visible status. actions is an array of 1–{MAX_ACTIONS} single-k
 hold has exactly {", ".join(sorted(HOLD))}. ms is an integer {MIN_HOLD}–{MAX_HOLD}.
 keys and touch are equal-length arrays of 1–{MAX_CONTROLS} distinct strings each,
 one touch selector per key. Example: {{"hold":{{"keys":["ArrowRight","Space"],"touch":["#right","#jump"],"ms":350}}}}.
+play, the last action of a phase, plays by what is on the screen until the phase
+shows its outcome: {json.dumps(play_example(), separators=(",", ":"))}
+Each turn runs the first rule whose when selector is visible. The last rule has no
+when. do is 1–{MAX_RULE_ACTIONS} inputs or waits of at most {MAX_TURN} ms each, which the runner varies a
+little every turn. max_ms is {MIN_PLAY}–{MAX_PLAY}. when may read visible text:
+#hint:has-text("jump"). You write this before the product exists, so you cannot know
+its distances or timings. Never script them. Use play for everything that depends on
+position, aim, rhythm, chance or waiting, and plain actions only for menus and fixed controls.
 Include real input in each action list. Follow the filed objective from normal entry:
 change state, genuinely fail, recover, then finish. Targets must be hidden before
 their phase. Failure and completion each need a distinct selector and outcome
@@ -79,6 +98,12 @@ def validate(plan):
                 if not isinstance(action, dict) or len(action) != 1:
                     raise ValueError(f"invalid action in {phase}")
                 op, arg = next(iter(action.items()))
+                if op == "play":
+                    if action is not actions[-1]:
+                        raise ValueError(f"play must be the last action of {phase}")
+                    validate_play(arg)
+                    inputs += 1
+                    continue
                 if op == "wait_ms" and type(arg) is int and 1 <= arg <= MAX_WAIT:
                     continue
                 if op == "hold":
@@ -127,11 +152,46 @@ def validate_hold(arg):
         raise ValueError("Provide a touch equivalent for each held key")
 
 
+def validate_play(arg):
+    if not isinstance(arg, dict) or set(arg) != PLAY or not isinstance(arg["rules"], list):
+        raise ValueError("play needs rules and max_ms")
+    if type(arg["max_ms"]) is not int or not MIN_PLAY <= arg["max_ms"] <= MAX_PLAY:
+        raise ValueError(f"play max_ms must be {MIN_PLAY}–{MAX_PLAY}")
+    rules = arg["rules"]
+    if not 1 <= len(rules) <= MAX_RULES:
+        raise ValueError(f"play needs 1–{MAX_RULES} rules")
+    inputs = 0
+    for rule in rules:
+        last = rule is rules[-1]
+        if not isinstance(rule, dict) or set(rule) != ({"do"} if last else {"when", "do"}):
+            raise ValueError("every play rule needs when and do, except the last, which has only do")
+        if not last and not _text(rule["when"]):
+            raise ValueError("a play rule needs a when selector")
+        if not isinstance(rule["do"], list) or not 1 <= len(rule["do"]) <= MAX_RULE_ACTIONS:
+            raise ValueError(f"do needs 1–{MAX_RULE_ACTIONS} inputs or waits")
+        for action in rule["do"]:
+            if not isinstance(action, dict) or len(action) != 1:
+                raise ValueError("invalid input in play")
+            op, value = next(iter(action.items()))
+            if op == "hold":
+                validate_hold(value)
+            elif op == "wait_ms":
+                if type(value) is not int or value < 1:
+                    raise ValueError("invalid wait in play")
+            elif op not in INPUTS or not _text(value):
+                raise ValueError("invalid input in play")
+            if op in ("hold", "wait_ms") and (value if op == "wait_ms" else value["ms"]) > MAX_TURN:
+                raise ValueError(f"play looks at the screen often: at most {MAX_TURN} ms per input")
+            inputs += op != "wait_ms"
+    if not inputs:
+        raise ValueError("play requires real input")
+
+
 def modality(op, width):
     """The input the replay really dispatches for an action at this width."""
     if op == "wait_ms":
         return None
-    if op == "tap" or width <= 600 and op in ("click", "hold"):
+    if op == "tap" or width <= 600 and op in ("click", "hold", "play"):
         return "touch"
     return "pointer" if op == "click" else "keyboard"
 
@@ -183,7 +243,25 @@ def diagnosis(page, plan):
     return "; ".join(facts)[:600]
 
 
-def hold(page, width, arg):
+BOXES = """found => found.map(e => {
+    const b = e.getBoundingClientRect();
+    return b.width && b.height && e.checkVisibility({visibilityProperty: true})
+        ? {x: b.x, y: b.y, width: b.width, height: b.height} : null;
+})"""
+
+
+def pause(page, ms, seen=None):
+    """Wait, and stop waiting as soon as the outcome shows: some last one second."""
+    end = time.monotonic() + ms / 1000
+    while seen and (left := end - time.monotonic()) > 0:
+        if seen():
+            return
+        page.wait_for_timeout(min(60, left * 1000))
+    if not seen:
+        page.wait_for_timeout(ms)
+
+
+def hold(page, width, arg, timeout=5000, seen=None):
     validate_hold(arg)
     if width > 600:
         down = []
@@ -191,7 +269,7 @@ def hold(page, width, arg):
             for key in arg["keys"]:
                 page.keyboard.down(key)
                 down.append(key)
-            page.wait_for_timeout(arg["ms"])
+            pause(page, arg["ms"], seen)
         finally:
             for key in reversed(down):
                 page.keyboard.up(key)
@@ -199,20 +277,75 @@ def hold(page, width, arg):
     points = []
     for i, selector in enumerate(arg["touch"]):
         target = page.locator("css=" + selector)
-        target.wait_for(state="visible")
-        box = target.bounding_box()
+        # One question to the page when the control is already there. Waiting for it costs a
+        # quarter of a second per control, longer than the gap between two quick taps.
+        boxes = target.evaluate_all(BOXES)
+        if len(boxes) != 1 or not boxes[0]:
+            target.wait_for(state="visible", timeout=timeout)
+            boxes = [target.bounding_box()]
+        box = boxes[0]
         points.append(dict(id=i, x=box["x"] + box["width"]/2, y=box["y"] + box["height"]/2))
-    touch_hold(page, points, arg["ms"])
+    touch_hold(page, points, arg["ms"], seen)
 
 
-def touch_hold(page, points, duration):
+def touch_hold(page, points, duration, seen=None):
     session = page.context.new_cdp_session(page)
     try:
         session.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=points))
-        page.wait_for_timeout(duration)
+        pause(page, duration, seen)
     finally:
         session.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
         session.detach()
+
+
+def play(page, width, state, arg):
+    """Play until the phase shows its outcome. Returns what was done, for the record.
+
+    It reads only what a person can see: visible elements and their text. The
+    variation is seeded, so the same product gets the same player.
+    """
+    from playwright.sync_api import Error
+    chance, used = random.Random(7), [0] * len(arg["rules"])
+    target = page.locator("css=" + state["visible"])
+    started = time.monotonic()
+
+    def reached():
+        try:
+            return target.is_visible() and normalized(target.inner_text(timeout=500)) == normalized(state["text"])
+        except Error:
+            return False
+
+    def vary(ms):
+        return max(MIN_HOLD, min(MAX_TURN, int(ms * chance.uniform(.7, 1.3))))
+
+    while not reached():
+        if (time.monotonic() - started) * 1000 > arg["max_ms"]:
+            shown = page.locator("body").inner_text(timeout=1000)
+            seen = target.inner_text(timeout=1000) if target.is_visible() else None
+            raise ValueError(f"played for {arg['max_ms']} ms without seeing {state['visible']} with the text "
+                             f"{state['text']!r}" + (f", it says {normalized(seen)[:200]!r}" if seen is not None else "")
+                             + f". Turns of each rule: {used}. On screen: {normalized(shown)[:200]!r}")
+        for index, rule in enumerate(arg["rules"]):
+            if "when" not in rule or page.locator("css=" + rule["when"]).locator("visible=true").count():
+                break
+        used[index] += 1
+        for action in rule["do"]:
+            op, value = next(iter(action.items()))
+            try:
+                if op == "wait_ms":
+                    pause(page, vary(value), reached)
+                elif op == "hold":
+                    hold(page, width, {**value, "ms": vary(value["ms"])}, 1000, reached)
+                elif op == "press":
+                    page.keyboard.press(value)
+                else:
+                    control = page.locator("css=" + value)
+                    control.tap(timeout=1000) if modality(op, width) == "touch" else control.click(timeout=1000)
+            except Error:
+                page.wait_for_timeout(50)  # the control left the screen: look again
+            if reached():
+                break
+    return {"turns": used, "ms": round((time.monotonic() - started) * 1000)}
 
 
 def _progress(page, cfg):
@@ -301,7 +434,7 @@ def _replay(url, width, height, directory, plan, explorer=None):
             selector = state if phase == "entry" else state["visible"]
             target = page.locator("css=" + selector)
             actions = [] if phase == "entry" else state["actions"]
-            input_started = False
+            input_started, played = False, None
             for action in actions:
                 op, arg = next(iter(action.items()))
                 if op == "wait_ms":
@@ -310,7 +443,12 @@ def _replay(url, width, height, directory, plan, explorer=None):
                 if not input_started and target.is_visible():
                     raise ValueError(f"{phase} target already visible before input")
                 input_started = True
-                if op == "hold":
+                if op == "play":
+                    try:
+                        played = play(page, width, state, arg)
+                    except ValueError as exc:
+                        raise ValueError(f"{phase}: {exc}{DIAGNOSIS}{diagnosis(page, plan)}") from exc
+                elif op == "hold":
                     hold(page, width, arg)
                 elif op == "press":
                     page.keyboard.press(arg)
@@ -326,8 +464,11 @@ def _replay(url, width, height, directory, plan, explorer=None):
                 target.wait_for(state="visible")
             except Error as exc:
                 raise ValueError(f"{phase}: {str(exc)[:700]}{DIAGNOSIS}{diagnosis(page, plan)}") from exc
+            # An outcome reached by playing can be over before a slow picture of it is taken, so it is read first.
+            outcome = observe(page, plan, phase, observations) if played else None
             raw = page.screenshot(animations="disabled")
-            if errors or not target.is_visible() or origin(page.url) != origin(url):
+            brief = bool(played) and not target.is_visible()
+            if errors or not (brief or target.is_visible()) or origin(page.url) != origin(url):
                 raise ValueError(f"{phase} unstable or page error: {errors[:1]}")
             frame = Image.open(BytesIO(raw)).convert("RGB")
             if frame.size != (width, height) or frame.getcolors(1):
@@ -336,6 +477,8 @@ def _replay(url, width, height, directory, plan, explorer=None):
             (directory / name).write_bytes(raw)
             record = {"phase": phase, "actions": actions, "visible": selector, "frame": name,
                       "dispatched": [modality(next(iter(a)), width) for a in actions]}
+            if played:
+                record["played"] = {**played, "brief": brief}
             if previous is not None:
                 diff = ImageChops.difference(previous, frame).getbbox()
                 if not diff:
@@ -347,7 +490,7 @@ def _replay(url, width, height, directory, plan, explorer=None):
                 record["changed_bounds"] = diff
                 pair.save(directory / record["comparison"])
             if phase != "entry" or "progress" in plan:
-                outcome = observe(page, plan, phase, observations)
+                outcome = outcome or observe(page, plan, phase, observations)
                 observations.append(outcome)
                 record["outcome"] = outcome
             records.append(record)

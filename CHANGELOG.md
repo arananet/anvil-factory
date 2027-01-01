@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### The replay plays by what it sees (decision 0027)
+
+- `play` in a journey: rules that pick the next input by what is visible, until the outcome shows. A journey no longer needs to guess the timings of a product that does not exist yet.
+- `anvil look --journey`: the builder takes the exam before it delivers.
+- Touches reach narrow screens about twice as fast.
+- Tests: tests/test_journey_play.py.
+
 ### Build, look, improve (decision 0026)
 
 - The builder works in several sessions per delivery: each one uses the product, compares it with the order and improves it. `efficiency.builder_passes` sets how many. A session that is cut off is undone.
