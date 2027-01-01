@@ -161,6 +161,9 @@ def assess(order, policy, interactive, built):
             minimum = policy.visual.get("minimum", 8)
             result.update(minimum=minimum, lowest=min(values), mean=round(sum(values) / len(values), 1),
                           worst=worst(record, minimum))
+        if not policy.passed and values and min(values) >= result["minimum"]:
+            result["reason"] = ("every visual score passes and another independent check does not: "
+                                + ("the hidden scenarios" if record.get("holdouts") == "fail" else "the examples"))
         return result
     if not visible(order, interactive):
         return dict(status="not_applicable", reason="The order delivers nothing a person looks at")
@@ -171,6 +174,8 @@ def assess(order, policy, interactive, built):
 
 def describe(result):
     if result["status"] == "below_reference":
+        if result.get("reason"):
+            return result["reason"]
         text = "the product does not reach its reference"
         if "lowest" in result:
             text += f": lowest score {result['lowest']} and {result['minimum']} is required"

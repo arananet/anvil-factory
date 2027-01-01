@@ -87,7 +87,9 @@ def decode(text, *, previous, inspection, source_limit):
         if not isinstance(obj["edits"], list):
             raise ValueError("Expected an edits array")
         for edit in obj["edits"]:
-            _keys(edit, ("before", "after"))
+            # An extra note beside a valid edit is ignored. It is not worth a paid attempt.
+            if not isinstance(edit, dict) or not {"before", "after"} <= set(edit):
+                raise ValueError("Every edit needs before and after")
             old, new = _text(edit["before"]), edit["after"]
             first = source.find(old)
             if first < 0 or source.find(old, first + 1) >= 0 or not isinstance(new, str):

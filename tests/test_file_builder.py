@@ -30,6 +30,10 @@ class FileBuilder(unittest.TestCase):
         self.assertEqual(builder.decode(json.dumps(correction), previous=source, inspection=True, source_limit=3),
                          ("new", "verified", correction["inspection"]))
 
+    def test_a_note_beside_a_valid_edit_does_not_lose_the_attempt(self):
+        text = json.dumps(dict(edits=[dict(before="old", after="new", reason="clearer")], report="r"))
+        self.assertEqual(builder.decode(text, previous="old", inspection=False, source_limit=3)[0], "new")
+
     def test_reject_ambiguous_edits_and_undeclared_writes(self):
         for obj in [dict(source="old", report="r"), dict(edits=[], report="r", path="../other"),
                     dict(edits=[dict(before="aa", after="b")], report="r"),

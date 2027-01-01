@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Rehearsal before spending (decision 0023)
+
+- Operators rehearse the whole line with the last good product before the first paid call.
+- An extra field beside a valid builder edit no longer loses a paid attempt.
+- `quality.reason` names the independent check that failed when every visual score passes.
+- `anvil.file_builder.request` takes the image `detail`.
+
 ### Quality without supervision (decision 0022)
 
 - The verdict `below_reference`: a panel pass never covers a failed independent grade. A human can accept it with `--override`.

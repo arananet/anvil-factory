@@ -169,6 +169,14 @@ class Verdict(unittest.TestCase):
         self.assertEqual(line.exit_code(report, True), line.EXIT_NOT_APPROVED)
         self.assertIn("below_reference", line.APPROVABLE_WITH_OVERRIDE)
 
+    def test_a_hidden_failure_is_not_blamed_on_the_scores(self):
+        record_ = dict(record([dict(frame="f", scores=dict(a=9))]), holdouts="fail")
+        policy = SimpleNamespace(history=[record_], visual=dict(minimum=8), anchor="x", passed=False,
+                                 judged=lambda: record_)
+        result = standard.assess(order(), policy, True, True)
+        self.assertEqual(result["status"], "below_reference")
+        self.assertIn("hidden scenarios", standard.describe(result))
+
     def test_a_passed_grade_is_approved(self):
         h, report = self.line({"builder": [dict(page="v1"), dict(page="v2")]}, policy={}, grade=self.graded([7, 9]))
         self.assertEqual((report["verdict"], report["quality"]["status"]), ("approved", "met"))
