@@ -8,7 +8,7 @@ from anvil.metering import request_body
 class FileBuilder(unittest.TestCase):
     def test_exact_transport_limit_and_no_tools(self):
         kwargs = dict(model="provider/model", target="demo.html", task="Build a game",
-                      previous="café", inspection=True, images=[("render", b"\xff\xd8abc\xff\xd9")],
+                      previous="café", inspection=True, images=[("render", b"\xff\xd8abc\xff\xd9")], detail="high",
                       source_limit=50, output_limit=123)
         raw = builder.request(**kwargs, byte_limit=10000)
         body = json.loads(raw)

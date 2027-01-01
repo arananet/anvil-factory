@@ -44,7 +44,8 @@ def statement(target, source_limit, *, editing, inspection):
             "Response shape: " + json.dumps(example))
 
 
-def request(*, model, target, task, images, previous, inspection, source_limit, output_limit, byte_limit):
+def request(*, model, target, task, images, previous, inspection, source_limit, output_limit, byte_limit,
+            detail="low"):
     if inspection and previous is None:
         raise ValueError("Inspection requires the built source")
     if previous is not None and len(_text(previous).encode()) > source_limit:
@@ -57,7 +58,7 @@ def request(*, model, target, task, images, previous, inspection, source_limit, 
         if not jpeg.startswith(b"\xff\xd8") or not jpeg.endswith(b"\xff\xd9"):
             raise ValueError("Expected an inline JPEG")
         content.extend([dict(type="input_text", text=_text(label)),
-                        dict(type="input_image", detail="low",
+                        dict(type="input_image", detail=detail,
                              image_url="data:image/jpeg;base64," + base64.b64encode(jpeg).decode())])
     body = dict(model=model, stream=True, store=False, service_tier="default",
                 instructions=statement(target, source_limit, editing=previous is not None, inspection=inspection),
