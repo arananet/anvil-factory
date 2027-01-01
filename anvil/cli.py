@@ -84,6 +84,8 @@ def main(argv=None):
     p = sub.add_parser("quality-cases", help="check that the judge agrees with the recorded answers")
     p.add_argument("project", type=Path)
     p.add_argument("--operator", type=Path, help="ask this operator's judge again, one call per case")
+    from . import look
+    look.register(sub)
     p = sub.add_parser("portfolio")
     p.add_argument("projects", nargs="+", type=Path)
     p.add_argument("--html", type=Path)

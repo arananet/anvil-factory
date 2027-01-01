@@ -17,7 +17,7 @@ from .config import (default_model, resolve_model, load_anvil_config, health_con
 from .brain import (packet_learnings_section, resolve_practices, practices_by_id,
                     packet_practices_section, gate_practices_section)
 from .design import packet_design_section, load_design_system
-from . import craft, iteration, journey, review_contract, repair, standard
+from . import craft, iteration, journey, look, review_contract, repair, standard
 from .capture import capture_breakpoints, packet_rendered_evidence_section
 from .gates import (human_gate, checks_gate, resolve_base_ref_config, _run_shell, validate_builder_report,
                     review_artifact_state, failure_signature)
@@ -1792,11 +1792,11 @@ def _envelope_section(envelope):
     if envelope.get("max_packet_tokens"):
         facts.append(f"packet budget: {envelope['max_packet_tokens']} tokens per packet")
     if envelope.get("max_runtime_turns"):
-        facts.append(f"runtime turns: at most {envelope['max_runtime_turns']}")
+        facts.append(f"runtime turns: at most {envelope['max_runtime_turns']} per station, without limit for the builder")
     if not facts:
         return ""
     text = "\n## Operating envelope (plan within these limits)\n" + ". ".join(facts) + ".\n"
-    text += ("Size the work to this envelope from the first attempt. The runner holds the reserve for the "
+    text += ("These figures stop waste. They are no reason to deliver less than the order asks. The runner holds the reserve for the "
              "correction round the review panel is expected to request.\n")
     for warning in envelope.get("warnings") or []:
         text += f"Envelope warning: {warning}.\n"
@@ -1912,6 +1912,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     if getattr(executor, "kind", None) == "command":
         executor.limits = {}
         for key, name in (("max_runtime_turns", "ANVIL_MAX_RUNTIME_TURNS"),
+                          ("builder_passes", "ANVIL_BUILDER_PASSES"),
                           ("tool_output_tokens", "ANVIL_TOOL_OUTPUT_TOKENS")):
             if key in limits:
                 executor.limits[name] = limits[key]
@@ -2211,6 +2212,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             if replay_failure:
                 prompt += "\nCorrect the previous failed replay: " + json.dumps(replay_failure) + "\n"
             prompt += "\nThe runner will replay the filed journey. Preserve the test-writer files and expose visible states.\n"
+        if station_id == "builder" and getattr(executor, "writes_artifacts", False):
+            prompt += look.packet_section(work_order.id, Path(__file__).resolve().parent.parent, bool(config.get("servable")))
         if limits:
             prompt += EFFICIENCY_NOTE
         if station_id in ("intake", "spec-writer", "test-writer", "builder"):

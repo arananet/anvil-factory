@@ -33,8 +33,11 @@ def instructions(order_id):
 ## Mandatory interaction replay
 
 Write tests/{order_id}.journey.json alongside the tests before implementation.
-Exactly these required top-level keys: {", ".join(PHASES)}. Only optional key:
-progress, an object with exactly {", ".join(sorted(PROGRESS))} (strings).
+Exactly these required top-level keys: {", ".join(PHASES)}. Only optional keys:
+progress, an object with exactly {", ".join(sorted(PROGRESS))} (strings), and
+query, a page query such as "seed=7&pace=fast" that the product must honour, to
+make a product with chance or long waits replayable. It may fix the seed and the
+pace. It never skips, grants or forces an outcome.
 Every string is nonblank, at most {MAX_TEXT} characters. entry is a CSS selector.
 All other phases have exactly {", ".join(sorted(STATE))}. visible is a CSS selector,
 text the exact visible status. actions is an array of 1–{MAX_ACTIONS} single-key objects:
@@ -54,8 +57,10 @@ Replace example selectors, labels and actions. Valid skeleton:
 
 
 def validate(plan):
-    if not isinstance(plan, dict) or set(plan) - {"progress"} != set(PHASES):
+    if not isinstance(plan, dict) or set(plan) - {"progress", "query"} != set(PHASES):
         raise ValueError("expected entry, changed, failure, recovery and complete")
+    if "query" in plan and not re.fullmatch(r"[\w.,=&%-]{1,200}", str(plan["query"])):
+        raise ValueError("query must be a plain page query such as seed=7&pace=fast")
     if "progress" in plan:
         cfg = plan["progress"]
         if (not isinstance(cfg, dict) or set(cfg) != PROGRESS
@@ -448,6 +453,9 @@ def capture(project, directory, config, plan, explorer=None):
             raise ValueError("invalid breakpoint dimensions")
         if bp["width"] * bp["height"] > 8_500_000:
             raise ValueError("journey frame exceeds 8.5 megapixels")
+    if plan.get("query"):
+        page = config.get("page_path", "/")
+        config = {**config, "page_path": page + ("&" if "?" in page else "?") + plan["query"]}
     directory.mkdir(mode=0o700)
     traces = []
 

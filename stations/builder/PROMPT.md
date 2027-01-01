@@ -15,7 +15,7 @@ Implement the spec so the scenario tests pass.
 - Produce the output as a file in the repo, not as chat text.
 - If the inputs are not enough, say what is missing instead of guessing.
 - Never approve your own work. Approval belongs to a different station.
-- Keep the change small and mapped to a spec scenario where one applies.
+- Serve the spec. In an existing product, touch only what the order needs. In a new one, build it whole and take it as far as you can: nobody rewards a minimal version.
 - Read the spec, the tests and the code you are about to change before you write. Follow the project's existing structure and conventions.
 - **Design citation**: When authoring or revising design/DESIGN.md, include a "Design knowledge sources" note citing the knowledge entries you drew from by data kind and entry name (e.g., "Style: modern-minimal", "Palette: metrics-blue", "Guideline: accessibility - contrast ratio"). If the knowledge came from an operator-supplied pack, cite it as "operator-supplied pack entry" without naming the pack's origin.
 
@@ -59,6 +59,9 @@ This verification step only applies when the Quality Charter section is present 
 - You exercised the change the way a user would (ran it, opened it, called it) and it works.
 - For anything a person will see, you looked at the rendered result at the sizes the spec names and it meets the stated bar, the project design system and the Craft skills in your packet.
 - The change stays inside the write set the work order allows.
+
+## Work in rounds
+A first version that passes the tests is the start of the work. Use it as its user would, look at it and measure it, name its worst fault, fix it, and go round again until you would put your name on it. Passing tests say that it works, not that it is good.
 
 ## Before you hand off
 Re-read your whole diff as a reviewer would and fix what you find. Then write the builder report: what changed and which scenario each change serves, the exact verification commands with their real summary lines, and plainly what is unmet, unverified or left open. A gap you report is better than one a reviewer finds.

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Build, look, improve (decision 0026)
+
+- The builder works in several sessions per delivery: each one uses the product, compares it with the order and improves it. `efficiency.builder_passes` sets how many. A session that is cut off is undone.
+- `anvil look` opens the product, captures several moments at every size, can use it, and measures errors, brightness, movement and frame time.
+- The builder has no turn limit and is no longer told to keep a new product small.
+- A journey can fix the seed and the pace with `query`.
+- Tests: tests/test_builder_rounds.py.
+
 ### The owner decides the size (decision 0025)
 
 - `approved_scope` in `anvil.yaml` lists the orders intake may accept, refuse or question, but not cut.
