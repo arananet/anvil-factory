@@ -1,0 +1,18 @@
+{
+  "pipeline": "sdlc-default",
+  "project": "Torchlight Depths",
+  "blueprint": "static-site",
+  "checks": [
+    "npm ci --silent",
+    "npm run check"
+  ],
+  "protected_paths": [
+    ".openspec/specs/",
+    "anvil.json",
+    "anvil.yaml",
+    "tools/",
+    "package.json",
+    "package-lock.json",
+    "work-orders/"
+  ]
+}

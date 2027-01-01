@@ -1,0 +1,9 @@
+{"sources":{"spec":{
+"composition":{"component":"camera","observation":"Spec inference: the hero is a tenth of the height and a room nearly fills the screen","implementation":"Orthographic camera, yaw 45, view 11.4 units high, pulled a quarter towards the room centre","check":"Reject if the hero is hidden by a wall or the room is a small island"},
+"geometry":{"component":"dungeon kit","observation":"Spec inference: hewn blocks and uneven slabs, not boxes","implementation":"Jittered solids with vertex colour merged per room, three instanced wall variants","check":"Reject if walls or floor read as flat repeated cubes"},
+"materials":{"component":"surfaces","observation":"Spec inference: dull stone, old wood, iron and bone","implementation":"Lambert with a painted noise texture, specular only on puddles","check":"Reject plastic shine or saturated colour"},
+"lighting":{"component":"fire","observation":"Spec inference: warm pools in cold dark","implementation":"One shadow-casting torch plus seven pooled lamps that fade to the nearest fires","check":"Reject if the play area is black, washed out or without moving shadows"},
+"technique":{"component":"finish","observation":"Spec inference: half resolution with dither and tilt-shift","implementation":"Nearest target, Bayer 4x4 at 30 levels, blur only outside the middle band, whole-texel camera","check":"Reject visible banding, fog, smearing or blur on the play area"}}},
+"approaches":[
+{"name":"three.js with fixed-step rules apart from the view","tradeoff":"A larger file, but the rules run without a screen","validation":"Minutes of play simulated in node plus browser screenshots","scores":{"fidelity":5,"performance":4,"maintainability":4,"delivery":4}},
+{"name":"Canvas 2D with painted tiles","tradeoff":"Lighter, but shadows and depth would be faked","validation":"Compare torch shadows while the hero turns","scores":{"fidelity":2,"performance":5,"maintainability":3,"delivery":3}}]}

@@ -22,7 +22,13 @@ Three projects running in production, built on this factory:
 
 A full-stack app, a game and a single page effect: three different kinds of product through the same spec, tests, independent reviews and human gate.
 
-## Playable example
+## Playable examples
+
+[**Torchlight Depths**](examples/games/torchlight-depths/) is an isometric dungeon in one HTML file that plays itself until you touch a key. An AI assistant wrote it with the ANVIL workflow, and [four review panels](examples/games/torchlight-depths/README.md#what-this-shows-about-anvil) took it from one approval in six to six in six. Based on the prompt shared by [@loktar00](https://x.com/loktar00).
+
+| Old halls | Flooded cells | The Bone Warden |
+| --- | --- | --- |
+| ![Torchlit fight by an open chest](examples/games/torchlight-depths/screenshots/halls.webp) | ![Fighting in the flooded cells](examples/games/torchlight-depths/screenshots/cells.webp) | ![The Bone Warden in its crypt](examples/games/torchlight-depths/screenshots/warden.webp) |
 
 [**Vértice · Black Rain**](examples/games/vertice-black-rain/) is a top-down shooter set in Barcelona in 2091. Follow the [adaptation of an existing game](examples/games/vertice-black-rain/README.md#what-this-shows-about-anvil) from a work order to seven automated checks, including a complete campaign run.
 

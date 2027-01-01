@@ -1,0 +1,16 @@
+{
+  "name": "torchlight-depths",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check && npm test",
+    "test": "node tests/rules.test.mjs 4 1,2 & a=$!; node tests/rules.test.mjs 4 3,4 & b=$!; wait $a && wait $b && node tests/browser.test.cjs"
+  },
+  "devDependencies": {
+    "@fontsource/silkscreen": "6.0.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "three": "0.188.0"
+  }
+}
