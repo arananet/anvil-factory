@@ -38,7 +38,6 @@ import os
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from pathlib import Path
@@ -46,6 +45,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from anvil import review_contract
 from anvil.telemetry import UsageRecorder, normalize_usage, parse_runtime_output, sum_usage, budget_tokens, weight_note
+from anvil.tree import Tree
 from anvil.config import resolve_station_timeout, STATION_TIMEOUT_CEILING
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -336,41 +336,6 @@ PASSES_ENV = "ANVIL_BUILDER_PASSES"
 WORK_LOOP = "## How to work: build, look, improve"
 MIN_PASS_SHARE = 0.15  # of the station timeout: with less left no pass starts
 NO_CEILING = 10 ** 15
-
-
-class Tree:
-    """Snapshots of the project files in git objects. The index and runs/ are never touched."""
-
-    def __init__(self, root):
-        self.root = root
-
-    def git(self, *args, index=None):
-        env = dict(os.environ, GIT_INDEX_FILE=index) if index else None
-        return subprocess.run(["git", *args], cwd=str(self.root), env=env, capture_output=True,
-                              text=True, check=True).stdout.strip()
-
-    def snapshot(self):
-        """The id of the files as they are now, or None outside a git repository."""
-        with tempfile.TemporaryDirectory() as folder:
-            index = str(Path(folder) / "index")
-            try:
-                self.git("read-tree", "--empty", index=index)
-                self.git("add", "-A", "--", ".", ":(exclude)runs", index=index)
-                return self.git("write-tree", index=index)
-            except (subprocess.CalledProcessError, OSError):
-                return None
-
-    def restore(self, saved):
-        current = self.snapshot()
-        if current == saved:
-            return
-        added = self.git("diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", saved, current)
-        for name in filter(None, added.split("\0")):
-            (self.root / name).unlink(missing_ok=True)
-        with tempfile.TemporaryDirectory() as folder:
-            index = str(Path(folder) / "index")
-            self.git("read-tree", saved, index=index)
-            self.git("checkout-index", "-a", "-f", index=index)
 
 
 def pass_prompt(packet_text, number, total, minutes, output_path):

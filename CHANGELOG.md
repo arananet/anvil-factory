@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### The author judges corrections to its tests (decision 0028)
+
+- A builder that corrects a wrong test no longer ends the run. The test-writer accepts or refuses the change, and the product is kept.
+- Fixed: the later passes of the builder never started in projects whose `.gitignore` excludes `runs/`.
+- Tests: tests/test_test_corrections.py, tests/test_builder_rounds.py.
+
 ### The replay plays by what it sees (decision 0027)
 
 - `play` in a journey: rules that pick the next input by what is visible, until the outcome shows. A journey no longer needs to guess the timings of a product that does not exist yet.

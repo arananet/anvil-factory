@@ -49,6 +49,7 @@ class PassTests(unittest.TestCase):
         (self.project / "kept.txt").write_text("kept")
         if git:
             subprocess.run(["git", "init", "-q"], cwd=self.project, check=True)
+            (self.project / ".gitignore").write_text("runs/\n")
         binary = Path(folder.name) / "bin" / "claude"
         binary.parent.mkdir()
         binary.write_text(FAKE)
