@@ -749,6 +749,15 @@ in it are not carried over. This is a branch and a worktree, not a sandbox:
 the station runtimes still run with their permission prompts bypassed, so run
 executed lines on a machine you can throw away, as the workflow does.
 
+### Start again at the builder
+
+`anvil run ... --keep-plan` keeps the finished intake, spec and tests of the
+last run, and the product as it stands, and starts at the builder. Use it
+after a stop that was not about the plan. It refuses, before it writes
+anything, when a station before the builder did not finish, when the order
+changed or when a test changed since it was written. Lines with an operator
+policy use `--recover-builder`.
+
 ### Red before green
 
 With project `checks` configured, the checks run once after the test-writer

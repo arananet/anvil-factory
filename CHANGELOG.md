@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Keep finished work (decision 0029)
+
+- `anvil run --keep-plan` starts again at the builder and keeps the intake, the spec, the tests and the product.
+- A journey that the test-writer leaves unchanged no longer stops the run.
+- Tests: tests/test_keep_plan.py.
+
 ### The author judges corrections to its tests (decision 0028)
 
 - A builder that corrects a wrong test no longer ends the run. The test-writer accepts or refuses the change, and the product is kept.

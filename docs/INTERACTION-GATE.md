@@ -38,8 +38,8 @@ The replay accepts up to six viewports of at most 8.5 megapixels each.
 
 The default test-writer receives the schema and writes
 `tests/<order-id>.journey.json` from the filed scenario before the builder
-runs. The runner accepts a fresh test-writer delta or a plan filed under
-`journeys` in the starting anvil.yaml, keyed by order ID. Use the latter for
+runs. A journey from an earlier run counts when its author worked in this run
+and left it alone. The runner also accepts a plan filed under `journeys` in the starting anvil.yaml, keyed by order ID. Use the latter for
 pipelines without a test-writer. The value of each plan has this shape.
 
 ```json

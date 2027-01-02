@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from .checkpoint import Builds, outcome_score
 from .controls import bind_runtime, recover, store_boundary
 from .outcomes import OutcomePolicy, delivery_state
+from .line import file_hashes
 from .model import WorkOrder, Review
 from .config import (default_model, resolve_model, load_anvil_config, health_config, CHARS_PER_TOKEN,
                      get_station_budget, validate_station_budgets, pipeline_partitions,
@@ -1876,6 +1877,9 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
     snapshot_files = _tree_fingerprint if policy else _snapshot_working_tree
     built_at = (resume.get("report") or {}).get("built_at") if resume else None
     recovering = bool(resume and resume.get("recover"))
+    keeping = bool(resume and resume.get("keep_plan"))
+    if keeping and policy:
+        raise ValueError("An operator policy restarts its builder with --recover-builder")
     if recovering and not policy:
         raise ValueError("Checkpoint recovery requires an active operator policy")
     original_order = work_order.to_dict() if policy else None
@@ -2356,6 +2360,17 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             # the boundary was bound to is that build.
             resumed_build = saved.get("last_build")
         built_at = saved["built_at"]
+    elif keeping:
+        pos = order.index("builder")
+        steps, test_writer_delta = list(resume["steps"]), set(resume["test_files"])
+        filed_tests = Tree(project).snapshot() if getattr(executor, "writes_artifacts", False) else None
+        if "intake" in order[:pos] and reviews_expected:
+            routing_record = route_reviewers(work_order, reviews_expected, project)
+            reviews_expected = routing_record.selected_reviewers
+        if planned:
+            frozen_refs = iteration.references(project, work_order)
+            measures = craft.profiles(project, frozen_refs)
+            craft_plan = craft.read_plan(craft_file, frozen_refs, components)
     elif resume:
         prev = resume.get("report") or {}
         gate_station = next((s for s in ("triage-human", "approver") if s in order), None)
@@ -2592,8 +2607,11 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                     raise ValueError("configure servable in anvil.yaml before execution")
                 if journey_plan is None:
                     path = project / journey_file
-                    if journey_file not in test_writer_delta or not path.resolve().is_relative_to(project.resolve()):
-                        raise ValueError(f"missing fresh test-writer scenario {journey_file}")
+                    # An earlier scenario its author read and left alone is as good as a new one.
+                    authored = any(s.get("station") == "test-writer" and s.get("status") == "executed" for s in steps)
+                    if (not authored or path.is_symlink() or not path.is_file()
+                            or not path.resolve().is_relative_to(project.resolve())):
+                        raise ValueError(f"missing test-writer scenario {journey_file}")
                     journey_plan = json.loads(path.read_text(encoding="utf-8"))
                 if progress_contract is not None and isinstance(journey_plan, dict):
                     journey_plan["progress"] = progress_contract
@@ -3786,6 +3804,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
                 inspection_file.unlink(missing_ok=True)
             elif station_id == "test-writer":
                 (project / journey_file).unlink(missing_ok=True)
+        if station_id == "test-writer" and execute_mode:
+            step["test_files"] = file_hashes(project, test_writer_delta)
         steps.append(step)
         acct.in_flight = None
         if builds and station_id == "builder" and attempt_start is not None:
@@ -3919,6 +3939,7 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             settled = _settle_tests(project, run_dir, executor, work_order, filed_tests, corrected,
                                     resolve_model(((config.get("stations") or {}).get("test-writer") or {}).get("model")
                                                   or default_model("test-writer")))
+            settled["test_files"] = file_hashes(project, test_writer_delta)
             steps.append(settled)
             step["test_writer_files_changed"] = sorted(corrected)
             filed_tests = Tree(project).snapshot()
@@ -4504,6 +4525,8 @@ def _run_pipeline(project_dir, pipeline, work_order, registry=None, max_loopback
             verdict = approval_original_verdict
     if recovering:
         decision["recovered_at"] = "builder"
+    elif keeping:
+        decision["kept_plan"] = True
     elif resume:
         decision["resumed"] = {"from_station": order[order.index(gate_station) + 1] if order.index(gate_station) + 1 < len(order) else None,
                                "at": datetime.now(timezone.utc).isoformat()}
