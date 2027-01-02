@@ -30,7 +30,7 @@ A full-stack app, a game and a single page effect: three different kinds of prod
 | --- | --- | --- |
 | ![A fight in the old halls](examples/games/torchlight-depths/screenshots/halls.webp) | ![A fight in the bone crypt](examples/games/torchlight-depths/screenshots/crypt.webp) | ![A fight in the ember forge](examples/games/torchlight-depths/screenshots/forge.webp) |
 
-[**Umbral**](https://github.com/arananet/umbral-anvil-test/tree/claude/umbral-constructor-nuevo) is an ink painting you can play: Ren crosses a forest of mist, collects five paper cranes and faces Kuro at the shrine. Here the order came with an existing game to match, scene by scene. The builder compared its work with those scenes and improved it in several passes, and all six reviewers passed it after one round of corrections.
+[**Umbral**](https://github.com/arananet/umbral-anvil-test) is an ink painting you can play: Ren crosses a forest of mist, collects five paper cranes and faces Kuro at the shrine. Here the order came with an existing game to match, scene by scene. The builder compared its work with those scenes and improved it in several passes, and all six reviewers passed it after one round of corrections.
 
 | Title | Forest | Duel |
 | --- | --- | --- |
