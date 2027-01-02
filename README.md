@@ -30,6 +30,12 @@ A full-stack app, a game and a single page effect: three different kinds of prod
 | --- | --- | --- |
 | ![A fight in the old halls](examples/games/torchlight-depths/screenshots/halls.webp) | ![A fight in the bone crypt](examples/games/torchlight-depths/screenshots/crypt.webp) | ![A fight in the ember forge](examples/games/torchlight-depths/screenshots/forge.webp) |
 
+[**Umbral**](https://github.com/arananet/umbral-anvil-test/tree/claude/umbral-constructor-nuevo) is an ink painting you can play: Ren crosses a forest of mist, collects five paper cranes and faces Kuro at the shrine. Here the order came with an existing game to match, scene by scene. The builder compared its work with those scenes and improved it in several passes, and all six reviewers passed it after one round of corrections.
+
+| Title | Forest | Duel |
+| --- | --- | --- |
+| ![The title beside a dense forest](docs/images/umbral-title.webp) | ![Ren runs along a pier in the mist](docs/images/umbral-forest.webp) | ![Ren and Kuro at the shrine](docs/images/umbral-duel.webp) |
+
 [**Vértice · Black Rain**](examples/games/vertice-black-rain/) is a top-down shooter set in Barcelona in 2091. Follow the [adaptation of an existing game](examples/games/vertice-black-rain/README.md#what-this-shows-about-anvil) from a work order to seven automated checks, including a complete campaign run.
 
 | Rooftop 07 | Cargo Terminal | Helipad |
@@ -76,14 +82,25 @@ ANVIL is a framework for running software work down a line of 27 stations. Each 
 
 A project keeps everything in its repo: specs, tests, reviews, run reports, envelopes and a brain folder with context and decisions.
 
-The factory ships 8 pipelines and over 500 tests covering the full SDLC, content production, and greenfield builds.
+The factory ships 8 pipelines and over 1000 tests covering the full SDLC, content production, and greenfield builds.
+
+## Build, look, improve
+
+The builder does not deliver its first version. It works in several sessions: each one uses the product as its user would, compares it with the order, fixes what a demanding stranger would criticise first, and looks again. The factory says what to achieve and how to check it. It does not say how to solve it. This holds for new products and for changes to existing ones: games, sites, programs and services.
+
+- **It sees its own work.** `anvil look` opens a product with a page, captures several moments at every size, uses it, and measures errors, brightness, movement and frame time.
+- **It takes the exam first.** A journey plays the product from start to end by what is visible on screen. `anvil look --journey` runs the same journey before delivery.
+- **It cannot mark its own tests.** When the builder corrects a wrong test, the test-writer accepts or refuses the change.
+- **Finished work is kept.** `anvil run --keep-plan` starts a stopped line again at the builder, with its spec, tests and product.
+
+`efficiency.builder_passes` sets how many sessions one delivery may use. More sessions cost more tokens, and `max_run_tokens` stays your limit. A program without a page has no `anvil look`: the builder runs it and takes its own captures. See decisions [0026](brain/decisions/0026-build-look-improve.md), [0027](brain/decisions/0027-the-replay-plays-by-what-it-sees.md), [0028](brain/decisions/0028-the-author-judges-test-corrections.md) and [0029](brain/decisions/0029-keep-finished-work.md).
 
 ## One core, two domains: software and content
 
 The factory core (work orders, pipelines, gates, envelopes, approver, human triage, brain) does not care what the line produces. Domains are station sets that plug into the same core:
 
-- **Software** is the default domain in this repo: spec-writer, test-writer and builder produce code, and five software reviewers check it. The spec is the contract and tests are the evidence.
-- **Content** ships in the same catalog: brief-writer, researcher, writer and media-producer produce a piece, and five different reviewers check it in parallel (facts against sources, voice, platform fit, brand risk, UX). The brief replaces the spec, the source pack replaces the test base, and two deterministic gates check the brief and the AI generated disclosure on the draft.
+- **Software** is the default domain in this repo: spec-writer, test-writer and builder produce code, and six software reviewers check it. The spec is the contract and tests are the evidence.
+- **Content** ships in the same catalog: brief-writer, researcher, writer and media-producer produce a piece, and six different reviewers check it in parallel (facts against sources, voice, platform fit, brand risk, design, UX). The brief replaces the spec, the source pack replaces the test base, and two deterministic gates check the brief and the AI generated disclosure on the draft.
 
 Publishing is a risk hint in ANVIL, so a content work order that will be published always stops at the human gate before the publisher station runs. That is deliberate: the factory prepares and checks, a human decides what goes out under their name.
 
@@ -106,13 +123,13 @@ The modes are a starting point, not a wall: a greenfield project becomes brownfi
 | intake | deterministic | Normalize a work order into the shared shape |
 | spec-writer | agent | Write an OpenSpec spec from the work order |
 | test-writer | agent | Write tests mapped to spec scenarios |
-| builder | agent | Implement the spec so the tests pass |
+| builder | agent | Implement the spec so the tests pass, then look at the product and improve it |
 | reviewer-spec | agent | Check the change against the spec |
 | reviewer-security | agent | Check for security risks and unsafe defaults |
 | reviewer-tests | agent | Check tests are real, mapped and passing |
 | reviewer-architecture | agent | Check fit with structure and decisions |
 | reviewer-design | agent | Check visual output against design system |
-| approver | deterministic | Aggregate the five reviews into one verdict |
+| approver | deterministic | Aggregate the reviews into one verdict |
 | triage-human | deterministic | Decide if a human must review risky work |
 | deployer | agent | Carry out the release step for the project |
 | observer | agent | Watch the release and report what happened |
@@ -126,7 +143,7 @@ The modes are a starting point, not a wall: a greenfield project becomes brownfi
 | reviewer-voice | agent | Content: check voice, house rules and the AI generated disclosure |
 | reviewer-platform | agent | Content: check format and fit for the target channel |
 | reviewer-brand | agent | Content: check brand and policy risks |
-| reviewer-ux | agent | Content: check user experience and interaction patterns |
+| reviewer-ux | agent | Software and content: check user experience and interaction patterns |
 | publisher | agent | Content: publish only after approval and the human gate, and record where it went live |
 | supervisor | agent | Between runs: watch the run record for stalls and propose one bounded pipeline recomposition |
 | checks-gate | deterministic | Pre-review gate: verify protected paths, base branch, and S4 conditions before reviews run |
@@ -161,8 +178,9 @@ stays unknown, including historical reports.
 
 New projects include `status/index.html` and consumption controls in
 `anvil.yaml`: a 12,000 token packet ceiling, 32 agent calls per run, a 250,000
-token run threshold and up to 16 Claude runtime turns. These are adjustable
-starting settings. Run thresholds
+token run threshold, 4 builder sessions per delivery and up to 16 Claude runtime
+turns for every station but the builder. These are adjustable starting settings;
+a large product needs more. Run thresholds
 are checked between calls; a running call can exceed them. An agent call is
 one station runtime invocation, which may contain several model/tool turns.
 
@@ -193,6 +211,8 @@ python3 -m anvil.cli check-brain ../my-project
 python3 -m anvil.cli check-skills ../my-project
 python3 -m anvil.cli supervise ../my-project
 python3 -m anvil.cli run ../my-project --pipeline pipelines/sdlc-default.json --work-order work-order.json --execute --isolate
+python3 -m anvil.cli look ../my-project --order wo-gh-12 --journey
+python3 -m anvil.cli run ../my-project --pipeline pipelines/sdlc-default.json --work-order work-order.json --execute --keep-plan
 python3 -m anvil.cli approve ../my-project wo-gh-12 --by "Your Name"
 python3 -m anvil.cli resume ../my-project wo-gh-12 --execute
 python3 -m anvil.cli work-order-from-issue issue.json
@@ -231,13 +251,13 @@ The brain/ folder holds project.md (what the project is and its principles), glo
 
 ## Pipelines included
 
-- sdlc-default: the full SDLC line, intake to observer with five parallel reviewers.
+- sdlc-default: the full SDLC line, intake to observer with six parallel reviewers.
 - hotfix: a short line for urgent fixes, with spec and security review.
 - docs-only: intake, builder, one review and the approver.
 - scout: a single read only recon station, no code changes.
 - plan-build-test: intake, spec, tests, build, test review and approver.
-- greenfield: the from zero line. Intake, blueprint, spec, tests, build, the five parallel reviewers, approver, human triage, deployer and observer.
-- content-default: the full content line. Intake, brief, research, writing, media, five parallel content reviewers, approver, human triage, publisher and observer.
+- greenfield: the from zero line. Intake, blueprint, spec, tests, build, four parallel reviewers (spec, security, tests and architecture), approver, human triage, deployer and observer.
+- content-default: the full content line. Intake, brief, research, writing, media, six parallel reviewers, approver, human triage, publisher and observer.
 - content-short: a short content line for posts. Intake, brief, writing, facts and voice review, approver, human triage and publisher.
 
 ## Intake worker

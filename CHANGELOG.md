@@ -6,6 +6,11 @@
 
 - The gallery entry is now the game the factory wrote from a prompt alone. It replaces the one written by an assistant in a conversation.
 
+### README
+
+- Describes how the builder looks at its own work and improves it, and shows Umbral as an example made beside a reference.
+- Corrects the number of reviewers in each line and the number of tests.
+
 ### Keep finished work (decision 0029)
 
 - `anvil run --keep-plan` starts again at the builder and keeps the intake, the spec, the tests and the product.
