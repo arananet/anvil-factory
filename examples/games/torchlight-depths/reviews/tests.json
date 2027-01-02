@@ -1,0 +1,66 @@
+{
+  "station": "reviewer-tests",
+  "verdict": "pass",
+  "findings": [
+    "The controller's check run passes on the reviewed files: npm test reports 104 tests, 103 pass, 0 fail, 1 skipped (npm install exit 0).",
+    "Every spec scenario id S1-S61 appears in at least one test file. The tests drive the built public/index.html in Chromium or the game code in Node, and the long ones assert specific thresholds.",
+    "The new S8 and S59 tests can fail for the defect they target: S8 requires at least one spot that a leaf would hide, S59 checks the staged fight and 5 demo seeds, and a pixel test confirms that the leaf is really cut (67 % of the skeleton's area changed).",
+    "The filed journey replays with real touch, pointer and keyboard input at 390x844 and 1280x720, covering take-over, key, death, recovery and descent. The paired frames show no blocking discontinuity.",
+    "Executed evidence is partial for the long-duration clauses (see test_gaps). The builder's full-length results are self-reported and are not counted here as executed evidence. 60 fps remains unmeasured, as S4 requires it to be reported."
+  ],
+  "test_gaps": [
+    "S40: the 30-minute 'demo dies at least once' test is skipped without TORCHLIGHT_FULL=1. The death card and restart are executed only with health forced to 1 and in the journey replay.",
+    "S39: the normal run uses 2 seeds of 4 minutes, needs only 1 first run to reach depth 3, and does not assert the 60-120 s median depth time, which is checked only under TORCHLIGHT_FULL=1.",
+    "S23, S41, S44, S46 and the page runs of S60 and S61 run shorter than the spec durations in npm test.",
+    "S60 is a guard only: the test writer could not reproduce the reported 1.5-turn behaviour under the spec's rule, so the test has never been seen to fail on the product defect.",
+    "S49-S51 journey: the recovery phase waits only for 'Key found' and does not assert that slain, gold and depth reset in the new run.",
+    "R21: the builder reports that a swinging door leaf can brush the hero (2 of 8 five-minute runs) because leaves turn solid only after they stop. No test checks bodies against a moving leaf.",
+    "S18 and S25: the automated test checks only capture count, size and non-blankness; the content depends on the design and UX review."
+  ],
+  "evidence": [
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/trace.json",
+      "observation": "Both viewports run entry, changed, failure, recovery, complete and reach 'Key found', 'You died', 'Key found', 'Depth 2'. Dispatched inputs are touch plus one keyboard Space press on the phone, and keyboard plus one pointer click on desktop. No state injection is listed. The failure step clicks and then idles about 5 s per turn, so the death happens under mixed player and demo control."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-changed-pair.png",
+      "observation": "Entry to key found: same room style, camera angle and HUD layout. Title gone, slain 0 to 11, gold 0 to 88, 'KEY FOUND' line shown."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-failure-pair.png",
+      "observation": "Key found to death card: hearts empty, card reads 'You died / Depth 1 / 11 monsters slain', matching the HUD slain 11."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-recovery-pair.png",
+      "observation": "Death card to a new run: card gone, room layout differs, hearts refilled then partly lost (2 of 3), key found again. Gold 70 and slain 13 are consistent with about 35 s of fresh play; the frame alone does not prove the counters reset."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-complete-pair.png",
+      "observation": "Depth 1 to depth 2: HUD reads Depth 2, theme changes to mossy flooded stone, a fourth heart shows, gold spent (70 to 12) and a skeleton fight is on screen."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-changed-pair.png",
+      "observation": "Entry to key found: consistent camera, lighting and HUD; hero readable, slain 0 to 13, gold 0 to 90, event line shown."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-failure-pair.png",
+      "observation": "Death card reads Depth 1 and 16 monsters slain, matching the HUD; hearts empty and the scene dimmed behind the card."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-recovery-pair.png",
+      "observation": "Card gone and a different dungeon is lit and playable; hearts restored then partly lost, 'KEY FOUND' shown again."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-complete-pair.png",
+      "observation": "Stairs room side at depth 1 to depth 2 flooded theme with a fourth heart, gold 94 to 10, and a fight with two skeletons in view."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-390x844-changed.png",
+      "observation": "Before and after of the changed state keep the same framing and HUD. The after frame shows coins in the opened chest and darker water where the before frame had a flat yellow chest and a brown puddle."
+    },
+    {
+      "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-1280x720-changed.png",
+      "observation": "Before and after keep the same composition, camera and HUD. Chest contents and puddle read differently; no unintended discontinuity seen in these frames."
+    }
+  ]
+}

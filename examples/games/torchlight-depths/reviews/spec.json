@@ -1,0 +1,11 @@
+{
+  "station": "reviewer-spec",
+  "verdict": "pass",
+  "findings": [
+    "No blocking deviation from the spec found. The controller's checks gate reports npm test at 104 tests, 103 pass, 0 fail, 1 skipped. The source changes for R7/R53 (src/view/framing.js: leaves count as blockers at their drawn position; fighting monsters are kept clear) and for S60/S61 (src/core/pilot.js) match the spec clauses they serve. The filed E1-leaf-hero and E1-leaf-skeleton frames show the whole hero and the whole skeleton (S8, S59).",
+    "Non-blocking, R15/S17: in src/view/shaders.js finishFragment, each blur tap now samples texture2D at (q+1)/uSize, which averages four scene pixels, while the sharp-band and nearer-depth weight is computed for texel q only. Sharp or nearer pixels can therefore leak about one scene pixel into the blurred area, against 'sharp foreground does not bleed into blurred background'. This follows from the source; no visible halo was measured. Weighting or averaging only accepted texels would close it.",
+    "Non-blocking, R21: open door leaves become solid only after the 0.5 s swing and once no body overlaps them (src/core/sim.js runLeaves). A figure can pass through a moving leaf, or through a resting one for as long as it cannot be pushed clear. The builder report discloses the brush; the S23 test counts only active solids.",
+    "Non-blocking, R25/S29: the boss hit flash is now a 0.3 blend toward white (hero 0.5, other monsters 1.0; src/view/view.js). S29 asks for a white victim. Whether 0.3 still reads as white on the boss is for the design review to judge.",
+    "Limits of this review: no browser or tests were run by this station. 60 fps at 1920x1080 (R4) is still unmeasured on graphics hardware, as S4 expects it to be reported. The E4 long-run figures and the builder's TORCHLIGHT_FULL runs of the attract, hesitation and page files predate the last drawing-only pass and are not in the controller's evidence."
+  ]
+}

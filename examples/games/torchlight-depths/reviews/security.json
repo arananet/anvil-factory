@@ -1,0 +1,12 @@
+{
+  "station": "reviewer-security",
+  "verdict": "pass",
+  "findings": [
+    "No blocking security defect found. The only outside input read from the URL, ?seed= (src/main.js:13), must match 1 to 9 digits or is replaced by a random number. HUD and death-card values are written with textContent, setAttribute, style or canvas (src/ui/hud.js), and a search of src found no innerHTML, eval, new Function, fetch, XHR, WebSocket, sendBeacon, storage, cookie or postMessage use. No new endpoint, outbound call or permission is added.",
+    "Supply chain: the four devDependencies are pinned to exact versions, every package-lock entry has an integrity hash and resolves to registry.npmjs.org, the only install script is esbuild's, and npm audit reported 0 vulnerabilities at review time. A rebuild from a copy of src and scripts is byte-identical to public/index.html, so the delivered file matches the reviewed source. A pattern search of src, scripts, tests, brain, README.md and package.json found no keys or tokens.",
+    "Non-blocking hardening (security-baseline, Input and output): src/page.html sets no Content Security Policy. A meta policy such as default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data: would enforce R1's no-network rule in the browser. No untrusted data reaches a markup or script sink today.",
+    "Non-blocking note on attack surface: window.__game ships in the delivered page, including set, spawn and replay (src/main.js:58-94). The order requires it, it is reachable only by script already running in the page, and unknown helper names are rejected with Object.hasOwn.",
+    "Non-blocking resource note: sim.inputs and sim.events grow every step until the run restarts (src/core/sim.js). In three simulated 60-minute demo runs they peaked at 65902 inputs and 6030 events, were reset by deaths, and retained heap growth was at most 6.2 MB. A run in which the hero never dies has no cap.",
+    "Limits of this review: no browser run by this station; frame rate and rendering were not assessed. Runtime behavior of the page rests on the controller's checks-gate output (103 passed, 1 skipped)."
+  ]
+}

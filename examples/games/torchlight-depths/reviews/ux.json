@@ -1,0 +1,116 @@
+{
+ "station": "reviewer-ux",
+ "verdict": "pass",
+ "findings": [
+  "No blocking UX defect. On phone and desktop the filed journey runs from entry to 'Key found', 'You died', a fresh run with 'Key found', then 'Depth 2'. The game plays itself, the death card says what happened (heading, depth, monsters slain), and recovery needs no action.",
+  "Non-blocking notes: no cue for player mode on touch, unlabeled gold and slain counts, no way to mute, Space on the sound hint likely inert, shake ignores reduced motion."
+ ],
+ "compliance": {
+  "verdict": "pass",
+  "findings": [
+   "No blocking UX defect. On phone and desktop the filed journey runs from entry to 'Key found', 'You died', a fresh run with 'Key found', then 'Depth 2'. The game plays itself, the death card says what happened (heading, depth, monsters slain), and recovery needs no action.",
+   "Judged from the trace, the filed frames, source and the spec. I could not run a browser, so motion, shake, sound, timing of feedback, gamepad and a real finger were not observed. The journey's only player-mode play is a 700 ms hold of KeyD or a touch, plus single clicks and presses; attack, dodge and the 5 s hand-back were not exercised as a player. The checks gate ran npm test: 103 pass, 0 fail, 1 skipped.",
+   "Note, non-blocking (visibility of system state, touch): a tap or click hands over the hero, who then stands still for 5 s with no on-screen sign that control changed (src/core/control.js touch() and next()). A phone has no movement control, so a viewer who keeps tapping leaves him defenceless; the filed failure phase, a click every 5 s, ends in death. The order asks for this first-input hand-over and names only keyboard and gamepad controls, and D9 and R48 rule out on-screen instructions. A later change could add a text-free cue for player mode, such as a ring under the hero.",
+   "Note, non-blocking (accessibility, labels): #hud-gold and #hud-slain in src/page.html are an aria-hidden icon and a bare number, so a screen reader hears only '0'. Add role=\"img\" with aria-label such as '88 gold' and '11 monsters slain', as #hud-hearts already does. #death-card also has no role=\"status\", so death is not announced.",
+   "Note, non-blocking (user control): the sound hint hides itself once clicked (src/main.js), and nothing turns sound off again short of muting the tab or reloading. A mute key listed in the README would fix it.",
+   "Note, non-blocking (keyboard reachability), inferred from source and not run: src/ui/devices.js calls preventDefault on Space before it checks whether the target is the sound hint, so Space on the focused button is likely to do nothing while Enter works. Skip preventDefault when e.target is the hint. Tabbing to the button also takes over the hero, which the order's any-key rule allows.",
+   "Note, non-blocking (motion): screen shake (src/view/view.js, src/view/framing.js) ignores prefers-reduced-motion; only the title transition honours it. Scaling the shake to zero under that setting would cover the Design knowledge motion guideline."
+  ]
+ },
+ "quality": {
+  "verdict": "pass",
+  "anchor": "charter floor only",
+  "findings": [
+   "Charter floor only: there are no reference anchors. The experience holds together across transitions: HUD position, pixel font, plates and framing are the same from entry through death, restart and depth 2, at both viewports.",
+   "The next cue and the feedback are readable: 'Key found' sits low, clear of the fight, and the death card is centred over a dimmed scene. The title is gone after about 2 s and covers neither the hero nor the skeletons in the entry frames.",
+   "Pacing in the trace: 'Key found' after about 34 s, death after an idle player-mode stretch of about 28 to 31 s, a new key about 35 s after restart, and depth 2 about 13 to 20 s later. Against the before frames, HUD, framing and event line show no unexplained change.",
+   "Note, non-blocking: on the 390x844 frames the lower third is mostly empty rock and rats in a pack merge into one clump (390x844-recovery-pair.png), which makes single targets harder to pick out."
+  ]
+ },
+ "evidence": [
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/trace.json",
+   "observation": "Both viewports run entry, changed, failure, recovery, complete with outcomes 'Key found', 'You died', 'Key found', 'Depth 2'. Dispatched inputs are touch on the phone and keyboard and pointer on desktop; no state injection is listed. The failure phase clicks every 5 s, which keeps the hero in idle player mode until death."
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-changed-pair.png",
+   "observation": "Entry shows hearts, gold, depth, slain, title and the sound hint with the hero fighting two skeletons. Later 'Key found' is legible below the room, hearts drop to 2.5, gold and slain have risen. No control beyond the sound hint is shown.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-failure-pair.png",
+   "observation": "Play gives way to a dimmed scene with a centred 'You died / Depth 1 / 11 monsters slain' card and empty hearts. The card is clear and fits the width.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-recovery-pair.png",
+   "observation": "The card is replaced by a lit room with the hero, a rat pack and a running HUD; 'Key found' shows on a plate. The rats overlap into one clump.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-complete-pair.png",
+   "observation": "Depth label changes to 'Depth 2', stone turns mossy, a fourth heart appears and the hero is mid-swing against skeletons. Progress is plain.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-changed-pair.png",
+   "observation": "Entry fight with title absent from this frame, then 'Key found' centred low with gold 90 and slain 13. HUD sits in the corners, clear of the hero.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-failure-pair.png",
+   "observation": "The death card is centred with heading, depth and '16 monsters slain' over a dimmed room; hearts are empty.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-recovery-pair.png",
+   "observation": "Card gives way to a fresh run: hero lit and central in a new room, 'Key found' showing, gold and slain counting again.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-complete-pair.png",
+   "observation": "Depth 1 with key leads to Depth 2 with four hearts and a sword fight with skeletons. The HUD plates stay legible over the neighbouring room's rune and pillar.",
+   "scores": {
+    "controls": 8,
+    "pacing": 8,
+    "usability": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-390x844-changed.png",
+   "observation": "The earlier 'Key found' state has the same HUD, framing and event-line placement as the current phone frame."
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-1280x720-changed.png",
+   "observation": "The earlier desktop 'Key found' state matches the current one in layout, copy and feedback placement."
+  }
+ ]
+}

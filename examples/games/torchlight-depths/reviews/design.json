@@ -1,0 +1,148 @@
+{
+ "station": "reviewer-design",
+ "verdict": "pass",
+ "findings": [
+  "No blocking design defect found in the filed journey or the E1-E2 evidence. The project design tokens are all TODO, so compliance was judged against the quality bars in design/DESIGN.md and the spec. Five non-blocking notes are listed under quality."
+ ],
+ "compliance": {
+  "verdict": "pass",
+  "findings": [
+   "Tokens: every value in design/tokens.json is TODO and the interface refers to none of them, so there is no token deviation. The page defines its own small variable set (ink, plate, gap, type, pixel) in src/page.html and uses it across the HUD.",
+   "Visual Hierarchy bar met: hero and fight sit in the brightest pool, the HUD stays in the corners, and the death card orders heading, depth and slain count by size and colour.",
+   "Scale Contrast bar met where measured: across the filed full-size E1, E3 and journey frames, the lowest estimated contrast was 5.5:1, for the sound hint over firelit stone (E3-run-68s.png), against the 4.5:1 minimum. The estimate covers the sound hint and gold counter only.",
+   "Responsive Behavior bar met at 390x844 and 1280x720: nothing is clipped, text is at least 16 px in the CSS, and the sound hint has a 44 px minimum height. No tablet capture was filed, so that width is unreviewed.",
+   "Motion: the design system defines no motion rules, and only still frames were reviewed. Smoothness, wall movement and flicker were not judged here."
+  ]
+ },
+ "quality": {
+  "verdict": "pass",
+  "anchor": "charter floor only",
+  "findings": [
+   "Meets the spec's stated bar: the four themes are told apart by stone, props and light; unlit floor keeps its shapes; rune and moonlight contrast with the fire; the three size layers can be pointed out in the E1 fight frames.",
+   "The revision's main fix is visible: in E1-leaf-hero.png and E1-leaf-skeleton.png the door leaf drops to a stump and the whole hero and skeleton are seen.",
+   "Note, non-blocking: a thin brown-orange strip of light lies on the rock outside the camera-side wall in E1-shrine.png, E1-hero-plain.png and E1-hero-upgraded.png, and a fainter one in E1-boss.png. It reads as light leaking under the wall. Suggested fix: keep firelight off the rock outside the walls.",
+   "Note, non-blocking: puddles close to the torch look brown and streaked (1280x720-complete-pair.png, right frame), less like water than the dark blue ones. Suggested fix: keep more of the dark film between the glints.",
+   "Note, non-blocking: the topmost rear corner of the hero's room is still blurred in 1280x720-changed-pair.png. R15 allows this outside the central 80 %, but the builder report says the sharp band includes the rear walls, which is not fully so in this frame.",
+   "Note, non-blocking: rats in a pack overlap on screen into one clump (390x844-recovery-pair.png, E1-fight-crypt.png), so single animals are hard to pick out. Wider spacing while they approach would help.",
+   "Note, non-blocking: in E1-fight-forge.png the hero is dark against dark ground with a white flash and chips beside him, and is the least readable hero among the E1 fights. A stronger rim on him in the forge would help."
+  ]
+ },
+ "evidence": [
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/trace.json",
+   "observation": "Phone and desktop both run entry, changed, failure, recovery and complete, with outcomes 'Key found', 'You died', 'Key found' and 'Depth 2'. Inputs are touch, keyboard and pointer; no state injection is listed."
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-changed-pair.png",
+   "observation": "Entry: title sits over the rear wall, clear of the hero; two skeletons, the torch and the blue rune read at once. Key found: hero central and sharp, puddle dark blue, HUD and event line clear of the play. The lower third is empty rock.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 9,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-failure-pair.png",
+   "observation": "The scene dims behind a centred death card with a clear order of heading, depth and slain count. The HUD stays in place and legible. Card and HUD share the same plates and pixel font.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 8,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-recovery-pair.png",
+   "observation": "The card gives way to a fresh run with the same HUD layout and stone. Hero is clear; the rat pack at lower left overlaps into one clump, so single rats are hard to count. The event line has a plate where it crosses the lit floor edge.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 8,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/390x844-complete-pair.png",
+   "observation": "Amber halls change to green-grey mossy flooded stone with dimmer yellow light; framing and HUD are unchanged and a fourth heart shows. White hit flash and sword arc read clearly against the floor.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 9,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-changed-pair.png",
+   "observation": "The room fills most of the frame, with long pillar and figure shadows, a rune and moonlight as cold accents, and lit wall torches. Wall ends show stone courses. The topmost rear corner of the hero's room is soft at the screen edge.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 9,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-failure-pair.png",
+   "observation": "Death card is centred and legible over a strongly dimmed scene; the shrine icons and rooms remain faintly visible. The HUD keeps its position and empties the hearts.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 8,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-recovery-pair.png",
+   "observation": "Fresh run keeps camera angle, scale and HUD. Hero, chests, brazier and spike plate are distinct, and the cut front wall and bars leave the hero uncovered. 'KEY FOUND' stays legible beside a lit wall.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 8,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/1280x720-complete-pair.png",
+   "observation": "Depth 2 is told apart by moss, green-grey stone and puddles. Both skeletons and the hero are visible with cast shadows. The large puddle under the torch looks partly brown and streaked, weaker as water than the dark ones.",
+   "scores": {
+    "composition and hierarchy": 8,
+    "palette and contrast": 8,
+    "texture": 8,
+    "detail": 8,
+    "lighting": 9,
+    "visual consistency": 8,
+    "responsive layout": 8
+   }
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-390x844-changed.png",
+   "observation": "Before/after, phone: the rear walls above the torches are now sharper, the wall end shows stone blocks instead of a black slab, chest coins are modelled and the puddle is dark blue instead of a grey stain. Camera, HUD and palette carry over."
+  },
+  {
+   "path": "runs/torchlight-depths/journey-075515481e8b445e99f7c2031050bfcd/before-1280x720-changed.png",
+   "observation": "Before/after, desktop: black wall-end slabs are gone, embers no longer break into speckles and the puddle reads as water. Only the topmost rear corner is still blurred. Play positions differ slightly; framing and HUD are the same."
+  }
+ ]
+}

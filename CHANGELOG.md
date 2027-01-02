@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Example: Torchlight Depths made by the factory
+
+- The gallery entry is now the game the factory wrote from a prompt alone. It replaces the one written by an assistant in a conversation.
+
 ### Keep finished work (decision 0029)
 
 - `anvil run --keep-plan` starts again at the builder and keeps the intake, the spec, the tests and the product.
