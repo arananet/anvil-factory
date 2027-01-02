@@ -14,6 +14,7 @@ Everything here is deterministic and standard library only:
 See .openspec/specs/autonomous-line/spec.md.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -22,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .gates import RISK_HINTS
-from .model import KINDS, validate_path_component
+from .model import KINDS, WorkOrder, validate_path_component
 
 APPROVAL_FILE = "human-approval.json"
 
@@ -289,6 +290,48 @@ def load_resume(project, work_order_id):
             raise ValueError("the human gate is closed and no approval is recorded; "
                              "run anvil approve first")
     return {"report": report, "approval": approval}
+
+
+def file_hashes(project, names):
+    return {n: hashlib.sha256((Path(project) / n).read_bytes()).hexdigest()
+            for n in sorted(names) if (Path(project) / n).is_file()}
+
+
+def _kept_plan(project, report, before):
+    """The finished stations before the builder, and the test files they filed. Raises when they no longer stand."""
+    if not before:
+        raise ValueError("this pipeline has no station before the builder to keep")
+    steps = [s for s in report.get("steps") or [] if s.get("station") in before]
+    last = {s["station"]: s for s in steps if "purpose" not in s}  # a judged correction is no new plan
+    for station in before:
+        if (last.get(station) or {}).get("status") not in ("executed", "skipped"):
+            raise ValueError(f"{station} did not finish in the last run")
+    # The newest list counts: a judged correction renews it.
+    filed = next((s["test_files"] for s in reversed(steps) if "test_files" in s), None)
+    if "test-writer" in before:
+        if filed is None:
+            raise ValueError("the last run did not record its test files")
+        changed = sorted(n for n, digest in filed.items() if file_hashes(project, [n]).get(n) != digest)
+        if changed:
+            raise ValueError(f"tests changed since they were written: {', '.join(changed)}")
+    return steps, set(filed or ())
+
+
+def load_plan(project, work_order, stages):
+    """What a run needs to start at the builder again: (state, the order as intake left it).
+
+    Everything is checked here, before the new run writes its own record over the old one.
+    """
+    report = _load_report(project, work_order.id)
+    steps, test_files = _kept_plan(project, report, stages[:stages.index("builder")] if "builder" in stages else [])
+    state = {"keep_plan": True, "steps": steps, "test_files": sorted(test_files)}
+    path = Path(project) / "work_orders" / f"{work_order.id}.json"
+    if not path.is_file():
+        return state, work_order
+    accepted = WorkOrder.from_dict(json.loads(path.read_text(encoding="utf-8")))
+    if (accepted.title, accepted.description) != (work_order.title, work_order.description):
+        raise ValueError("the order changed since its plan was written")
+    return state, accepted
 
 
 def _git(args, cwd, check=True):

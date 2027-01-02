@@ -44,7 +44,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from anvil import review_contract
-from anvil.telemetry import UsageRecorder, normalize_usage, sum_usage, budget_tokens, weight_note
+from anvil.telemetry import UsageRecorder, normalize_usage, parse_runtime_output, sum_usage, budget_tokens, weight_note
+from anvil.tree import Tree
 from anvil.config import resolve_station_timeout, STATION_TIMEOUT_CEILING
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -324,6 +325,82 @@ def run_with_ceiling(command, cwd, timeout, ceiling):
             "stderr": "".join(stderr_lines), "usage": usage}
 
 
+# --- Builder passes -------------------------------------------------------
+# A builder delivers after several sessions, not one. Each later session opens
+# what the previous one left with fresh eyes, looks at it and improves it. They
+# end when a session changes nothing, or when the passes, the time or the tokens
+# run out. A session that is cut off is undone, so what is delivered is always
+# the end of a finished one.
+PASSES_ENV = "ANVIL_BUILDER_PASSES"
+# The line that says the packet teaches how to look at the product (anvil/look.py).
+WORK_LOOP = "## How to work: build, look, improve"
+MIN_PASS_SHARE = 0.15  # of the station timeout: with less left no pass starts
+NO_CEILING = 10 ** 15
+
+
+def pass_prompt(packet_text, number, total, minutes, output_path):
+    return packet_text + f"""
+
+## This session: pass {number} of up to {total}
+
+An earlier session already built what is in the tree and wrote {output_path}. You did not see it being made, which is
+your advantage. You have about {minutes} minutes. What is unfinished then is undone, so finish what you start.
+
+1. Look at it before reading its code: use the product as described above and open what you captured.
+2. Go through the order sentence by sentence and write down what is missing, weak or wrong in what you saw.
+3. Fix what hurts most, at its cause. Large changes are welcome when the fault is large. Look again. Repeat.
+4. Leave the project checks passing. Bring {output_path.name}, and any other file this packet asks you for, up to date
+   with the final tree, and add one line to the report for this pass: what you saw, what you changed.
+
+Judge what the product does in front of you, not what the report claims. If after looking hard nothing deserves a change, change
+nothing: that ends the passes.
+"""
+
+
+def builder_passes(total, packet_text, model, repo_root, output_path, recorder, started, timeout, limit):
+    """Run passes 2 to total. Returns one line per pass."""
+    tree, notes = Tree(repo_root), []
+    for number in range(2, total + 1):
+        remaining = timeout - (time.perf_counter() - started)
+        spent = budget_tokens(recorder.summary()["usage"]) or 0
+        if remaining < timeout * MIN_PASS_SHARE or (limit and spent >= limit):
+            notes.append(f"pass {number} not started: no {'tokens' if limit and spent >= limit else 'time'} left")
+            break
+        before = tree.snapshot()
+        if before is None:
+            notes.append("no later pass: the project is not a git repository")
+            break
+        # Only the small files the packet asks for live beside the report; looks/ stays as evidence.
+        kept = {path: path.read_bytes() for path in output_path.parent.glob("builder.*") if path.is_file()
+                and not path.name.endswith((".usage.json", ".packet.md"))}
+        command = ["claude", "-p", pass_prompt(packet_text, number, total, int(remaining // 60), output_path),
+                   "--model", model, "--output-format", "stream-json", "--verbose", "--dangerously-skip-permissions"]
+        call_started = time.perf_counter()
+        found = run_with_ceiling(command, str(repo_root), remaining, limit - spent if limit else NO_CEILING)
+        parsed = None
+        finished = found["outcome"] == "finished" and found["returncode"] == 0
+        if finished:
+            parsed = parse_runtime_output(found["stdout"], "claude")
+            finished = not parsed.get("is_error")
+        recorder.record(found["stdout"], "claude", "succeeded" if finished else "pass_undone",
+                        (time.perf_counter() - call_started) * 1000, model, {"pass": number})
+        if not finished:
+            tree.restore(before)
+            for path in output_path.parent.glob("builder.*"):
+                if path.is_file() and path not in kept and not path.name.endswith((".usage.json", ".packet.md")):
+                    path.unlink()
+            for path, content in kept.items():
+                path.write_bytes(content)
+            why = failure_reason(found["stdout"]) if found["outcome"] == "finished" else found["outcome"]
+            notes.append(f"pass {number} undone ({why or 'runtime failure'}): the tree of the pass before it stands")
+            break
+        changed = tree.snapshot() != before
+        notes.append(f"pass {number} " + ("improved the product" if changed else "looked and changed nothing"))
+        if not changed:
+            break
+    return notes
+
+
 def transcript_path(output_path, station):
     """Where the chat reply goes when the station wrote its own output artifact."""
     return output_path.with_name(f"{station}.transcript.md")
@@ -463,7 +540,8 @@ def main():
         ]
         if station not in WRITE_STATIONS:
             command += ["--disallowedTools", NO_EDIT_TOOLS]
-        if os.environ.get("ANVIL_MAX_RUNTIME_TURNS"):
+        # The builder works until it is satisfied: time and tokens bound it, not turns.
+        if os.environ.get("ANVIL_MAX_RUNTIME_TURNS") and station != "builder":
             command += ["--max-turns", os.environ["ANVIL_MAX_RUNTIME_TURNS"]]
         if ceiling is not None:
             # Streamed events carry each model call's usage while the session
@@ -567,6 +645,14 @@ def main():
 
         # Non-reviewer stations: exit after first attempt
         break
+
+    passes = int(os.environ.get(PASSES_ENV) or 1)
+    if station == "builder" and runtime != "copilot" and passes > 1 and WORK_LOOP in packet_text:
+        limits = [n for n in (station_limit, int(os.environ.get("ANVIL_MAX_STATION_TOKENS") or 0)) if n]
+        notes = builder_passes(passes, packet_text, model, repo_root, output_path, usage_recorder,
+                               station_started, timeout_seconds, min(limits) if limits else None)
+        output_path.with_name("builder.passes.json").write_text(json.dumps(notes, indent=2) + "\n", encoding="utf-8")
+        output = output_path.read_text(encoding="utf-8", errors="replace")
 
     print(output)
     return 0

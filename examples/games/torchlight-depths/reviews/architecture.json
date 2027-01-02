@@ -1,0 +1,12 @@
+{
+  "station": "reviewer-architecture",
+  "verdict": "pass",
+  "findings": [
+    "Fits ADR 0001: the new src/core/doors.js has no DOM or drawing dependency and is the one place that says where a leaf is. sim.js (runLeaves), framing.js and view.js read it, and rigs.js takes its LEAF sizes from it. The pilot changes read the simulation and still return only the four inputs. The controller's npm test (104 tests, 103 pass, 0 fail, 1 skipped) includes the check that public/index.html equals a fresh build.",
+    "Fits ADR 0002 and the filed craft plan's selected approach (cut leaves like walls): each leaf is its own blocker in framing.js, is cut to the same 0.5 m stump by the vertex shader, and adds no second view-clearing method. The decisions this change makes are recorded in brain/decisions 0002 to 0004, each with its consequence.",
+    "Non-blocking, one source of truth: the new Pilot.blowIn (src/core/pilot.js) repeats attack timings and speeds that are bare literals in src/core/monsters.js (rat windup 0.24, slime windup 0.5, hit delays 0.07, 0.08 and 0.12, leap speed 4.4, dart factor 1.35, contact gaps 0.14 and 0.16). Retuning a monster would leave the demo hero dodging on the old timing with no error. src/core/constants.js says it holds every number the rules use; move these there and read them from both files.",
+    "Non-blocking, state ownership: Space.add (src/core/space.js) appends to the dungeon's own solids list during play, and sim.js caches the leaf solids on door.leaves. A level build reading D.solids after doors have opened also sees the leaf solids. From the source this is harmless, since SOLIDS has no door builder and caster() skips kind door; the only effect is unused cut lines in level.js. ADR 0002 records that the list grows.",
+    "Non-blocking, style: in the dodge pose in src/view/rigs.js the new 'const tuck' line has lost its indentation.",
+    "Limits of this review: no browser or tests were run by this station; the result rests on the source, the decision records and the controller's check output. Frame rate and how the picture looks were not assessed."
+  ]
+}

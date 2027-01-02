@@ -1,0 +1,46 @@
+{
+  "entry": "#game",
+  "query": "seed=7",
+  "changed": {
+    "actions": [
+      {"hold": {"keys": ["KeyD"], "touch": ["#game"], "ms": 700}},
+      {"play": {"rules": [
+        {"when": "#game", "do": [{"wait_ms": 1000}]},
+        {"do": [{"click": "#game"}]}
+      ], "max_ms": 180000}}
+    ],
+    "visible": "#event-line",
+    "text": "Key found"
+  },
+  "failure": {
+    "actions": [
+      {"play": {"rules": [
+        {"do": [{"click": "#game"}, {"wait_ms": 1000}, {"wait_ms": 1000}, {"wait_ms": 1000}, {"wait_ms": 1000}, {"wait_ms": 1000}]}
+      ], "max_ms": 180000}}
+    ],
+    "visible": "#death-card h2",
+    "text": "You died"
+  },
+  "recovery": {
+    "actions": [
+      {"press": "Space"},
+      {"play": {"rules": [
+        {"when": "#game", "do": [{"wait_ms": 1000}]},
+        {"do": [{"click": "#game"}]}
+      ], "max_ms": 180000}}
+    ],
+    "visible": "#event-line",
+    "text": "Key found"
+  },
+  "complete": {
+    "actions": [
+      {"click": "#game"},
+      {"play": {"rules": [
+        {"when": "#game", "do": [{"wait_ms": 1000}]},
+        {"do": [{"click": "#game"}]}
+      ], "max_ms": 180000}}
+    ],
+    "visible": "#hud-depth:has-text(\"2\")",
+    "text": "Depth 2"
+  }
+}

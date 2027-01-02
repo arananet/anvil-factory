@@ -16,6 +16,7 @@ New projects include these adjustable starting settings in `anvil.yaml`:
     "tool_output_tokens": 2000,
     "max_agent_calls": 32,
     "max_run_tokens": 250000,
+    "builder_passes": 4,
     "require_usage": false
   }
 }
@@ -28,7 +29,9 @@ stops the run. Backend packets omit interface design context. Stations are
 instructed to read relevant ranges, bound command output, reuse upstream work
 and keep their handoff concise.
 
-The Claude wrapper passes `max_runtime_turns` to the CLI. `tool_output_tokens`
+The Claude wrapper passes `max_runtime_turns` to the CLI for every station but
+the builder, which time and tokens bound. `builder_passes` is how many sessions
+one builder dispatch may use to improve its own product (decision 0026). `tool_output_tokens`
 is still accepted and handed to the runtime as `ANVIL_TOOL_OUTPUT_TOKENS`, but
 the supplied Claude wrapper does not apply it; it was the Codex wrapper's
 setting, and that runtime was removed (decision 0008).

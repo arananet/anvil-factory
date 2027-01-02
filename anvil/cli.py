@@ -50,6 +50,8 @@ def main(argv=None):
     p = sub.add_parser("check-content"); p.add_argument("project"); p.add_argument("--slug", required=True)
     p = sub.add_parser("run"); p.add_argument("project"); p.add_argument("--pipeline", required=True); p.add_argument("--work-order", required=True); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None, help="Base ref for checks gate (overrides automatic derivation)"); p.add_argument("--isolate", action="store_true", help="Run on branch anvil/<work-order-id> in its own git worktree and commit the result there")
     p.add_argument("--recover-builder", action="store_true", help="Resume an interrupted builder from an external checkpoint")
+    p.add_argument("--keep-plan", action="store_true",
+                   help="Start at the builder and keep the finished intake, spec and tests of the last run, and the product as it is")
     p = sub.add_parser("resume"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--pipeline", default=None); p.add_argument("--execute", action="store_true"); p.add_argument("--base-ref", default=None); p.add_argument("--isolate", action="store_true")
     p = sub.add_parser("approve"); p.add_argument("project"); p.add_argument("work_order_id"); p.add_argument("--by", required=True); p.add_argument("--note", default=""); p.add_argument("--override", action="store_true", help="Approve a run the line did not approve; recorded as an override"); p.add_argument("--isolate", action="store_true")
     p.add_argument("--release-minutes", type=int)
@@ -84,6 +86,8 @@ def main(argv=None):
     p = sub.add_parser("quality-cases", help="check that the judge agrees with the recorded answers")
     p.add_argument("project", type=Path)
     p.add_argument("--operator", type=Path, help="ask this operator's judge again, one call per case")
+    from . import look
+    look.register(sub)
     p = sub.add_parser("portfolio")
     p.add_argument("projects", nargs="+", type=Path)
     p.add_argument("--html", type=Path)
@@ -101,6 +105,8 @@ def main(argv=None):
     p = sub.add_parser("benchmark")
     p.add_argument("config", type=Path)
     args = parser.parse_args(argv)
+    if args.cmd == "look":
+        return look.command(args)
     if args.cmd == "benchmark":
         from .benchmark import benchmark
         report = benchmark(args.config.parent, json.loads(args.config.read_text()))
@@ -331,6 +337,12 @@ def main(argv=None):
             return 2
         reg = _registry(project)
         pipe = load_pipeline(pipeline_path, known_stations=set(reg.ids()))
+        if args.cmd == "run" and args.keep_plan:
+            try:
+                resume_state, wo = line.load_plan(project, wo, pipe.topological_order())
+            except ValueError as exc:
+                print(f"Cannot keep the plan: {exc}", file=sys.stderr)
+                return 2
         executor = None
         deploy_cfg = None
         health_cfg = None

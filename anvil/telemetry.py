@@ -8,7 +8,7 @@ TOKEN_FIELDS = ("input_tokens", "output_tokens", "cached_input_tokens",
                 "cache_creation_input_tokens", "reasoning_tokens", "total_tokens")
 DEFAULT_EFFICIENCY = {"max_packet_tokens": 12000, "max_runtime_turns": 16,
                       "tool_output_tokens": 2000, "max_agent_calls": 32,
-                      "max_run_tokens": 250000, "require_usage": False}
+                      "max_run_tokens": 250000, "builder_passes": 4, "require_usage": False}
 EFFICIENCY_NOTE = (
     "\n## Consumption discipline\n\n"
     "Read the spec and the relevant upstream artifacts first. Search before opening files; "

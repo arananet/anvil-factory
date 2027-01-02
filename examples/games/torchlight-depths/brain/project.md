@@ -1,9 +1,12 @@
 # Torchlight Depths
 
-A self-playing isometric dungeon in three.js, delivered as one HTML file, `public/index.html`.
-Based on the prompt shared by https://x.com/loktar00.
+Product type: game
 
-- The rules (`src/sim.js`) never touch the screen and the view never changes the rules.
-- The pilot only presses inputs. It gets no special rule.
-- The page makes no request. Libraries and font are bundled by `build.mjs`.
-- `public/index.html` is generated: edit `src/` and run `npm run build`.
+A new product. Nothing exists yet beyond this scaffold.
+
+## Project facts
+- The product is the folder public/, opened at public/index.html.
+- `npm test` runs every tests/**/*.test.js, .mjs or .cjs file. Chromium and playwright are installed for the whole machine: require("playwright") works from a .cjs file without installing it.
+- package.json belongs to the builder, who may add dependencies and a build step. Tests do not edit it and need nothing from it beyond the test script. The npm registry is reachable. Other hosts are not.
+- The browser here draws on the processor, without a graphics card, so frame rate measured here is far below a real computer.
+- There are no reference images. The work order is the whole brief.

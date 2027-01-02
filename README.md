@@ -24,11 +24,11 @@ A full-stack app, a game and a single page effect: three different kinds of prod
 
 ## Playable examples
 
-[**Torchlight Depths**](examples/games/torchlight-depths/) is an isometric dungeon in one HTML file that plays itself until you touch a key. An AI assistant wrote it with the ANVIL workflow, and [four review panels](examples/games/torchlight-depths/README.md#what-this-shows-about-anvil) took it from one approval in six to six in six. Based on the prompt shared by [@loktar00](https://x.com/loktar00).
+[**Torchlight Depths**](examples/games/torchlight-depths/) is an isometric dungeon in one HTML file that plays itself until you touch a key. The factory wrote the spec, the tests and the game [from a prompt alone](examples/games/torchlight-depths/README.md#how-it-was-made), with no references, and all six reviewers passed it. Based on the prompt shared by [@loktar00](https://x.com/loktar00).
 
-| Old halls | Flooded cells | The Bone Warden |
+| Old halls | Bone crypt | Ember forge |
 | --- | --- | --- |
-| ![Torchlit fight by an open chest](examples/games/torchlight-depths/screenshots/halls.webp) | ![Fighting in the flooded cells](examples/games/torchlight-depths/screenshots/cells.webp) | ![The Bone Warden in its crypt](examples/games/torchlight-depths/screenshots/warden.webp) |
+| ![A fight in the old halls](examples/games/torchlight-depths/screenshots/halls.webp) | ![A fight in the bone crypt](examples/games/torchlight-depths/screenshots/crypt.webp) | ![A fight in the ember forge](examples/games/torchlight-depths/screenshots/forge.webp) |
 
 [**Vértice · Black Rain**](examples/games/vertice-black-rain/) is a top-down shooter set in Barcelona in 2091. Follow the [adaptation of an existing game](examples/games/vertice-black-rain/README.md#what-this-shows-about-anvil) from a work order to seven automated checks, including a complete campaign run.
 

@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Example: Torchlight Depths made by the factory
+
+- The gallery entry is now the game the factory wrote from a prompt alone. It replaces the one written by an assistant in a conversation.
+
+### Keep finished work (decision 0029)
+
+- `anvil run --keep-plan` starts again at the builder and keeps the intake, the spec, the tests and the product.
+- A journey that the test-writer leaves unchanged no longer stops the run.
+- Tests: tests/test_keep_plan.py.
+
+### The author judges corrections to its tests (decision 0028)
+
+- A builder that corrects a wrong test no longer ends the run. The test-writer accepts or refuses the change, and the product is kept.
+- Fixed: the later passes of the builder never started in projects whose `.gitignore` excludes `runs/`.
+- Tests: tests/test_test_corrections.py, tests/test_builder_rounds.py.
+
+### The replay plays by what it sees (decision 0027)
+
+- `play` in a journey: rules that pick the next input by what is visible, until the outcome shows. A journey no longer needs to guess the timings of a product that does not exist yet.
+- `anvil look --journey`: the builder takes the exam before it delivers.
+- Touches reach narrow screens about twice as fast.
+- Tests: tests/test_journey_play.py.
+
+### Build, look, improve (decision 0026)
+
+- The builder works in several sessions per delivery: each one uses the product, compares it with the order and improves it. `efficiency.builder_passes` sets how many. A session that is cut off is undone.
+- `anvil look` opens the product, captures several moments at every size, can use it, and measures errors, brightness, movement and frame time.
+- The builder has no turn limit and is no longer told to keep a new product small.
+- A journey can fix the seed and the pace with `query`.
+- Tests: tests/test_builder_rounds.py.
+
 ### The owner decides the size (decision 0025)
 
 - `approved_scope` in `anvil.yaml` lists the orders intake may accept, refuse or question, but not cut.
